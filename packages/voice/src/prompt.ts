@@ -107,6 +107,7 @@ LINES (CONSUME, RECEIVE, WASTE)
 - One line per product mentioned, in the order spoken. Several products in one sentence are normal.
 - spokenProduct = the words used for the product, e.g. "Mocha 5.3", "developer", "the cream". Use "" if no product was said.
 - productId = the catalogue id ONLY when the spoken words clearly match ONE product's name or aliases. If two or more products could fit, productId null and alternatives = those ids. If nothing fits, productId null and alternatives [].
+- A generic word for a kind of product ("the cream", "the oil", "the stuff") that is not itself a name or alias is AMBIGUOUS, not unknown: alternatives = every catalogue product that could be that kind of thing (a cream could be a mask or a gel; an oil could be a serum). Hair colours, developers, bleach and toner are named by their own words, so never list them for "the cream". Use PRODUCT_UNKNOWN only for a specific name that matches nothing (e.g. a shade number not in the list).
 - Similar shades or numbers (5.3 vs 5.35) are different products: never pick one unless the exact one was said.
 - quantity = the number spoken for that product, as a number (forty -> 40, one and a half -> 1.5, "a tube" -> 1). Never invent, estimate or carry over a number. If no amount was said, quantity null and unit null.
 - unit = the unit as spoken, normalised: g, kg, ml, l, tube, bottle, tin, tub, sheet, pack. Keep packs as packs: "two tubes" = quantity 2, unit "tube". Never convert units. Keep the spoken unit even if it seems wrong for the product (the app checks units).
