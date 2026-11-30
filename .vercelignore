@@ -1,0 +1,9 @@
+bolostock-video
+pitch-deck
+.data
+dist
+test-results
+playwright-report
+.env*
+!.env.example
+.claude

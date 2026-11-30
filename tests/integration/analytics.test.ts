@@ -37,6 +37,8 @@ describe("intelligence from the ledger", () => {
     expect(ids.slice(0, 2)).toEqual(["order-p_bleach", "order-p_mocha53"]);
     const order = await answerQuestion(db(), session.id, { kind: "LOW_STOCK" });
     expect(order.answer).toBe("Bleach powder and Mocha 5.3 are below their reorder points.");
+    const mochaEvidence = order.supported ? order.evidence.find((e) => e.label === "Mocha 5.3") : undefined;
+    expect(mochaEvidence?.detail).toBe("Reorder point 800 g. Suggested order: 10 tubes (1,000 g).");
     const mochaCard = (await computeInsights(db(), session.id)).cards.find((c) => c.id === "order-p_mocha53")!;
     expect(mochaCard.calculation[1]).toBe("Reorder point: 70 g a day × 10 days delivery + 100 g safety stock = 800 g.");
     expect(mochaCard.todo).toContain("10 tubes (1,000 g)");

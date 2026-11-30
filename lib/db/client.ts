@@ -2,6 +2,7 @@ import "server-only";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "@/db/schema";
+import { pgConnectionOptions } from "./connection.mjs";
 
 export type Db = NodePgDatabase<typeof schema>;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -21,10 +22,8 @@ function createPool(): pg.Pool {
       "DATABASE_URL is not set. BoloStock needs a PostgreSQL database. See README.md for setup.",
     );
   }
-  const ssl = /sslmode=require/.test(url) ? { rejectUnauthorized: false } : undefined;
   return new pg.Pool({
-    connectionString: url,
-    ssl,
+    ...pgConnectionOptions(url),
     // Serverless friendly: small pool, short idle time.
     max: Number(process.env.DATABASE_POOL_MAX ?? 5),
     idleTimeoutMillis: 10_000,

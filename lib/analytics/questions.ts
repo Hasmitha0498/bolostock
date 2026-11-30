@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { DbLike } from "@/lib/db/client";
 import { ZERO, money, sum } from "@/lib/decimal";
-import { formatDateTime, formatRupees } from "@/lib/format";
+import { formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
 import { businessDayStart } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, q } from "./insights";
@@ -106,7 +106,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
           label: r.shortName,
           value: `${q(r.balance, r.baseUnit)} left`,
           detail: r.suggestion
-            ? `Reorder point ${q(r.reorderPoint, r.baseUnit)}. Suggested order: ${r.suggestion.packs} × ${r.suggestion.packQuantity} ${r.baseUnit}.`
+            ? `Reorder point ${q(r.reorderPoint, r.baseUnit)}. Suggested order: ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${formatQty(r.suggestion.baseQuantity, r.baseUnit)}).`
             : `Below the minimum of ${q(r.minStock, r.baseUnit)}.`,
           href: `/stock/${r.code}#order`,
           tone: "amber",

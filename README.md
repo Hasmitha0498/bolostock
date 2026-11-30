@@ -62,6 +62,7 @@ Open http://localhost:3000. Any PostgreSQL works: point `DATABASE_URL` at it ins
 | Variable | Required | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string. Add `?sslmode=require` for managed hosts. |
+| `MIGRATION_DATABASE_URL` | No | Session connection for migrations (Supabase session pooler). Defaults to `DATABASE_URL`. |
 | `DATABASE_POOL_MAX` | No | Connections per server instance. Default 5. |
 | `VOICE_SIMULATOR` | No | `on` / `off`. Default: on in development, off in production. |
 | Voice provider keys | No | Defined by `packages/voice`. Server side only, never `NEXT_PUBLIC_*`. |
@@ -188,15 +189,32 @@ golden journey (desktop and mobile), correction and receipt, safety and isolatio
 These drive the labelled development simulator. **They do not test speech recognition**; that
 needs Satish's package.
 
-## Deploying to Vercel
+## Live deployment
 
-1. Create a managed PostgreSQL database (Neon, Supabase or Vercel Postgres).
-2. In the Vercel project set `DATABASE_URL` (with `?sslmode=require`) for Production and Preview.
-3. Set the build command to `npm run vercel-build` (runs migrations, then `next build`).
-4. Deploy. Cookies are `Secure` automatically over HTTPS, which browsers also need for the microphone.
+- **App:** https://bolostock.vercel.app (Vercel project `bolostock`, team `mesa-ai-track`, functions in `bom1` Mumbai).
+- **Database:** Supabase project `BoloStock` (ref `iulexrvdswxnnwpyjlsb`, region `ap-south-1` Mumbai, PostgreSQL 17).
 
-Leave `VOICE_SIMULATOR` unset in production. Add the voice provider keys documented by
-`packages/voice` as server-side variables only.
+### How it is wired
+
+| Vercel variable | Value | Why |
+|---|---|---|
+| `DATABASE_URL` | Supabase **transaction pooler**, port 6543, `?sslmode=require` | Serverless functions open many short connections |
+| `MIGRATION_DATABASE_URL` | Supabase **session pooler**, port 5432, `?sslmode=require` | Migrations take a session-level advisory lock |
+
+Both are stored as sensitive variables for Production and Preview. The build command is
+`npm run vercel-build` (see `vercel.json`): it applies any new migrations, then runs `next build`.
+Migration `0001` enables row-level security on every table with no policies, so Supabase's
+public REST API (anon key) can't read or write BoloStock data. The server connects as the
+table owner and is unaffected.
+
+### Redeploying
+
+```bash
+npx vercel deploy --prod
+```
+
+Or connect the GitHub repo in Vercel (`npx vercel git connect`) to deploy on every push.
+To use another Postgres host, set the same two variables (they can be the same URL on hosts without a pooler).
 
 ## Voice integration (Satish)
 

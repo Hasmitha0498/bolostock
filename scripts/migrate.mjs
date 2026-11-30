@@ -4,20 +4,22 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import { pgConnectionOptions } from "../lib/db/connection.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const migrationsFolder = process.env.MIGRATIONS_DIR ?? path.resolve(here, "../db/migrations");
-const url = process.env.DATABASE_URL;
+// Migrations need a session connection (advisory locks). On Supabase use the session pooler
+// or direct URL here, while the app itself can use the transaction pooler via DATABASE_URL.
+const url = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
 
 if (!url) {
   console.error("DATABASE_URL is not set. Set it to a PostgreSQL connection string before running migrations.");
   process.exit(1);
 }
 
-const ssl = /sslmode=require/.test(url) ? { rejectUnauthorized: false } : undefined;
-const client = new pg.Client({ connectionString: url, ssl });
+const client = new pg.Client(pgConnectionOptions(url));
 
 async function connectWithRetry(attempts = 30) {
   for (let i = 1; i <= attempts; i++) {
