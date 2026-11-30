@@ -1,0 +1,97 @@
+/**
+ * Runtime validation for the frozen VoiceInterpretationV1 contract.
+ * Mirrors `./voice.ts` exactly. `.strict()` rejects unknown properties so that
+ * no unexpected field can silently control a stock action (contract rule 1).
+ */
+import { z } from "zod";
+import type { VoiceContextV1, VoiceInterpretationV1 } from "./voice";
+
+const nullableString = z.string().max(500).nullable();
+const finiteNumber = z.number().finite();
+
+export const voiceLineV1Schema = z
+  .object({
+    spokenProduct: z.string().max(200),
+    productId: z.string().max(100).nullable(),
+    quantity: finiteNumber.nullable(),
+    unit: z.string().max(40).nullable(),
+    alternatives: z.array(z.string().max(100)).max(10).optional(),
+  })
+  .strict();
+
+export const voiceInterpretationV1Schema = z
+  .object({
+    schemaVersion: z.literal("1.0"),
+    requestId: z.string().min(1).max(200),
+    transcript: z.string().max(2000),
+    locale: z.string().min(2).max(20),
+    status: z.enum(["READY", "NEEDS_CLARIFICATION", "UNSUPPORTED"]),
+    intent: z.enum(["CONSUME", "RECEIVE", "WASTE", "CORRECT", "ASK", "UNKNOWN"]),
+    lines: z.array(voiceLineV1Schema).max(20),
+    actorName: nullableString.optional(),
+    serviceReference: z.string().max(50).nullable().optional(),
+    wasteReason: nullableString.optional(),
+    correction: z
+      .object({
+        targetReference: z.string().max(100).nullable().optional(),
+        spokenProduct: z.string().max(200).nullable().optional(),
+        oldQuantity: finiteNumber.nullable().optional(),
+        newQuantity: finiteNumber.nullable().optional(),
+        unit: z.string().max(40).nullable().optional(),
+      })
+      .strict()
+      .optional(),
+    question: z
+      .object({
+        kind: z.enum(["LOW_STOCK", "CURRENT_STOCK", "USAGE_COST", "WASTE_SUMMARY", "RECENT_ACTIVITY"]),
+        productId: z.string().max(100).nullable().optional(),
+        period: z.enum(["TODAY", "THIS_WEEK", "LAST_30_DAYS"]).nullable().optional(),
+      })
+      .strict()
+      .optional(),
+    issues: z
+      .array(
+        z
+          .object({
+            code: z.string().max(80),
+            field: z.string().max(80).optional(),
+            message: z.string().max(500),
+          })
+          .strict(),
+      )
+      .max(30),
+  })
+  .strict();
+
+export const voiceContextV1Schema = z
+  .object({
+    schemaVersion: z.literal("1.0"),
+    locale: z.string(),
+    allowedIntents: z.array(z.enum(["CONSUME", "RECEIVE", "WASTE", "CORRECT", "ASK"])),
+    products: z.array(
+      z.object({ id: z.string(), name: z.string(), aliases: z.array(z.string()), units: z.array(z.string()) }).strict(),
+    ),
+    employees: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
+    recentServiceReferences: z.array(z.string()),
+  })
+  .strict();
+
+// Compile-time guarantee that the schemas and the frozen types stay identical.
+type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const interpretationMatches: Equals<z.infer<typeof voiceInterpretationV1Schema>, VoiceInterpretationV1> = true;
+const contextMatches: Equals<z.infer<typeof voiceContextV1Schema>, VoiceContextV1> = true;
+void interpretationMatches;
+void contextMatches;
+
+export type ParsedInterpretation =
+  | { ok: true; value: VoiceInterpretationV1 }
+  | { ok: false; issues: Array<{ path: string; message: string }> };
+
+export function parseVoiceInterpretation(input: unknown): ParsedInterpretation {
+  const result = voiceInterpretationV1Schema.safeParse(input);
+  if (result.success) return { ok: true, value: result.data };
+  return {
+    ok: false,
+    issues: result.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+  };
+}

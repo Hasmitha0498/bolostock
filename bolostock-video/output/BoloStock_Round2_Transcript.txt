@@ -1,0 +1,50 @@
+BoloStock: The Missing 40 Grams
+Round 2 submission film, narration transcript
+Narration: synthetic voice (macOS 'Tara', en-IN). Not recorded by a person.
+
+[00:00:00] S1: The mystery
+  Narrator: Forty grams of hair colour.
+  Narrator: Used.
+  Narrator: But according to the stock record, it's still on the shelf.
+
+[00:00:08] S2: The problem
+  Narrator: Now add a few stylists, dozens of products, and a busy day.
+  Narrator: The salon keeps moving.
+  Narrator: The numbers don't, unless someone stops to update them.
+  Narrator: And keeping every little thing recorded becomes another job.
+
+[00:00:24] S3: The reveal
+  Narrator: What if keeping track was as easy as saying what happened?
+  Narrator: Meet BoloStock.
+
+[00:00:34] S4: The real demonstration
+  PENDING: [Voice demo slot: real recording pending]
+  User (real voice command, NOT YET RECORDED): "Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218."
+
+[00:01:14] S5: The result
+  Narrator: That's it.
+  Narrator: The stock updates.
+  Narrator: The products cost ₹414.
+  Narrator: And Mocha 5.3 has just crossed the point where it's time to order.
+
+[00:01:33] S6: Business intelligence
+  Narrator: Now the owner has a question.
+  PENDING: [Voice demo slot: real recording pending]
+  Narrator: No searching through reports.
+  Narrator: BoloStock shows what's running low, why it matters, and what to do next.
+  User (real voice command, NOT YET RECORDED): "What should I order?"
+
+[00:01:59] S7: Resolution
+  Narrator: When new stock arrives, one more spoken entry updates the record again.
+  PENDING: [Voice demo slot: real recording pending]
+  User (real voice command, NOT YET RECORDED): "We received two tubes of Mocha 5.3."
+
+[00:02:18] S8: Wider vision
+  Narrator: We're starting with salons.
+  Narrator: But the same challenge exists anywhere people share supplies.
+
+[00:02:25] S9: Closing
+  Narrator: BoloStock.
+  Narrator: Your stock, made simple.
+  Narrator: Say what happened. Know what to do next.
+

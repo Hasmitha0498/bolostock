@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BoloStock: Round 2 Pitch Deck</title>
+<style>
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;src:url(fonts/manrope-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:200 800;src:url(fonts/manrope-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+:root{
+  --forest:#194D43; --oat:#F7F7F2; --sage:#E3EEE8; --ink:#1D302A; --amber:#F7E7CB; --coral:#F8E4DF; --muted:#65736D;
+  --line:#CBD8D1; --line-soft:#DDE6E0; --white:#FFFFFF; --amber-ink:#8A5A14; --coral-ink:#9A3B2A; --sage-ink:#2D6A5B;
+}
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#d9ddd8}
+body{font-family:"Manrope",system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1,"lnum" 1}
+.slide{position:relative;width:1280px;height:720px;background:var(--oat);overflow:hidden;page-break-after:always;break-after:page;margin:0 auto}
+@media screen{.slide{margin:24px auto;box-shadow:0 2px 16px rgba(0,0,0,.08)}}
+.frame{position:absolute;inset:18px;border:1px solid var(--line);border-radius:16px;pointer-events:none}
+.content{position:absolute;left:58px;right:58px;top:50px;bottom:66px}
+.footer{position:absolute;left:58px;right:58px;bottom:32px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.01em}
+.footer .brand{display:flex;align-items:center;gap:8px}
+.footer .brand b{color:var(--forest);font-weight:800}
+.dot{width:3px;height:3px;border-radius:50%;background:var(--muted);display:inline-block}
+.src{position:absolute;left:58px;right:58px;bottom:54px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.src a{color:var(--muted);text-decoration:underline;text-decoration-color:#b9c6bf;text-underline-offset:2px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--sage-ink)}
+h1{font-size:40px;line-height:1.1;font-weight:780;letter-spacing:-.022em;color:var(--ink)}
+h1.hero{font-size:58px;line-height:1.04;letter-spacing:-.03em}
+.lede{font-size:21px;line-height:1.45;color:var(--muted);font-weight:500}
+.card{background:var(--white);border:1px solid var(--line);border-radius:14px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+.tag.sage{background:var(--sage);color:var(--sage-ink)}
+.tag.amber{background:var(--amber);color:var(--amber-ink)}
+.tag.coral{background:var(--coral);color:var(--coral-ink)}
+.tag.forest{background:var(--forest);color:#fff}
+.tag.grey{background:#ECEEE8;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.wordmark{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--forest);letter-spacing:-.01em}
+.mark{width:30px;height:30px;border-radius:9px;background:var(--forest);display:flex;align-items:center;justify-content:center}
+.quote{font-size:19px;line-height:1.42;font-weight:600;color:var(--ink)}
+.small{font-size:15px;line-height:1.45;color:var(--muted)}
+.label{font-size:14px;font-weight:700;color:var(--muted)}
+.strong{font-weight:750;color:var(--ink)}
+.row{display:flex}
+svg text{font-family:"Manrope",sans-serif}
+.fig-note{font-size:13px;color:var(--muted);font-weight:600}
+
+/* phone mockups */
+.phone{width:262px;height:412px;background:var(--white);border:1px solid var(--line);border-radius:30px;padding:14px;box-shadow:0 10px 30px rgba(25,77,67,.08);position:relative}
+.screen{height:100%;border-radius:20px;background:var(--oat);padding:14px 14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.scr-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--forest)}
+.scr-top span.s{font-size:10px;letter-spacing:.08em;background:var(--amber);color:var(--amber-ink);padding:3px 7px;border-radius:99px}
+.scr-h{font-size:19px;font-weight:780;line-height:1.2;letter-spacing:-.01em}
+.scr-p{font-size:12.5px;color:var(--muted);line-height:1.4;font-weight:550}
+.scr-row{display:flex;justify-content:space-between;align-items:center;background:var(--white);border:1px solid var(--line-soft);border-radius:10px;padding:9px 11px;font-size:13px;font-weight:650}
+.scr-row b{font-weight:800}
+.btn{border-radius:12px;padding:11px;text-align:center;font-weight:750;font-size:13.5px}
+.btn.p{background:var(--forest);color:#fff}
+.btn.g{color:var(--forest);background:transparent;font-size:12.5px;padding:4px}
+.mic{width:66px;height:66px;border-radius:50%;background:var(--forest);margin:4px auto 0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px var(--sage)}
+</style>
+</head>
+<body>
+
+<!-- ============ SLIDE 1: HOOK ============ -->
+<section class="slide" id="s1">
+  <div class="frame"></div>
+  <div class="content">
+    <div style="position:absolute;left:0;top:0;width:560px;height:100%;display:flex;flex-direction:column">
+      <div class="wordmark"><div class="mark"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="7" width="2.4" height="4" rx="1.2" fill="#E3EEE8"/><rect x="6" y="4" width="2.4" height="10" rx="1.2" fill="#E3EEE8"/><rect x="10" y="2" width="2.4" height="14" rx="1.2" fill="#fff"/><rect x="14" y="6" width="2.4" height="6" rx="1.2" fill="#E3EEE8"/></svg></div>BoloStock</div>
+      <div style="margin-top:64px" class="eyebrow">A voice-first stock record for small teams</div>
+      <h1 class="hero" style="margin-top:18px">The salon never stops. Its stock records do.</h1>
+      <p class="lede" style="margin-top:26px;max-width:520px">Every day, stylists use products from the same shelves. Small amounts leave the stock throughout the day, but each use is not always recorded.</p>
+      <div style="margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;padding-right:10px">
+        <div>
+          <div style="font-size:22px;font-weight:780;color:var(--forest)">Your stock, made simple.</div>
+          <div class="small" style="margin-top:6px">Scaler × Wispr Flow · India Runs on Voice · Round 2<br>Theme: Livelihoods and small business</div>
+        </div>
+      </div>
+    </div>
+    <!-- Right panel: the shelf versus the register -->
+    <div style="position:absolute;right:0;top:0;width:560px;height:100%;background:var(--forest);border-radius:20px;padding:30px 32px;color:#fff;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#BFD8CF">One shelf, one morning</div>
+        <div style="font-size:12.5px;font-weight:650;color:#BFD8CF">Saluna Studio · sample salon</div>
+      </div>
+      <!-- shelf illustration -->
+      <svg width="496" height="230" viewBox="0 0 496 178" style="margin-top:26px;display:block">
+        <rect x="0" y="150" width="496" height="10" rx="5" fill="#2E6A5D"/>
+        <rect x="18" y="160" width="10" height="18" fill="#2E6A5D"/><rect x="468" y="160" width="10" height="18" fill="#2E6A5D"/>
+        <!-- tubes -->
+        <g>
+          <rect x="34" y="58" width="44" height="92" rx="8" fill="#E3EEE8"/><rect x="44" y="44" width="24" height="16" rx="3" fill="#BFD8CF"/>
+          <rect x="88" y="66" width="44" height="84" rx="8" fill="#E3EEE8"/><rect x="98" y="52" width="24" height="16" rx="3" fill="#BFD8CF"/>
+          <!-- Mocha highlighted -->
+          <rect x="146" y="40" width="64" height="110" rx="10" fill="#F7E7CB"/><rect x="161" y="22" width="34" height="20" rx="4" fill="#E9CF9F"/>
+          <rect x="154" y="74" width="48" height="40" rx="6" fill="#fff" opacity=".9"/>
+          <text x="178" y="91" text-anchor="middle" font-size="11" font-weight="800" fill="#194D43">MOCHA</text>
+          <text x="178" y="106" text-anchor="middle" font-size="11" font-weight="800" fill="#194D43">5.3</text>
+          <rect x="222" y="62" width="44" height="88" rx="8" fill="#E3EEE8"/><rect x="232" y="48" width="24" height="16" rx="3" fill="#BFD8CF"/>
+          <!-- developer bottle -->
+          <path d="M290 150 V86 q0-10 10-14 l8-4 V52 h20 v16 l8 4 q10 4 10 14 V150 z" fill="#CFE2D9"/>
+          <rect x="306" y="40" width="24" height="14" rx="3" fill="#BFD8CF"/>
+          <text x="318" y="118" text-anchor="middle" font-size="9.5" font-weight="800" fill="#194D43">DEV</text>
+          <text x="318" y="131" text-anchor="middle" font-size="9.5" font-weight="800" fill="#194D43">20 vol</text>
+          <rect x="362" y="70" width="44" height="80" rx="8" fill="#E3EEE8"/><rect x="372" y="56" width="24" height="16" rx="3" fill="#BFD8CF"/>
+          <rect x="416" y="60" width="44" height="90" rx="8" fill="#E3EEE8"/><rect x="426" y="46" width="24" height="16" rx="3" fill="#BFD8CF"/>
+        </g>
+      </svg>
+      <!-- timeline table -->
+      <div style="margin-top:36px;display:grid;grid-template-columns:118px repeat(4,1fr);row-gap:14px;column-gap:8px;align-items:center">
+        <div></div>
+        <div style="font-size:12.5px;color:#BFD8CF;font-weight:700">Opening</div>
+        <div style="font-size:12.5px;color:#BFD8CF;font-weight:700">10:05 Priya</div>
+        <div style="font-size:12.5px;color:#BFD8CF;font-weight:700">11:40 Ananya</div>
+        <div style="font-size:12.5px;color:#BFD8CF;font-weight:700">13:15 Rahul</div>
+
+        <div style="font-size:14px;font-weight:700;color:#E3EEE8">On the shelf</div>
+        <div class="num" style="font-size:20px;font-weight:780">830 g</div>
+        <div class="num" style="font-size:20px;font-weight:780">790 g</div>
+        <div class="num" style="font-size:20px;font-weight:780">760 g</div>
+        <div class="num" style="font-size:20px;font-weight:780">740 g</div>
+
+        <div style="font-size:14px;font-weight:700;color:#E3EEE8">In the register</div>
+        <div class="num" style="font-size:20px;font-weight:780">830 g</div>
+        <div><span class="tag amber" style="font-size:12px;padding:5px 10px;white-space:nowrap">Missed</span></div>
+        <div><span class="tag amber" style="font-size:12px;padding:5px 10px;white-space:nowrap">Missed</span></div>
+        <div><span class="tag amber" style="font-size:12px;padding:5px 10px;white-space:nowrap">Missed</span></div>
+      </div>
+      <div style="margin-top:30px;border-top:1px solid #3A7467;padding-top:18px;display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font-size:16px;font-weight:650;color:#E3EEE8">By lunch, the record is 90 g behind the shelf.</div>
+        <div class="num" style="font-size:16px;font-weight:780;color:#F7E7CB">₹810 unrecorded</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer" style="left:58px;right:690px"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>Illustrative sample data</span></div>
+  <div class="footer" style="left:690px;justify-content:flex-end"><span>01</span></div>
+</section>
+
+<!-- ============ SLIDE 2: EVIDENCE ============ -->
+<section class="slide" id="s2">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">What salon workers say</div>
+    <h1 style="margin-top:12px">People already have workarounds. The work is still there.</h1>
+    <p class="lede" style="margin-top:14px;max-width:960px">Owners and stylists describe manual counts, saved colour labels and shortages mid-service.</p>
+    <div style="position:absolute;top:158px;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:56px">
+      <div class="card ev">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="evic"><svg width="34" height="34" viewBox="0 0 34 34"><rect x="7" y="5" width="20" height="25" rx="3" fill="none" stroke="#194D43" stroke-width="2"/><rect x="12" y="3" width="10" height="5" rx="1.5" fill="#194D43"/><line x1="11" y1="14" x2="23" y2="14" stroke="#194D43" stroke-width="2"/><line x1="11" y1="19" x2="23" y2="19" stroke="#194D43" stroke-width="2"/><line x1="11" y1="24" x2="18" y2="24" stroke="#194D43" stroke-width="2"/></svg></span><span class="tag grey" style="font-size:11.5px">Manual counts</span></div>
+        <div class="quote" style="margin-top:18px">“it's messy and more often then not stuff gets over looked”</div>
+        <div class="evnote">Counts stock by hand and wants an app to stop over-ordering.</div>
+        <div class="evsrc"><b>Salon owner</b><br><a href="https://www.reddit.com/r/SalonOwners/comments/1hnmwvn/inventory_tracking/">r/SalonOwners</a> · Dec 2024</div>
+      </div>
+      <div class="card ev">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="evic"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M5 9 h14 l10 8 l-10 8 h-14 z" fill="none" stroke="#194D43" stroke-width="2" stroke-linejoin="round"/><circle cx="11" cy="17" r="2.2" fill="#194D43"/></svg></span><span class="tag grey" style="font-size:11.5px">Saved labels</span></div>
+        <div class="quote" style="margin-top:18px">“We always ripped the tags off of the boxes and kept them together”</div>
+        <div class="evnote">Box tags and empty bottles became the shopping list until ordering day.</div>
+        <div class="evsrc"><b>Former salon stylist</b><br><a href="https://www.reddit.com/r/hairstylist/comments/1pslu0c/salon_is_always_out_of_color/nveahy7/">r/hairstylist</a> · Dec 2025</div>
+      </div>
+      <div class="card ev">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="evic"><svg width="34" height="34" viewBox="0 0 34 34"><path d="M5 13 h24 l-3 12 q-1 4 -5 4 h-8 q-4 0 -5 -4 z" fill="none" stroke="#194D43" stroke-width="2" stroke-linejoin="round"/><line x1="17" y1="4" x2="17" y2="9" stroke="#C9A465" stroke-width="2"/></svg></span><span class="tag grey" style="font-size:11.5px">Short mid-service</span></div>
+        <div class="quote" style="margin-top:18px">“we ran out of the main color for the last few ounces”</div>
+        <div class="evnote">Mixed a substitute that did not match. The client needs a redo.</div>
+        <div class="evsrc"><b>Salon stylist</b><br><a href="https://www.reddit.com/r/hairstylist/comments/1r2vbjk/how_to_deal_with_disappointing_results/">r/hairstylist</a> · Feb 2026</div>
+      </div>
+    </div>
+    <svg width="1164" height="20" viewBox="0 0 1164 20" style="position:absolute;top:262px;left:0;pointer-events:none">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#65736D"/></marker></defs>
+      <g stroke="#9AA9A2" stroke-width="1.5" marker-end="url(#ar2)"><line x1="356" y1="10" x2="398" y2="10"/><line x1="766" y1="10" x2="808" y2="10"/></g>
+    </svg>
+    <div style="position:absolute;top:516px;left:0;right:0;display:flex;align-items:center;gap:16px;background:var(--sage);border-radius:14px;padding:16px 22px">
+      <span class="tag forest">The pattern</span>
+      <span style="font-size:17px;font-weight:650">Problem → workaround → the effort remains. Each fix still depends on someone remembering at a busy moment.</span>
+    </div>
+  </div>
+  <div class="src">Public Reddit posts, quoted as written and read from archived copies on 30 Nov 2026. Posters appear to be outside India. These are qualitative accounts, not statistics, and are not our own interviews.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>02</span></div>
+</section>
+
+<!-- ============ SLIDE 3: ROOT CAUSE ============ -->
+<section class="slide" id="s3">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">Why records fall behind</div>
+    <h1 style="margin-top:12px">One shared shelf. Many people. Many small actions.</h1>
+    <p class="lede" style="margin-top:14px;max-width:900px">Several employees use the same products. Each small withdrawal needs to be recorded if the owner wants to know what is actually left.</p>
+
+    <svg width="1164" height="372" viewBox="0 0 1164 372" style="position:absolute;left:0;top:206px">
+      <defs>
+        <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#65736D"/></marker>
+        <marker id="ar3g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#194D43"/></marker>
+      </defs>
+      <!-- people -->
+      <g font-size="15" font-weight="700" fill="#1D302A">
+        <g transform="translate(0,6)"><rect width="200" height="64" rx="12" fill="#fff" stroke="#CBD8D1"/><circle cx="32" cy="32" r="16" fill="#E3EEE8"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#194D43">P</text><text x="58" y="28">Priya</text><text x="58" y="48" font-size="14" font-weight="650" fill="#65736D">uses 40 g Mocha</text></g>
+        <g transform="translate(0,96)"><rect width="200" height="64" rx="12" fill="#fff" stroke="#CBD8D1"/><circle cx="32" cy="32" r="16" fill="#E3EEE8"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#194D43">A</text><text x="58" y="28">Ananya</text><text x="58" y="48" font-size="14" font-weight="650" fill="#65736D">uses 30 g Mocha</text></g>
+        <g transform="translate(0,186)"><rect width="200" height="64" rx="12" fill="#fff" stroke="#CBD8D1"/><circle cx="32" cy="32" r="16" fill="#E3EEE8"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#194D43">R</text><text x="58" y="28">Rahul</text><text x="58" y="48" font-size="14" font-weight="650" fill="#65736D">uses 20 g Mocha</text></g>
+        <g transform="translate(0,276)"><rect width="200" height="64" rx="12" fill="#fff" stroke="#CBD8D1"/><circle cx="32" cy="32" r="16" fill="#E3EEE8"/><text x="32" y="37" text-anchor="middle" font-size="14" font-weight="800" fill="#194D43">M</text><text x="58" y="28">Meera</text><text x="58" y="48" font-size="14" font-weight="650" fill="#65736D">spills 50 ml toner</text></g>
+      </g>
+      <!-- arrows to shelf -->
+      <g stroke="#65736D" stroke-width="1.5" fill="none" marker-end="url(#ar3)">
+        <path d="M204 38 C 250 38, 250 140, 290 160"/>
+        <path d="M204 128 C 240 128, 250 160, 290 172"/>
+        <path d="M204 218 C 240 218, 250 190, 290 184"/>
+        <path d="M204 308 C 250 308, 250 210, 290 196"/>
+      </g>
+      <!-- shelf -->
+      <g transform="translate(296,96)">
+        <rect width="190" height="170" rx="16" fill="#194D43"/>
+        <text x="95" y="30" text-anchor="middle" font-size="12.5" font-weight="750" fill="#BFD8CF" letter-spacing="1.4">SHARED SHELF</text>
+        <rect x="22" y="46" width="34" height="72" rx="7" fill="#E3EEE8"/>
+        <rect x="64" y="40" width="44" height="78" rx="8" fill="#F7E7CB"/><text x="86" y="84" text-anchor="middle" font-size="9.5" font-weight="800" fill="#194D43">MOCHA</text>
+        <rect x="116" y="50" width="34" height="68" rx="7" fill="#E3EEE8"/>
+        <rect x="156" y="56" width="16" height="62" rx="5" fill="#CFE2D9"/>
+        <rect x="14" y="118" width="162" height="6" rx="3" fill="#2E6A5D"/>
+        <text x="95" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">4 people · 1 shelf</text>
+      </g>
+      <!-- split arrows -->
+      <path d="M490 160 C 540 160, 540 70, 600 70" stroke="#194D43" stroke-width="2" fill="none" marker-end="url(#ar3g)"/>
+      <path d="M490 200 C 540 200, 540 290, 600 290" stroke="#65736D" stroke-width="2" stroke-dasharray="5 5" fill="none" marker-end="url(#ar3)"/>
+      <!-- physical -->
+      <g transform="translate(610,14)">
+        <rect width="550" height="112" rx="14" fill="#E3EEE8" stroke="#BFD8CF"/>
+        <text x="22" y="34" font-size="15" font-weight="800" fill="#194D43">Physical stock changes every time</text>
+        <text x="22" y="58" font-size="14" font-weight="600" fill="#65736D">Mocha 5.3 on the shelf, same morning</text>
+        <g font-size="22" font-weight="800" fill="#1D302A">
+          <text x="22" y="94">830 g</text><text x="136" y="94" font-size="16" fill="#65736D">→</text>
+          <text x="166" y="94">790 g</text><text x="280" y="94" font-size="16" fill="#65736D">→</text>
+          <text x="310" y="94">760 g</text><text x="424" y="94" font-size="16" fill="#65736D">→</text>
+          <text x="454" y="94">740 g</text>
+        </g>
+      </g>
+      <!-- recorded -->
+      <g transform="translate(610,234)">
+        <rect width="550" height="112" rx="14" fill="#fff" stroke="#CBD8D1"/>
+        <text x="22" y="34" font-size="15" font-weight="800" fill="#1D302A">Recorded stock changes only when someone writes it down</text>
+        <text x="22" y="58" font-size="14" font-weight="600" fill="#65736D">Mocha 5.3 in the register, same morning</text>
+        <g font-size="22" font-weight="800" fill="#1D302A">
+          <text x="22" y="94">830 g</text><text x="136" y="94" font-size="16" fill="#65736D">→</text>
+          <text x="166" y="94" fill="#A8B3AE">830 g</text><text x="280" y="94" font-size="16" fill="#65736D">→</text>
+          <text x="310" y="94" fill="#A8B3AE">830 g</text><text x="424" y="94" font-size="16" fill="#65736D">→</text>
+          <text x="454" y="94" fill="#A8B3AE">830 g</text>
+        </g>
+      </g>
+      <!-- gap -->
+      <g transform="translate(610,142)">
+        <rect width="550" height="76" rx="14" fill="#F7E7CB"/>
+        <text x="22" y="32" font-size="15" font-weight="800" fill="#8A5A14">The information gap</text>
+        <text x="22" y="56" font-size="15" font-weight="650" fill="#1D302A">Unrecorded: 90 g of Mocha (₹810) and 50 ml of toner (₹100).</text>
+      </g>
+    </svg>
+  </div>
+  <div class="src">Illustrative example using Saluna Studio sample data. Unit costs: Mocha 5.3 ₹9 per g, toner ₹2 per ml.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>03</span></div>
+</section>
+
+<!-- ============ SLIDE 4: WHY VOICE ============ -->
+<section class="slide" id="s4">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">Why voice</div>
+    <h1 style="margin-top:12px;max-width:1000px">What if recording stock was as easy as saying what happened?</h1>
+    <p class="lede" style="margin-top:14px;max-width:960px">Instead of forms and menus, the employee speaks one instruction and checks the result.</p>
+
+    <div style="position:absolute;top:196px;left:0;right:0;display:grid;grid-template-columns:1fr 1fr;gap:28px">
+      <!-- manual -->
+      <div class="card" style="padding:22px 26px;height:286px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag grey">A typical form</span><span class="label">Same two products</span></div>
+        <div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 10px;font-size:14px;font-weight:700">
+          <div class="mstep">Open the app</div><div class="mstep">Find Mocha 5.3</div><div class="mstep">Choose “Used”</div><div class="mstep">Type 40 g</div>
+          <div class="mstep">Find Developer</div><div class="mstep">Choose “Used”</div><div class="mstep">Type 60 ml</div><div class="mstep">Add service 218, save</div>
+        </div>
+        <div style="margin-top:22px;display:flex;align-items:baseline;gap:12px"><span class="num" style="font-size:40px;font-weight:800;color:var(--muted)">8</span><span style="font-size:16px;font-weight:650;color:var(--muted)">separate steps, often with a client waiting</span></div>
+      </div>
+      <!-- voice -->
+      <div class="card" style="padding:22px 26px;height:286px;background:var(--sage);border-color:#BFD8CF">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="tag forest">BoloStock</span><span class="label" style="color:var(--sage-ink)">Same two products</span></div>
+        <div style="margin-top:20px;background:#fff;border-radius:12px;padding:14px 16px;font-size:16.5px;font-weight:650;line-height:1.4;border:1px solid #BFD8CF">“Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”</div>
+        <div style="margin-top:18px;display:flex;align-items:center;gap:10px">
+          <div class="vstep"><b>1</b> Speak once</div><div class="varr">→</div>
+          <div class="vstep"><b>2</b> Check</div><div class="varr">→</div>
+          <div class="vstep"><b>3</b> Confirm</div>
+        </div>
+        <div style="margin-top:16px;display:flex;align-items:baseline;gap:12px"><span class="num" style="font-size:40px;font-weight:800;color:var(--forest)">3</span><span style="font-size:16px;font-weight:650;color:var(--sage-ink)">steps, and nothing changes until the person confirms</span></div>
+      </div>
+    </div>
+    <div style="position:absolute;top:504px;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px">
+      <div class="benefit"><b>Several products in one sentence.</b> A whole service becomes one entry.</div>
+      <div class="benefit"><b>Recorded during the work.</b> No hunting through menus mid-service.</div>
+      <div class="benefit"><b>Questions in plain words.</b> “What should I order?” instead of reading reports.</div>
+    </div>
+  </div>
+  <div class="src">Step counts compare navigation steps for the same entry. We have not yet measured time saved; that is a pilot metric (slide 9).</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>04</span></div>
+</section>
+
+<!-- ============ SLIDE 5: PRODUCT EXPERIENCE ============ -->
+<section class="slide" id="s5">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">The product</div>
+    <h1 style="margin-top:12px">One sentence. Two products. One accurate record.</h1>
+
+    <div style="position:absolute;top:104px;left:0;width:300px">
+      <p class="lede" style="font-size:19px">The employee says what happened. BoloStock shows exactly what it understood, with the cost, before anything is saved.</p>
+      <div class="card" style="margin-top:22px;padding:16px 18px">
+        <div class="label" style="font-size:13px;letter-spacing:.06em;text-transform:uppercase">Structured result</div>
+        <div style="margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:15px">
+          <span class="small" style="font-size:15px">Action</span><b>Used</b>
+          <span class="small" style="font-size:15px">Stylist</span><b>Priya</b>
+          <span class="small" style="font-size:15px">Service</span><b>218</b>
+          <span class="small" style="font-size:15px">Mocha 5.3</span><b class="num">40 g</b>
+          <span class="small" style="font-size:15px">Developer 20 vol</span><b class="num">60 ml</b>
+          <span class="small" style="font-size:15px">Material cost</span><b class="num">₹414</b>
+        </div>
+      </div>
+      <div style="margin-top:18px;background:var(--forest);color:#fff;border-radius:14px;padding:16px 18px;font-size:18px;font-weight:750;line-height:1.35">Nothing changes until the user confirms.</div>
+    </div>
+
+    <div style="position:absolute;top:104px;left:336px;right:0;display:flex;justify-content:space-between;align-items:flex-start">
+      <!-- phone 1 -->
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="scr-top"><span>Saluna Studio</span><span class="s">SAMPLE</span></div>
+          <div class="scr-h">What happened with your stock?</div>
+                    <div class="scr-row"><span>Mocha 5.3</span><b class="num">830 g</b></div>
+          <div class="scr-row"><span>Developer 20 vol</span><b class="num">3,000 ml</b></div>
+          <div class="scr-p" style="font-size:11px;font-weight:750;letter-spacing:.08em;margin-top:2px">TRY SAYING</div>
+          <div class="scr-p" style="background:#fff;border-radius:10px;padding:8px 10px;color:var(--ink);font-size:12px">“We received two tubes of Mocha 5.3.”</div>
+          <div class="mic" style="width:54px;height:54px;box-shadow:0 0 0 6px var(--sage)"><svg width="24" height="30" viewBox="0 0 24 30"><rect x="7" y="1" width="10" height="17" rx="5" fill="#fff"/><path d="M3 13 a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.4" fill="none"/><rect x="11" y="22" width="2.4" height="6" fill="#fff"/></svg></div>
+          <div class="scr-p" style="text-align:center;font-weight:700;color:var(--forest)">Tap to speak</div>
+        </div></div>
+        <div class="cap"><b>1 · Speak</b> Real products and example phrases</div>
+      </div>
+      <div class="parr">→</div>
+      <!-- phone 2 -->
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="scr-top"><span>Saluna Studio</span><span class="s">SAMPLE</span></div>
+          <div class="scr-h">Is this correct?</div>
+          <div class="scr-p">Priya · Service 218 · Used products</div>
+          <div class="scr-row"><span>Mocha 5.3</span><b class="num">40 g</b></div>
+          <div class="scr-row"><span>Developer 20 vol</span><b class="num">60 ml</b></div>
+          <div class="scr-row" style="background:var(--sage);border-color:#BFD8CF"><span>Product cost</span><b class="num">₹414</b></div>
+          <div style="flex:1"></div>
+          <div class="btn p">Confirm and save</div>
+          <div class="btn g">Correct by voice · Cancel</div>
+          <div class="scr-p" style="text-align:center;font-size:11.5px">Nothing is deducted until you confirm.</div>
+        </div></div>
+        <div class="cap"><b>2 · Review</b> Every amount and cost read back</div>
+      </div>
+      <div class="parr">→</div>
+      <!-- phone 3 -->
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="scr-top"><span>Saluna Studio</span><span class="s">SAMPLE</span></div>
+          <div class="scr-h">Saved. Your stock is updated.</div>
+                    <div class="scr-row" style="flex-direction:column;align-items:flex-start;gap:4px"><span style="font-size:11px;color:var(--muted);letter-spacing:.08em">MOCHA 5.3</span><b class="num" style="font-size:20px">830 g → 790 g</b></div>
+          <div class="scr-row" style="background:var(--amber);border-color:#EBD3A6;flex-direction:column;align-items:flex-start;gap:3px"><b style="color:var(--amber-ink)">New: Time to order</b><span style="font-size:11.5px;font-weight:600;color:var(--ink)">Mocha is below its 800 g reorder point.</span></div>
+          <div class="scr-row"><span>Cost of this service</span><b class="num">₹414</b></div>
+          <div style="flex:1"></div>
+          <div class="btn p">See updated dashboard</div>
+        </div></div>
+        <div class="cap"><b>3 · Saved</b> Before, after and any new alert</div>
+      </div>
+    </div>
+  </div>
+  <div class="src">Screens are interface designs from the BoloStock Round 2 build specification, shown schematically. The working prototype is shown in our demo video. Sample salon data.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>05</span></div>
+</section>
+
+<!-- ============ SLIDE 6: WOW ============ -->
+<section class="slide" id="s6">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">What one entry changes</div>
+    <h1 style="margin-top:12px">One entry changes what the owner knows.</h1>
+
+    <!-- spoken instruction -->
+    <div style="position:absolute;top:92px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:var(--forest);color:#fff;border-radius:999px;padding:14px 30px 14px 16px;white-space:nowrap">
+      <div style="width:40px;height:40px;border-radius:50%;background:#2E6A5D;display:flex;align-items:center;justify-content:center"><svg width="16" height="22" viewBox="0 0 24 30"><rect x="7" y="1" width="10" height="17" rx="5" fill="#fff"/><path d="M3 13 a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.6" fill="none"/><rect x="11" y="22" width="2.4" height="6" fill="#fff"/></svg></div>
+      <span style="font-size:20px;font-weight:650">“Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”</span>
+    </div>
+    <svg width="1164" height="70" viewBox="0 0 1164 70" style="position:absolute;top:156px;left:0">
+      <defs><marker id="ar6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#65736D"/></marker></defs>
+      <g stroke="#9AA9A2" stroke-width="1.5" fill="none" marker-end="url(#ar6)">
+        <path d="M582 4 V24 Q582 34 572 34 H196 Q186 34 186 44 V64"/>
+        <path d="M582 4 V62"/>
+        <path d="M582 24 Q582 34 592 34 H968 Q978 34 978 44 V64"/>
+      </g>
+      <text x="600" y="22" font-size="13" font-weight="700" fill="#65736D">Confirmed by Priya</text>
+    </svg>
+
+    <div style="position:absolute;top:232px;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:26px">
+      <div class="card" style="padding:24px 26px;height:284px">
+        <span class="tag sage">1 · Stock updated</span>
+        <div class="label" style="margin-top:20px">Mocha 5.3</div>
+        <div style="display:flex;align-items:baseline;gap:14px;margin-top:4px"><span class="num" style="font-size:34px;font-weight:700;color:#A8B3AE">830 g</span><span style="font-size:24px;color:var(--muted)">→</span><span class="num" style="font-size:54px;font-weight:800;letter-spacing:-.02em">790 g</span></div>
+        <div style="margin-top:18px;border-top:1px solid var(--line-soft);padding-top:14px" class="label">Developer 20 vol</div>
+        <div class="num" style="font-size:22px;font-weight:780;margin-top:4px"><span style="color:#A8B3AE;font-weight:700">3,000 ml</span> → 2,940 ml</div>
+      </div>
+      <div class="card" style="padding:24px 26px;height:284px">
+        <span class="tag sage">2 · Cost calculated</span>
+        <div class="label" style="margin-top:20px">Material cost of service 218</div>
+        <div class="num" style="font-size:66px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:2px">₹414</div>
+        <div style="margin-top:14px;border-top:1px solid var(--line-soft);padding-top:14px;font-size:15.5px;line-height:1.6" class="num">
+          <div style="display:flex;justify-content:space-between"><span class="small" style="font-size:15.5px">40 g × ₹9</span><b>₹360</b></div>
+          <div style="display:flex;justify-content:space-between"><span class="small" style="font-size:15.5px">60 ml × ₹0.90</span><b>₹54</b></div>
+        </div>
+      </div>
+      <div class="card" style="padding:24px 26px;height:284px;background:var(--amber);border-color:#EBD3A6">
+        <span class="tag" style="background:#fff;color:var(--amber-ink)">3 · New action</span>
+        <div style="font-size:36px;font-weight:800;letter-spacing:-.02em;margin-top:18px;color:var(--ink)">Time to order</div>
+        <div style="font-size:16px;font-weight:650;margin-top:6px;line-height:1.45">Mocha 5.3 is now at <b class="num">790 g</b>, below its <b class="num">800&nbsp;g</b> reorder point.</div>
+        <div style="margin-top:14px;border-top:1px solid #E5CC9C;padding-top:12px;font-size:14px;line-height:1.5;color:#5E4A2A;font-weight:600" class="num">Reorder point = 70 g a day × 10 days supplier lead time + 100 g safety stock = 800 g</div>
+      </div>
+    </div>
+    <div style="position:absolute;top:540px;left:0;right:0;text-align:center;font-size:22px;font-weight:700;color:var(--forest)">The owner didn’t create a report. The owner now knows what needs attention.</div>
+  </div>
+  <div class="src">Sample business data for the fictional Saluna Studio. Average use of 70 g a day comes from a seven-day sample history (490 g). Calculated by fixed rules from the saved ledger, not estimated by AI.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>06</span></div>
+</section>
+
+<!-- ============ SLIDE 7: INTELLIGENCE ============ -->
+<section class="slide" id="s7">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">For the owner</div>
+    <h1 style="margin-top:12px">No reports to decode. Just know what to do.</h1>
+    <p class="lede" style="margin-top:14px;max-width:900px">BoloStock turns recorded stock movements into simple questions, answers and next steps.</p>
+
+    <!-- left: question and answer -->
+    <div style="position:absolute;top:166px;left:0;width:370px">
+      <div style="display:flex;justify-content:flex-end"><div style="background:var(--forest);color:#fff;font-size:19px;font-weight:700;padding:14px 20px;border-radius:20px 20px 6px 20px">“What should I order?”</div></div>
+      <div style="margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:20px 20px 20px 6px;padding:16px 18px;font-size:15.5px;line-height:1.5;font-weight:550">
+        <b>Two items need an order.</b><br>
+        Mocha 5.3 has 790&nbsp;g left, below its 800&nbsp;g reorder point. The supplier takes about 10 days.<br>
+        Bleach powder has 120&nbsp;g left, below its 200&nbsp;g minimum.
+      </div>
+      <!-- mini usage chart -->
+      <div class="card" style="margin-top:14px;padding:14px 16px">
+        <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700"><span>Mocha 5.3 use, last 7 sample days</span><span class="num" style="color:var(--muted)">avg 70 g</span></div>
+        <svg width="336" height="74" viewBox="0 0 336 74" style="display:block;margin-top:8px">
+          <line x1="0" y1="20" x2="336" y2="20" stroke="#BFD8CF" stroke-dasharray="3 4"/>
+          <g fill="#194D43">
+            <rect x="6" y="30" width="34" height="30" rx="3"/><rect x="54" y="20" width="34" height="40" rx="3"/><rect x="102" y="25" width="34" height="35" rx="3"/><rect x="150" y="30" width="34" height="30" rx="3"/><rect x="198" y="15" width="34" height="45" rx="3"/><rect x="246" y="35" width="34" height="25" rx="3"/><rect x="294" y="20" width="34" height="40" rx="3"/>
+          </g>
+          <g font-size="11.5" font-weight="700" fill="#65736D" text-anchor="middle"><text x="23" y="73">60</text><text x="71" y="73">80</text><text x="119" y="73">70</text><text x="167" y="73">60</text><text x="215" y="73">90</text><text x="263" y="73">50</text><text x="311" y="73">80</text></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- right: three cards -->
+    <div style="position:absolute;top:166px;left:410px;right:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+      <div class="card" style="padding:20px 20px;height:384px;display:flex;flex-direction:column">
+        <span class="tag amber" style="align-self:flex-start">Order soon</span>
+        <div style="font-size:24px;font-weight:800;margin-top:16px">Mocha 5.3</div>
+        <div class="num" style="font-size:40px;font-weight:800;margin-top:4px;letter-spacing:-.02em">790 g</div>
+        <div class="small" style="margin-top:8px;color:var(--ink)">Below the 800 g reorder point. About 11 days of cover against a 10-day supplier wait.</div>
+        <div style="margin-top:auto;border-top:1px solid var(--line-soft);padding-top:12px" class="small">When two 100 g tubes arrive, stock becomes <b class="num" style="color:var(--ink)">990 g</b> and this card clears.</div>
+      </div>
+      <div class="card" style="padding:20px 20px;height:384px;display:flex;flex-direction:column">
+        <span class="tag coral" style="align-self:flex-start">Waste recorded</span>
+        <div style="font-size:24px;font-weight:800;margin-top:16px">Toner</div>
+        <div class="num" style="font-size:40px;font-weight:800;margin-top:4px;letter-spacing:-.02em">₹100</div>
+        <div class="small" style="margin-top:8px;color:var(--ink)">50 ml logged as a spill.</div>
+        <div style="margin-top:auto;border-top:1px solid var(--line-soft);padding-top:12px" class="small">Only confirmed waste entries appear here, with the quantity, reason and value.</div>
+      </div>
+      <div class="card" style="padding:20px 20px;height:384px;display:flex;flex-direction:column">
+        <span class="tag sage" style="align-self:flex-start">Check stock level</span>
+        <div style="font-size:24px;font-weight:800;margin-top:16px">Argan serum</div>
+        <div class="num" style="font-size:40px;font-weight:800;margin-top:4px;letter-spacing:-.02em">12 bottles</div>
+        <div class="small" style="margin-top:8px;color:var(--ink)">One used in the past 30 days. You may have more than you need.</div>
+        <div style="margin-top:auto;border-top:1px solid var(--line-soft);padding-top:12px" class="small">A suggestion to check upcoming bookings, not a claim of over-ordering.</div>
+      </div>
+    </div>
+  </div>
+  <div class="src">Sample salon data. The question is understood by voice; the answer is read from saved records. Cover = 790 g ÷ 70 g a day ≈ 11 days. Waste value = 50 ml × ₹2 per ml.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>07</span></div>
+</section>
+
+<!-- ============ SLIDE 8: POSITIONING ============ -->
+<section class="slide" id="s8">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">Where BoloStock fits</div>
+    <h1 style="margin-top:12px">Not another stock tracker. A simpler way to use one.</h1>
+    <p class="lede" style="margin-top:14px;max-width:1040px">Salon software tracks stock well. Our hypothesis: for small teams, the hard part is recording each movement.</p>
+
+    <div style="position:absolute;top:166px;left:0;right:0;display:grid;grid-template-columns:1fr 1fr 1.12fr;gap:22px">
+      <!-- manual -->
+      <div class="card" style="padding:20px 22px;height:340px;display:flex;flex-direction:column">
+        <span class="tag grey" style="align-self:flex-start">Registers and lists</span>
+        <div class="flow">
+          <div class="fs">Use the product</div><div class="fa">↓</div>
+          <div class="fs work">Remember and write it down</div><div class="fa">↓</div>
+          <div class="fs work">Count the shelf, find the gap</div>
+        </div>
+        <div class="fnote" style="margin-top:auto"><b>Where the work sits:</b> every movement, then reconciling what was missed.</div>
+      </div>
+      <!-- software -->
+      <div class="card" style="padding:20px 22px;height:340px;display:flex;flex-direction:column">
+        <span class="tag grey" style="align-self:flex-start">Salon management software</span>
+        <div class="flow">
+          <div class="fs work">Set product amounts per service, or weigh each bowl</div><div class="fa">↓</div>
+          <div class="fs">Stock deducts when the service is billed</div><div class="fa">↓</div>
+          <div class="fs">Reorder alerts and purchase orders</div>
+        </div>
+        <div class="fnote" style="margin-top:auto"><b>Where the work sits:</b> setup, recipes and screens. Strong for salons that run on it.</div>
+      </div>
+      <!-- BoloStock -->
+      <div class="card" style="padding:20px 22px;height:340px;display:flex;flex-direction:column;background:var(--sage);border-color:#BFD8CF">
+        <span class="tag forest" style="align-self:flex-start">BoloStock</span>
+        <div class="flow">
+          <div class="fs work" style="background:#fff;border-color:#BFD8CF">Say what happened, in one sentence</div><div class="fa">↓</div>
+          <div class="fs" style="background:#fff;border-color:#BFD8CF">Check and confirm. Saved to a ledger with history</div><div class="fa">↓</div>
+          <div class="fs" style="background:#fff;border-color:#BFD8CF">A plain next step: “Time to order”</div>
+        </div>
+        <div class="fnote" style="margin-top:auto;color:var(--sage-ink)"><b style="color:var(--forest)">Where the work sits:</b> one spoken entry, at the moment it happens.</div>
+      </div>
+    </div>
+
+    <div style="position:absolute;top:526px;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:24px">
+      <div style="display:flex;align-items:center;gap:10px;font-size:19px;font-weight:780;color:var(--forest)">
+        <span class="pill">Easy capture</span><span style="color:var(--muted)">+</span><span class="pill">Reliable records</span><span style="color:var(--muted)">+</span><span class="pill">Simple decisions</span>
+      </div>
+      <div class="small" style="max-width:500px;font-size:14.5px">Voice stock tools exist in other sectors, such as restaurant stock counts. We do not claim to be first. Our focus is shared salon stock.</div>
+    </div>
+  </div>
+  <div class="src">Capabilities from vendor pages, checked 30 Nov 2026: <a href="https://www.zenoti.com/salon-management-software/inventory-management">Zenoti</a> and <a href="https://dingg.app/features/salon-inventory-management-software">Dingg</a> (per-service deduction, reorder alerts), <a href="https://www.salonscale.com/">SalonScale</a> (weighs colour per bowl), <a href="https://salonist.io/features/inventory">Salonist</a>, <a href="https://www.crunchtime.com/blog/introducing-crunchtimes-ai-powered-voice-inventory-counts-for-restaurant-teams">Crunchtime</a> (voice counts, restaurants).</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>08</span></div>
+</section>
+
+<!-- ============ SLIDE 9: MARKET & GROWTH ============ -->
+<section class="slide" id="s9">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">Users, market and launch</div>
+    <h1 style="margin-top:12px">Start with shared salon stock. Grow from a proven workflow.</h1>
+    <p class="lede" style="margin-top:14px;max-width:1040px">Our first customer: an independent salon where several people share costly products.</p>
+
+    <!-- funnel -->
+    <div style="position:absolute;top:162px;left:0;width:500px">
+      <div class="label" style="font-size:13px;letter-spacing:.08em;text-transform:uppercase">Who could use it</div>
+      <div class="fun" style="width:500px;background:#fff;border:1px solid var(--line)">
+        <div class="fn num">19.7 lakh</div>
+        <div class="ft">Unincorporated salons and parlours in India, 2023–24. About 27.5 lakh people work in them.</div>
+      </div>
+      <div class="fun" style="width:440px;margin-left:30px;background:var(--sage);border:1px solid #BFD8CF">
+        <div class="fn num">≈3 lakh</div>
+        <div class="ft">Run by more than one person, where stock is shared. Derived: about 15% of 19.7 lakh.</div>
+      </div>
+      <div class="fun" style="width:380px;margin-left:60px;background:var(--forest);color:#fff;border:1px solid var(--forest)">
+        <div class="fn" style="color:#fff">5 to 10</div>
+        <div class="ft" style="color:#E3EEE8">Independent pilot salons in Karnataka. Our first target, not a market estimate.</div>
+      </div>
+    </div>
+
+    <!-- phases -->
+    <div style="position:absolute;top:162px;left:548px;right:0">
+      <div class="label" style="font-size:13px;letter-spacing:.08em;text-transform:uppercase">How we launch and grow</div>
+      <div class="phase">
+        <div class="pn">1</div>
+        <div><div class="ph">Prove it in salons</div>
+          <div class="pt">Work alongside a few independent salons for four to six weeks. Measure against their current process:</div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><span class="mchip">Time to record a two-product entry</span><span class="mchip">Share of movements recorded</span><span class="mchip">Ledger vs physical count</span></div>
+        </div>
+      </div>
+      <div class="phase">
+        <div class="pn">2</div>
+        <div><div class="ph">Build repeat use</div>
+          <div class="pt">Add tested Indian languages, easier catalogue setup and corrections. Reach owners through salon communities, product distributors and referrals.</div></div>
+      </div>
+      <div class="phase" style="border-bottom:none">
+        <div class="pn">3</div>
+        <div><div class="ph">Expand the workflow</div>
+          <div class="pt">Adapt the same ledger to other shared storerooms, such as construction sites, hotel housekeeping and workshops, after testing each one.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="src">19.7 lakh, 27.5 lakh workers and “about 85% run by one person”: Marcellus analysis of MoSPI unit-level data (NSS 73rd round and <a href="https://mospi.gov.in/sites/default/files/press_release/Press_Note_ASUSE_202324_Report%20-English.pdf">ASUSE 2023–24</a>), reported in <a href="https://theprint.in/economy/a-salon-in-every-lane-but-whos-making-the-money-the-real-queens-of-indias-rs-59000-crore-beauty-boom/3106359/">ThePrint, Nov 2026</a>. Not an official MoSPI table. The ≈3 lakh figure is our arithmetic. Pilot metrics are planned, not yet measured.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>09</span></div>
+</section>
+
+<!-- ============ SLIDE 10: HOW IT WORKS ============ -->
+<section class="slide" id="s10">
+  <div class="frame"></div>
+  <div class="content">
+    <div class="eyebrow">How it works and what it depends on</div>
+    <h1 style="margin-top:12px">Simple to use. Carefully built behind the scenes.</h1>
+    <!-- pipeline -->
+    <div style="position:absolute;top:90px;left:0;right:0">
+      <div style="display:grid;grid-template-columns:2fr 1fr 3fr;gap:12px;font-size:12.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase">
+        <div class="lane" style="color:var(--sage-ink)">Voice technology proposes</div>
+        <div class="lane" style="color:var(--amber-ink)">The person approves</div>
+        <div class="lane" style="color:var(--forest)">Fixed business rules decide</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:8px">
+        <div class="pst">Speech input<span>Push to talk</span></div>
+        <div class="pst">Structured interpretation<span>Products, amounts, action</span></div>
+        <div class="pst" style="background:var(--amber);border-color:#EBD3A6">User confirmation<span>Nothing saves before this</span></div>
+        <div class="pst" style="background:var(--forest);color:#fff;border-color:var(--forest)">Validated stock ledger<span style="color:#BFD8CF">Atomic, with history</span></div>
+        <div class="pst" style="background:var(--forest);color:#fff;border-color:var(--forest)">Calculated insights<span style="color:#BFD8CF">Cost, cover, reorder</span></div>
+        <div class="pst" style="background:var(--forest);color:#fff;border-color:var(--forest)">Answers and actions<span style="color:#BFD8CF">“Time to order”</span></div>
+      </div>
+      <div class="small" style="margin-top:8px;font-size:14px">An AI model never changes a stock balance. It only proposes what was said; the app checks it against the catalogue and the person confirms.</div>
+    </div>
+
+    <!-- dependency table -->
+    <div style="position:absolute;top:252px;left:0;right:0">
+      <div class="dt dh"><div>Dependency</div><div>What we use</div><div>Cost basis</div><div>If it is unavailable</div></div>
+      <div class="dt">
+        <div><b>Speech to text</b><br><span class="tag amber" style="font-size:11px;padding:3px 8px;margin-top:4px">Provider to confirm</span></div>
+        <div>Shortlist: Sarvam, OpenAI, Deepgram. First language: Indian English.</div>
+        <div>Sarvam ₹0.49/min · OpenAI mini $0.003/min · Deepgram $0.0043/min</div>
+        <div>App shows “Voice unavailable”. Manual entry still works. No false “Saved”.</div>
+      </div>
+      <div class="dt">
+        <div><b>Understanding the sentence</b></div>
+        <div>Voice module returns a fixed v1.0 format. The app re-checks every product and unit.</div>
+        <div>Depends on method chosen</div>
+        <div>Unclear product or amount: it asks a follow-up and never guesses.</div>
+      </div>
+      <div class="dt">
+        <div><b>App and hosting</b></div>
+        <div>Next.js web app, hosted demo on Vercel, Docker for local runs</div>
+        <div>Vercel Hobby $0, Pro $20 per seat a month</div>
+        <div>Docker version runs locally without any API keys.</div>
+      </div>
+      <div class="dt" style="border-bottom:none">
+        <div><b>Database</b></div>
+        <div>PostgreSQL with a single stock ledger</div>
+        <div>Neon free plan: 1 GB per project</div>
+        <div>Save fails safely. Retry uses the same request ID, so nothing is counted twice.</div>
+      </div>
+    </div>
+    <div style="position:absolute;top:530px;left:0;right:0;background:var(--sage);border-radius:12px;padding:10px 16px;font-size:14.5px;font-weight:600;color:var(--ink)" class="num">
+      <b style="color:var(--forest)">Speech cost estimate:</b> about 40 entries a day × 10 seconds ≈ 200 minutes a month per salon ≈ ₹98 with Sarvam, or $0.60 with OpenAI mini.
+    </div>
+  </div>
+  <div class="src">Text-to-speech is optional and not part of the demo. Prices from <a href="https://www.sarvam.ai/api-pricing">Sarvam</a>, <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>, <a href="https://deepgram.com/pricing">Deepgram</a>, <a href="https://vercel.com/pricing">Vercel</a>, <a href="https://neon.com/pricing">Neon</a>, checked 30 Nov 2026. Minimum billable duration per request not confirmed. Final provider and tested languages to be confirmed by our voice lead.</div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>10</span></div>
+</section>
+
+<!-- ============ SLIDE 11: SOURCES ============ -->
+<section class="slide" id="s11">
+  <div class="frame"></div>
+  <div class="content">
+    <div style="position:absolute;left:0;top:0;width:470px;height:100%;background:var(--forest);border-radius:20px;padding:40px 38px;color:#fff;display:flex;flex-direction:column">
+      <div class="wordmark" style="color:#fff"><div class="mark" style="background:#2E6A5D"><svg width="18" height="18" viewBox="0 0 18 18"><rect x="2" y="7" width="2.4" height="4" rx="1.2" fill="#E3EEE8"/><rect x="6" y="4" width="2.4" height="10" rx="1.2" fill="#E3EEE8"/><rect x="10" y="2" width="2.4" height="14" rx="1.2" fill="#fff"/><rect x="14" y="6" width="2.4" height="6" rx="1.2" fill="#E3EEE8"/></svg></div>BoloStock</div>
+      <div style="margin-top:56px;font-size:44px;line-height:1.08;font-weight:800;letter-spacing:-.025em">Your stock,<br>made simple.</div>
+      <div style="margin-top:22px;font-size:21px;line-height:1.45;font-weight:600;color:#E3EEE8">Say what happened.<br>Know what to do next.</div>
+      <div style="margin-top:auto;font-size:15px;line-height:1.7;color:#E3EEE8;font-weight:600">
+        <div style="display:flex;justify-content:space-between;border-top:1px solid #3A7467;padding-top:12px"><span>Code</span><span style="color:#F7E7CB"><!--GITHUB-->GitHub link to add</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Demo video</span><span style="color:#F7E7CB"><!--YOUTUBE-->YouTube link to add</span></div>
+        <div style="display:flex;justify-content:space-between"><span>Theme</span><span>Livelihoods and small business</span></div>
+      </div>
+    </div>
+    <div style="position:absolute;left:510px;top:0;right:0">
+      <div class="eyebrow">Sources and notes</div>
+      
+      <div class="refs">
+        <div><b>User accounts (slide 2) <span class="tag sage" style="font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:2px">Verified</span></b>Public Reddit posts in <a href="https://www.reddit.com/r/SalonOwners/comments/1hnmwvn/inventory_tracking/">r/SalonOwners</a> (Dec 2024) and r/hairstylist (<a href="https://www.reddit.com/r/hairstylist/comments/1pslu0c/salon_is_always_out_of_color/nveahy7/">Dec 2025</a>, <a href="https://www.reddit.com/r/hairstylist/comments/1r2vbjk/how_to_deal_with_disappointing_results/">Feb 2026</a>). Qualitative, likely outside India.</div>
+        <div><b>Market (slide 9) <span class="tag sage" style="font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:2px">Verified</span></b>Mukherjea and Rajhansa (Marcellus), “A salon in every lane…”, <a href="https://theprint.in/economy/a-salon-in-every-lane-but-whos-making-the-money-the-real-queens-of-indias-rs-59000-crore-beauty-boom/3106359/">ThePrint</a>, 24 Nov 2026, analysing MoSPI unit-level data. Survey context: <a href="https://mospi.gov.in/sites/default/files/press_release/Press_Note_ASUSE_202324_Report%20-English.pdf">MoSPI ASUSE 2023–24 press note</a>.</div>
+        <div><b>Other tools (slide 8) <span class="tag sage" style="font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:2px">Verified</span></b>Vendor pages for <a href="https://www.zenoti.com/salon-management-software/inventory-management">Zenoti</a>, <a href="https://www.salonscale.com/">SalonScale</a>, <a href="https://salonist.io/features/inventory">Salonist</a>, <a href="https://dingg.app/features/salon-inventory-management-software">Dingg</a>, <a href="https://www.crunchtime.com/blog/introducing-crunchtimes-ai-powered-voice-inventory-counts-for-restaurant-teams">Crunchtime</a>.</div>
+        <div><b>Prices (slide 10) <span class="tag sage" style="font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:2px">Verified</span></b><a href="https://www.sarvam.ai/api-pricing">Sarvam</a>, <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>, <a href="https://deepgram.com/pricing">Deepgram</a>, <a href="https://vercel.com/pricing">Vercel</a>, <a href="https://neon.com/pricing">Neon</a>. All checked 30 Nov 2026.</div>
+        <div><b>Sample data (slides 1, 3, 5–7) <span class="tag amber" style="font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:2px">Sample</span></b>Saluna Studio is a fictional salon. Its products, people, stock and costs are demo values from our build specification, not measured results.</div>
+        <div><b>Still to prove <span class="tag forest" style="font-size:10.5px;padding:2px 7px;margin-left:6px;vertical-align:2px">Hypothesis</span></b>Time saved, recording completeness, stock accuracy and willingness to pay are hypotheses for our pilot.</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span class="brand"><b>BoloStock</b><span class="dot"></span>Round 2</span><span>11</span></div>
+</section>
+
+<style>
+.mstep{background:#F3F4EF;border:1px solid var(--line-soft);border-radius:10px;padding:12px 10px;color:var(--ink);line-height:1.3;min-height:62px;display:flex;align-items:center}
+.vstep{background:#fff;border:1px solid #BFD8CF;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:700;color:var(--forest);white-space:nowrap}
+.vstep b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--forest);color:#fff;align-items:center;justify-content:center;font-size:12px;margin-right:6px}
+.varr{color:var(--sage-ink);font-weight:700}
+.benefit{font-size:16px;line-height:1.5;color:var(--muted);font-weight:550}
+.benefit b{display:block;color:var(--ink);font-size:17px;font-weight:780;margin-bottom:4px}
+.cap{width:262px;margin-top:12px;font-size:14px;line-height:1.4;color:var(--muted);font-weight:600}
+.cap b{display:block;color:var(--ink);font-weight:800;font-size:15px}
+.parr{font-size:22px;color:var(--muted);margin-top:190px}
+.flow{margin-top:18px;display:flex;flex-direction:column;align-items:stretch}
+.fs{background:#F3F4EF;border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px;font-size:15px;font-weight:650;line-height:1.35}
+.fs.work{border:1.5px dashed #C9A465}
+.fa{text-align:center;color:var(--muted);font-size:14px;line-height:1.2;margin:2px 0}
+.fnote{font-size:14.5px;line-height:1.45;color:var(--muted);font-weight:550}
+.fnote b{color:var(--ink)}
+.pill{background:var(--sage);border:1px solid #BFD8CF;border-radius:999px;padding:8px 16px}
+.fun{border-radius:14px;padding:16px 20px;margin-top:12px;display:flex;align-items:center;gap:18px;min-height:96px}
+.fn{font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--forest);white-space:nowrap;min-width:150px}
+.ft{font-size:15px;line-height:1.4;font-weight:600;color:var(--ink)}
+.phase{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+.pn{flex:0 0 34px;height:34px;border-radius:50%;background:var(--forest);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.ph{font-size:18px;font-weight:780}
+.pt{font-size:15px;line-height:1.45;color:var(--muted);font-weight:550;margin-top:3px}
+.mchip{font-size:13px;font-weight:700;background:var(--amber);color:var(--amber-ink);border-radius:8px;padding:5px 9px}
+.lane{border-bottom:1.5px solid currentColor;padding-bottom:6px}
+.pst{background:var(--sage);border:1px solid #BFD8CF;border-radius:12px;padding:12px 12px;font-size:15px;font-weight:780;line-height:1.25;min-height:76px;display:flex;flex-direction:column;justify-content:center}
+.pst span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-top:4px}
+.dt{display:grid;grid-template-columns:1.05fr 1.9fr 1.6fr 1.9fr;gap:18px;padding:8px 4px;border-bottom:1px solid var(--line-soft);font-size:14px;line-height:1.38;font-weight:550;color:var(--ink)}
+.dt b{font-weight:800}
+.dh{font-size:12.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--line);padding-top:0}
+.refs{margin-top:20px;display:flex;flex-direction:column;gap:13px;font-size:14.5px;line-height:1.45;color:var(--muted);font-weight:550}
+.refs b{display:block;color:var(--ink);font-weight:780;font-size:15px;margin-bottom:1px}
+.refs a{color:var(--sage-ink);text-decoration:underline;text-decoration-color:#BFD8CF;text-underline-offset:2px}
+.ev{padding:22px 24px;height:336px;display:flex;flex-direction:column}
+.evic{width:52px;height:52px;border-radius:14px;background:var(--sage);display:flex;align-items:center;justify-content:center}
+.evnote{margin-top:12px;font-size:15px;line-height:1.45;color:var(--muted);font-weight:550}
+.evsrc{margin-top:auto;border-top:1px solid var(--line-soft);padding-top:12px;font-size:13.5px;line-height:1.5;color:var(--muted);font-weight:600}
+.evsrc b{color:var(--ink)} .evsrc a{color:var(--sage-ink)}
+</style>
+</body>
+</html>

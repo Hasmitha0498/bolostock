@@ -1,0 +1,370 @@
+[
+  {
+    "id": "consume-service-218",
+    "group": "golden",
+    "expectHost": "READY draft, two lines, product cost ₹414. Mocha 830 g → 790 g after confirmation.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.",
+      "status": "READY",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "Mocha 5.3",
+          "productId": "p_mocha53",
+          "quantity": 40,
+          "unit": "g"
+        },
+        {
+          "spokenProduct": "developer",
+          "productId": "p_developer20",
+          "quantity": 60,
+          "unit": "ml"
+        }
+      ],
+      "actorName": "Priya",
+      "serviceReference": "218",
+      "requestId": "req-consume-service-218"
+    }
+  },
+  {
+    "id": "receive-two-tubes",
+    "group": "golden",
+    "expectHost": "READY draft showing 2 tubes × 100 g = 200 g.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "We received two tubes of Mocha 5.3.",
+      "status": "READY",
+      "intent": "RECEIVE",
+      "lines": [
+        {
+          "spokenProduct": "Mocha 5.3",
+          "productId": "p_mocha53",
+          "quantity": 2,
+          "unit": "tube"
+        }
+      ],
+      "requestId": "req-receive-two-tubes"
+    }
+  },
+  {
+    "id": "waste-toner-spill",
+    "group": "golden",
+    "expectHost": "READY draft, waste reason Spilled, value ₹100.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "We threw away 50 ml of toner because it spilled.",
+      "status": "READY",
+      "intent": "WASTE",
+      "lines": [
+        {
+          "spokenProduct": "toner",
+          "productId": "p_toner",
+          "quantity": 50,
+          "unit": "ml"
+        }
+      ],
+      "wasteReason": "Spilled",
+      "requestId": "req-waste-toner-spill"
+    }
+  },
+  {
+    "id": "correct-developer-218",
+    "group": "golden",
+    "expectHost": "After the usage entry is saved: READY correction, developer +10 ml, service cost ₹414 → ₹405.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "On service 218, change developer from 60 to 50 ml.",
+      "status": "READY",
+      "intent": "CORRECT",
+      "lines": [],
+      "serviceReference": "218",
+      "correction": {
+        "targetReference": "218",
+        "spokenProduct": "developer",
+        "oldQuantity": 60,
+        "newQuantity": 50,
+        "unit": "ml"
+      },
+      "requestId": "req-correct-developer-218"
+    }
+  },
+  {
+    "id": "ask-what-to-order",
+    "group": "golden",
+    "expectHost": "Answer from the live ledger listing products below their reorder point.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "What should I order?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "LOW_STOCK",
+        "productId": null,
+        "period": null
+      },
+      "requestId": "req-ask-what-to-order"
+    }
+  },
+  {
+    "id": "ask-mocha-left",
+    "group": "golden",
+    "expectHost": "Answer with the current recorded Mocha balance.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "How much Mocha 5.3 is left?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "CURRENT_STOCK",
+        "productId": "p_mocha53",
+        "period": null
+      },
+      "requestId": "req-ask-mocha-left"
+    }
+  },
+  {
+    "id": "ask-cost-this-week",
+    "group": "golden",
+    "expectHost": "Ranked recorded product cost for the last 7 days.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Which products cost the most this week?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "USAGE_COST",
+        "productId": null,
+        "period": "THIS_WEEK"
+      },
+      "requestId": "req-ask-cost-this-week"
+    }
+  },
+  {
+    "id": "edge-missing-product",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: asks which product. Confirm is disabled.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [
+        {
+          "code": "PRODUCT_MISSING",
+          "field": "lines.0.productId",
+          "message": "No product was mentioned."
+        }
+      ],
+      "transcript": "Priya used 40 grams for service 218.",
+      "status": "NEEDS_CLARIFICATION",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "",
+          "productId": null,
+          "quantity": 40,
+          "unit": "g"
+        }
+      ],
+      "actorName": "Priya",
+      "serviceReference": "218",
+      "requestId": "req-edge-missing-product"
+    }
+  },
+  {
+    "id": "edge-missing-quantity",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: asks how much. Nothing is guessed.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [
+        {
+          "code": "QUANTITY_MISSING",
+          "field": "lines.0.quantity",
+          "message": "No amount was mentioned."
+        }
+      ],
+      "transcript": "We used some developer for service 218.",
+      "status": "NEEDS_CLARIFICATION",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "developer",
+          "productId": "p_developer20",
+          "quantity": null,
+          "unit": null
+        }
+      ],
+      "serviceReference": "218",
+      "requestId": "req-edge-missing-quantity"
+    }
+  },
+  {
+    "id": "edge-ambiguous-product",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: shows Keratin mask and Styling gel to choose from.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [
+        {
+          "code": "PRODUCT_AMBIGUOUS",
+          "field": "lines.0.productId",
+          "message": "Could be Keratin mask or Styling gel."
+        }
+      ],
+      "transcript": "Rahul used 30 grams of the cream.",
+      "status": "NEEDS_CLARIFICATION",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "the cream",
+          "productId": null,
+          "quantity": 30,
+          "unit": "g",
+          "alternatives": [
+            "p_keratin",
+            "p_gel"
+          ]
+        }
+      ],
+      "actorName": "Rahul",
+      "requestId": "req-edge-ambiguous-product"
+    }
+  },
+  {
+    "id": "edge-unsupported-unit",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: developer is measured in ml or bottles, never grams.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Ananya used 40 grams of developer.",
+      "status": "READY",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "developer",
+          "productId": "p_developer20",
+          "quantity": 40,
+          "unit": "g"
+        }
+      ],
+      "actorName": "Ananya",
+      "requestId": "req-edge-unsupported-unit"
+    }
+  },
+  {
+    "id": "edge-unknown-employee",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: no team member called Kavya.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Kavya used 20 grams of bleach.",
+      "status": "READY",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "bleach",
+          "productId": "p_bleach",
+          "quantity": 20,
+          "unit": "g"
+        }
+      ],
+      "actorName": "Kavya",
+      "requestId": "req-edge-unknown-employee"
+    }
+  },
+  {
+    "id": "edge-unknown-service",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: service 999 does not exist.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Priya used 20 grams of Mocha 5.3 for service 999.",
+      "status": "READY",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "Mocha 5.3",
+          "productId": "p_mocha53",
+          "quantity": 20,
+          "unit": "g"
+        }
+      ],
+      "actorName": "Priya",
+      "serviceReference": "999",
+      "requestId": "req-edge-unknown-service"
+    }
+  },
+  {
+    "id": "edge-correction-no-target",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: asks which entry to correct.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [
+        {
+          "code": "CORRECTION_TARGET_MISSING",
+          "field": "correction.targetReference",
+          "message": "No service or entry was mentioned."
+        }
+      ],
+      "transcript": "Change the developer to 50 ml.",
+      "status": "NEEDS_CLARIFICATION",
+      "intent": "CORRECT",
+      "lines": [],
+      "correction": {
+        "targetReference": null,
+        "spokenProduct": "developer",
+        "oldQuantity": null,
+        "newQuantity": 50,
+        "unit": "ml"
+      },
+      "requestId": "req-edge-correction-no-target"
+    }
+  },
+  {
+    "id": "edge-unsupported-question",
+    "group": "edge",
+    "expectHost": "Explains what BoloStock can answer and shows example questions.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [
+        {
+          "code": "UNSUPPORTED_REQUEST",
+          "message": "Not a stock entry or stock question."
+        }
+      ],
+      "transcript": "What will the weather be tomorrow?",
+      "status": "UNSUPPORTED",
+      "intent": "UNKNOWN",
+      "lines": [],
+      "requestId": "req-edge-unsupported-question"
+    }
+  }
+]

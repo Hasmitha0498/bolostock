@@ -1,0 +1,80 @@
+import { afterAll, describe, expect, it } from "vitest";
+import { VOICE_FIXTURES } from "@/fixtures/voice/commands";
+import { handleInterpretation, getVoiceStatus } from "@/lib/integrations/voice";
+import { commitDraft } from "@/lib/ledger/commit";
+import { parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
+import { balance, closeDb, db, key, newSession } from "./helpers";
+
+afterAll(closeDb);
+
+const fx = (id: string) => ({ ...VOICE_FIXTURES.find((f) => f.id === id)!.interpretation, requestId: `req-${id}` });
+
+describe("voice contract v1", () => {
+  it("accepts every fixture and rejects unknown or malformed fields", () => {
+    for (const f of VOICE_FIXTURES) expect(parseVoiceInterpretation({ ...f.interpretation, requestId: "r1" }).ok, f.id).toBe(true);
+    expect(parseVoiceInterpretation({ ...fx("consume-service-218"), deductStock: true }).ok).toBe(false);
+    expect(parseVoiceInterpretation({ ...fx("consume-service-218"), schemaVersion: "2.0" }).ok).toBe(false);
+    expect(parseVoiceInterpretation({ ...fx("consume-service-218"), lines: [{ spokenProduct: "x", productId: null, quantity: "40", unit: "g" }] }).ok).toBe(false);
+  });
+
+  it("reports live voice as unavailable until the package is connected", async () => {
+    const status = await getVoiceStatus();
+    expect(status.live.available).toBe(false);
+    expect(status.live.reason).toBe("VOICE_PACKAGE_NOT_INSTALLED");
+  });
+
+  it("turns golden commands into validated drafts without touching stock", async () => {
+    const { session } = await newSession();
+    const consume = await handleInterpretation(db(), session.id, fx("consume-service-218"), "SIMULATOR");
+    expect(consume.kind).toBe("DRAFT");
+    if (consume.kind !== "DRAFT") return;
+    expect(consume.draft).toMatchObject({ status: "READY", totalCost: "414", source: "SIMULATOR" });
+    expect(await balance(session.id, "p_mocha53")).toBe("830");
+
+    const receive = await handleInterpretation(db(), session.id, fx("receive-two-tubes"), "SIMULATOR");
+    expect(receive.kind === "DRAFT" && receive.draft.lines[0].conversionText).toBe("2 tubes × 100 g = 200 g");
+    const waste = await handleInterpretation(db(), session.id, fx("waste-toner-spill"), "SIMULATOR");
+    expect(waste.kind === "DRAFT" && waste.draft.totalCost).toBe("100");
+
+    // Correction resolves only once the usage it corrects exists.
+    const early = await handleInterpretation(db(), session.id, fx("correct-developer-218"), "SIMULATOR");
+    expect(early.kind === "DRAFT" && early.draft.issues.map((i) => i.code)).toContain("CORRECTION_TARGET_NOT_FOUND");
+    await commitDraft(db(), session.id, consume.draft.draftId, key());
+    const corr = await handleInterpretation(db(), session.id, fx("correct-developer-218"), "SIMULATOR");
+    expect(corr.kind === "DRAFT" && corr.draft.correction).toMatchObject({ costBefore: "414", costAfter: "405", stockAfter: "2950" });
+  });
+
+  it("answers questions from the database", async () => {
+    const { session } = await newSession();
+    const r = await handleInterpretation(db(), session.id, fx("ask-what-to-order"), "SIMULATOR");
+    expect(r.kind).toBe("ANSWER");
+    if (r.kind !== "ANSWER") return;
+    expect(r.answer.answer).toBe("Bleach powder is below its reorder point. You have 120 g left.");
+    const left = await handleInterpretation(db(), session.id, fx("ask-mocha-left"), "SIMULATOR");
+    expect(left.kind === "ANSWER" && left.answer.answer).toBe("You have 830 g of Mocha 5.3 left.");
+  });
+
+  it.each([
+    ["edge-missing-product", "PRODUCT_MISSING"],
+    ["edge-missing-quantity", "QUANTITY_MISSING"],
+    ["edge-ambiguous-product", "PRODUCT_AMBIGUOUS"],
+    ["edge-unsupported-unit", "UNIT_UNSUPPORTED"],
+    ["edge-unknown-employee", "EMPLOYEE_UNKNOWN"],
+    ["edge-unknown-service", "SERVICE_UNKNOWN"],
+    ["edge-correction-no-target", "CORRECTION_TARGET_MISSING"],
+  ])("%s needs clarification (%s) and cannot be saved", async (id, code) => {
+    const { session } = await newSession();
+    const r = await handleInterpretation(db(), session.id, fx(id), "SIMULATOR");
+    expect(r.kind).toBe("DRAFT");
+    if (r.kind !== "DRAFT") return;
+    expect(r.draft.status).toBe("NEEDS_CLARIFICATION");
+    expect(r.draft.issues.filter((i) => i.severity === "error").map((i) => i.code)).toContain(code);
+    await expect(commitDraft(db(), session.id, r.draft.draftId, key())).rejects.toMatchObject({ code: "DRAFT_NOT_READY" });
+  });
+
+  it("explains unsupported requests", async () => {
+    const { session } = await newSession();
+    const r = await handleInterpretation(db(), session.id, fx("edge-unsupported-question"), "SIMULATOR");
+    expect(r.kind).toBe("UNSUPPORTED");
+  });
+});

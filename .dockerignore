@@ -1,0 +1,13 @@
+node_modules
+.next
+.data
+dist
+test-results
+playwright-report
+coverage
+.env*
+!.env.example
+.git
+.claude
+*.log
+.DS_Store

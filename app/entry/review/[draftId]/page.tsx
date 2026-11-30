@@ -1,0 +1,38 @@
+import { notFound } from "next/navigation";
+import { getDb } from "@/lib/db/client";
+import { getCurrentSession } from "@/lib/demo/current";
+import { getVoiceStatus } from "@/lib/integrations/voice";
+import { getDraft, isDraftExpired } from "@/lib/ledger/prepare";
+import { draftInputSchema, type CommitResult, type ValidatedDraft } from "@/lib/ledger/types";
+import { ReviewScreen } from "@/components/entry/review-screen";
+import { EmptyState } from "@/components/shared/ui";
+import Link from "next/link";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Is this correct?" };
+
+export default async function ReviewPage(props: PageProps<"/entry/review/[draftId]">) {
+  const { draftId } = await props.params;
+  const session = await getCurrentSession();
+  const draft = await getDraft(getDb(), session.id, draftId);
+  if (!draft) notFound();
+  if (draft.status === "CANCELLED") {
+    return (
+      <EmptyState title="This entry was cancelled." action={<Link href="/entry" className="btn btn-primary">Make an entry</Link>}>
+        Nothing was saved.
+      </EmptyState>
+    );
+  }
+  const proposal = draftInputSchema.safeParse(draft.proposal);
+  const voice = await getVoiceStatus();
+  return (
+    <ReviewScreen
+      key={draft.id}
+      draft={draft.validated as ValidatedDraft}
+      proposal={proposal.success ? proposal.data : null}
+      voiceLive={voice.live.available}
+      committed={draft.status === "COMMITTED" ? (draft.result as CommitResult) : null}
+      expired={isDraftExpired(draft.expiresAt)}
+    />
+  );
+}

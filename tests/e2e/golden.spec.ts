@@ -1,0 +1,111 @@
+import { expect, test } from "@playwright/test";
+import { balanceOf, confirm, simulate } from "./helpers";
+
+test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
+  await expect(page.getByText("Sample salon").filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByTestId("things-to-check")).toHaveText("3");
+
+  await page.goto("/entry");
+  await expect(page.getByRole("heading", { name: "What happened with your stock?" })).toBeVisible();
+  await expect(page.getByTestId("entry-balance-p_mocha53")).toHaveText("830 g");
+  // Live voice is honestly reported as not connected.
+  await expect(page.getByRole("heading", { name: "Live voice is not connected yet" })).toBeVisible();
+
+  await simulate(page, "consume-service-218");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  await expect(page.getByText("Development simulator, not live speech")).toBeVisible();
+  await expect(page.getByTestId("draft-cost")).toHaveText("₹414");
+  // Nothing changes before confirmation.
+  expect(await balanceOf(page.request, "p_mocha53")).toBe("830");
+
+  await confirm(page);
+  await expect(page.getByTestId("after-p_mocha53")).toHaveText("790 g");
+  await expect(page.getByTestId("after-p_developer20")).toHaveText("2,940 ml");
+  await expect(page.getByTestId("service-cost")).toHaveText("₹414");
+  await expect(page.getByTestId("new-alert-p_mocha53")).toContainText("below its reorder point of 800 g");
+
+  await page.getByRole("link", { name: "See updated dashboard" }).click();
+  await expect(page.getByTestId("things-to-check")).toHaveText("4");
+  await page.goto("/todo");
+  await expect(page.getByTestId("card-order-p_mocha53")).toContainText("790 g left");
+  await page.goto("/activity");
+  await expect(page.getByText("Priya used products for service 218")).toBeVisible();
+});
+
+test("E2E 2: correction and receipt", async ({ page }) => {
+  await simulate(page, "consume-service-218");
+  await confirm(page);
+
+  // Correct developer from 60 to 50 ml from the saved entry.
+  await page.getByRole("link", { name: "View entry" }).click();
+  const developer = page.getByTestId("line-p_developer20");
+  await developer.getByRole("button", { name: "Correct this amount" }).click();
+  await developer.getByLabel(/Correct amount of Developer 20 vol/).fill("50");
+  await developer.getByRole("button", { name: "Check correction" }).click();
+  await page.waitForURL(/\/entry\/review\//);
+  await expect(page.getByTestId("correction-cost")).toContainText("₹414");
+  await expect(page.getByTestId("correction-cost")).toContainText("₹405");
+  await confirm(page);
+  await expect(page.getByTestId("after-p_developer20")).toHaveText("2,950 ml");
+  await expect(page.getByTestId("service-cost")).toHaveText("₹405");
+
+  // The original stays in history with the corrected value shown beside it.
+  await page.goto("/activity");
+  await page.getByText("Priya used products for service 218").click();
+  await expect(page.getByTestId("current-p_developer20")).toHaveText("50 ml");
+  await expect(page.getByTestId("line-p_developer20")).toContainText("60 ml → 50 ml");
+  await expect(page.getByTestId("service-total")).toHaveText("₹405");
+
+  // Receive two tubes of Mocha: 790 g + 200 g = 990 g and the alert clears.
+  await simulate(page, "receive-two-tubes");
+  await expect(page.getByTestId("conversion")).toHaveText("2 tubes × 100 g = 200 g");
+  await confirm(page);
+  await expect(page.getByTestId("after-p_mocha53")).toHaveText("990 g");
+  await expect(page.getByTestId("resolved-alert-p_mocha53")).toBeVisible();
+  await page.goto("/todo");
+  await expect(page.getByTestId("card-order-p_mocha53")).toHaveCount(0);
+});
+
+test("E2E 3: safety and isolation", async ({ page, browser }) => {
+  // An invalid draft can't be saved and changes nothing.
+  await simulate(page, "edge-unsupported-unit");
+  await expect(page.getByText(/measured in ml/)).toBeVisible();
+  await expect(page.getByTestId("confirm-save")).toBeDisabled();
+  expect(await balanceOf(page.request, "p_developer20")).toBe("3000");
+
+  // A duplicate commit (retry or double click) never deducts twice.
+  const prepared = await page.request.post("/api/drafts/validate", {
+    data: { intent: "CONSUME", source: "MANUAL", lines: [{ productId: "p_mocha53", quantity: 40, unit: "g" }] },
+  });
+  const draftId = (await prepared.json()).data.draftId as string;
+  const key = `e2e-${Date.now()}`;
+  const [a, b] = await Promise.all([
+    page.request.post("/api/transactions/commit", { data: { draftId, idempotencyKey: key } }),
+    page.request.post("/api/transactions/commit", { data: { draftId, idempotencyKey: key } }),
+  ]);
+  const c = await page.request.post("/api/transactions/commit", { data: { draftId, idempotencyKey: `${key}-again` } });
+  const ids = await Promise.all([a, b, c].map(async (r) => (await r.json()).data.transactionId));
+  expect(new Set(ids).size).toBe(1);
+  expect(await balanceOf(page.request, "p_mocha53")).toBe("790");
+
+  // A second visitor gets their own salon.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  await otherPage.goto("/entry");
+  await expect(otherPage.getByTestId("entry-balance-p_mocha53")).toHaveText("830 g");
+  await simulate(otherPage, "waste-toner-spill");
+  await confirm(otherPage);
+  expect(await balanceOf(otherPage.request, "p_toner")).toBe("200");
+  expect(await balanceOf(page.request, "p_toner")).toBe("250");
+
+  // Reset affects only the current visitor.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Reset demo" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByTestId("things-to-check")).toHaveText("3");
+  expect(await balanceOf(page.request, "p_mocha53")).toBe("830");
+  expect(await balanceOf(otherPage.request, "p_toner")).toBe("200");
+  await other.close();
+});

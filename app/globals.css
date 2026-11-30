@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/*
+ * BoloStock design tokens. Approved palette:
+ * Deep Forest #194D43, Warm Oat #F7F7F2, Soft Sage #E3EEE8, Deep Charcoal #1D302A,
+ * Warm Amber #F7E7CB, Soft Coral #F8E4DF, Muted Grey Green #65736D.
+ * The "-ink" shades are darker text colours for use on amber and coral surfaces
+ * so that text keeps an accessible contrast ratio (4.5:1 or better).
+ */
+@theme {
+  --color-forest: #194d43;
+  --color-forest-strong: #123a33;
+  --color-forest-soft: #2b6a5d;
+  --color-oat: #f7f7f2;
+  --color-sage: #e3eee8;
+  --color-sage-strong: #cfe1d7;
+  --color-charcoal: #1d302a;
+  --color-amber: #f7e7cb;
+  --color-amber-ink: #7a4b06;
+  --color-amber-line: #ecd3a6;
+  --color-coral: #f8e4df;
+  --color-coral-ink: #9a3524;
+  --color-coral-line: #efc9bf;
+  --color-muted: #65736d;
+  --color-muted-strong: #4f5d57;
+  --color-line: #e2e4dc;
+  --color-surface: #ffffff;
+
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --radius-card: 1.25rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-oat);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-forest-soft);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.9rem;
+    font-weight: 700;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: center;
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+  }
+  .btn-primary {
+    background: var(--color-forest);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-forest-strong);
+  }
+  .btn-primary:disabled,
+  .btn-primary[aria-disabled="true"] {
+    background: #9fb2ad;
+    color: #f4f6f4;
+    cursor: not-allowed;
+  }
+  .btn-secondary {
+    background: var(--color-surface);
+    color: var(--color-forest);
+    border: 1.5px solid var(--color-forest);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--color-sage);
+  }
+  .btn-quiet {
+    background: transparent;
+    color: var(--color-forest);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+  .btn-quiet:hover {
+    background: var(--color-sage);
+    text-decoration: none;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .label-caps {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    border-radius: 0.8rem;
+    border: 1.5px solid #c9cec4;
+    background: #fff;
+    padding: 0.6rem 0.85rem;
+    font-size: 1rem;
+    color: var(--color-charcoal);
+  }
+  .field:focus {
+    border-color: var(--color-forest);
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(25 77 67 / 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes listening-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+.listening-ring {
+  animation: listening-ring 1.4s ease-out infinite;
+}

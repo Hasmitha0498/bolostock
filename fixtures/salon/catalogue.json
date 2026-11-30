@@ -1,0 +1,184 @@
+[
+  {
+    "code": "p_mocha53",
+    "name": "Mocha 5.3 hair colour",
+    "category": "Hair colour",
+    "baseUnit": "g",
+    "packUnit": "tube",
+    "packQuantity": "100",
+    "unitCost": "9",
+    "leadDays": 10,
+    "safetyStock": "100",
+    "minStock": "300",
+    "startingBalance": "830",
+    "aliases": [
+      "mocha 5.3",
+      "mocha",
+      "mocha five point three",
+      "mocha colour",
+      "5.3"
+    ]
+  },
+  {
+    "code": "p_developer20",
+    "name": "Developer 20 vol",
+    "category": "Colour chemicals",
+    "baseUnit": "ml",
+    "packUnit": "bottle",
+    "packQuantity": "1000",
+    "unitCost": "0.90",
+    "leadDays": 10,
+    "safetyStock": "300",
+    "minStock": "1000",
+    "startingBalance": "3000",
+    "aliases": [
+      "developer",
+      "developer 20 vol",
+      "20 volume developer",
+      "20 vol developer",
+      "developer 20"
+    ]
+  },
+  {
+    "code": "p_bleach",
+    "name": "Bleach powder",
+    "category": "Colour chemicals",
+    "baseUnit": "g",
+    "packUnit": "tin",
+    "packQuantity": "500",
+    "unitCost": "2.80",
+    "leadDays": 3,
+    "safetyStock": "100",
+    "minStock": "200",
+    "startingBalance": "120",
+    "aliases": [
+      "bleach",
+      "bleach powder",
+      "lightener"
+    ]
+  },
+  {
+    "code": "p_toner",
+    "name": "Toner",
+    "category": "Hair colour",
+    "baseUnit": "ml",
+    "packUnit": "bottle",
+    "packQuantity": "250",
+    "unitCost": "2",
+    "leadDays": 10,
+    "safetyStock": "50",
+    "minStock": "100",
+    "startingBalance": "250",
+    "aliases": [
+      "toner",
+      "hair toner"
+    ]
+  },
+  {
+    "code": "p_argan",
+    "name": "Argan serum",
+    "category": "Hair care",
+    "baseUnit": "bottle",
+    "packUnit": "bottle",
+    "packQuantity": "1",
+    "unitCost": "650",
+    "leadDays": 5,
+    "safetyStock": "1",
+    "minStock": "2",
+    "startingBalance": "12",
+    "aliases": [
+      "argan serum",
+      "argan",
+      "argan oil",
+      "serum"
+    ]
+  },
+  {
+    "code": "p_keratin",
+    "name": "Keratin mask",
+    "category": "Hair care",
+    "baseUnit": "g",
+    "packUnit": "tub",
+    "packQuantity": "500",
+    "unitCost": "1.60",
+    "leadDays": 5,
+    "safetyStock": "200",
+    "minStock": "500",
+    "startingBalance": "1800",
+    "aliases": [
+      "keratin mask",
+      "keratin",
+      "mask",
+      "hair mask"
+    ]
+  },
+  {
+    "code": "p_shampoo",
+    "name": "Shampoo",
+    "category": "Wash and care",
+    "baseUnit": "bottle",
+    "packUnit": "bottle",
+    "packQuantity": "1",
+    "unitCost": "450",
+    "leadDays": 5,
+    "safetyStock": "1",
+    "minStock": "2",
+    "startingBalance": "6",
+    "aliases": [
+      "shampoo"
+    ]
+  },
+  {
+    "code": "p_conditioner",
+    "name": "Conditioner",
+    "category": "Wash and care",
+    "baseUnit": "bottle",
+    "packUnit": "bottle",
+    "packQuantity": "1",
+    "unitCost": "550",
+    "leadDays": 5,
+    "safetyStock": "1",
+    "minStock": "2",
+    "startingBalance": "4",
+    "aliases": [
+      "conditioner"
+    ]
+  },
+  {
+    "code": "p_gel",
+    "name": "Styling gel",
+    "category": "Styling",
+    "baseUnit": "g",
+    "packUnit": "tub",
+    "packQuantity": "300",
+    "unitCost": "1.10",
+    "leadDays": 3,
+    "safetyStock": "60",
+    "minStock": "150",
+    "startingBalance": "900",
+    "aliases": [
+      "styling gel",
+      "gel",
+      "hair gel"
+    ]
+  },
+  {
+    "code": "p_foil",
+    "name": "Foil sheets",
+    "category": "Salon supplies",
+    "baseUnit": "sheet",
+    "packUnit": "pack",
+    "packQuantity": "100",
+    "unitCost": "2",
+    "leadDays": 3,
+    "safetyStock": "50",
+    "minStock": "100",
+    "startingBalance": "250",
+    "aliases": [
+      "foil",
+      "foil sheets",
+      "foils",
+      "foil sheet"
+    ]
+  }
+]

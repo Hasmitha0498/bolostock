@@ -1,0 +1,163 @@
+/**
+ * BoloStock voice integration contract, version 1.0.
+ *
+ * FROZEN. Shared between the BoloStock website (host) and Satish's voice
+ * package (`packages/voice`). Do not change these types without explicit
+ * agreement from both owners. The runtime schema that mirrors them lives in
+ * `./voice-schema.ts`.
+ *
+ * Rules (from the Split Development PRD, section 10):
+ * - The voice module proposes. The host validates, confirms, saves and calculates.
+ * - No stock, price, cost, alert or forecast fields belong in this contract.
+ * - `productId` is only set when the spoken product safely matches the supplied
+ *   catalogue context. Ambiguous matches return `alternatives` instead.
+ * - "READY" from voice never means "ledger safe". The host re-checks everything.
+ */
+
+export type VoiceIntent =
+  | "CONSUME"
+  | "RECEIVE"
+  | "WASTE"
+  | "CORRECT"
+  | "ASK"
+  | "UNKNOWN";
+
+export type VoiceStatus =
+  | "READY"
+  | "NEEDS_CLARIFICATION"
+  | "UNSUPPORTED";
+
+export type VoiceLineV1 = {
+  spokenProduct: string;
+  productId: string | null;
+  quantity: number | null;
+  unit: string | null;
+  alternatives?: string[];
+};
+
+export type VoiceInterpretationV1 = {
+  schemaVersion: "1.0";
+  requestId: string;
+  transcript: string;
+  locale: string;
+  status: VoiceStatus;
+  intent: VoiceIntent;
+  lines: VoiceLineV1[];
+  actorName?: string | null;
+  serviceReference?: string | null;
+  wasteReason?: string | null;
+  correction?: {
+    targetReference?: string | null;
+    spokenProduct?: string | null;
+    oldQuantity?: number | null;
+    newQuantity?: number | null;
+    unit?: string | null;
+  };
+  question?: {
+    kind:
+      | "LOW_STOCK"
+      | "CURRENT_STOCK"
+      | "USAGE_COST"
+      | "WASTE_SUMMARY"
+      | "RECENT_ACTIVITY";
+    productId?: string | null;
+    period?: "TODAY" | "THIS_WEEK" | "LAST_30_DAYS" | null;
+  };
+  issues: Array<{
+    code: string;
+    field?: string;
+    message: string;
+  }>;
+};
+
+export type VoiceQuestionKind = NonNullable<VoiceInterpretationV1["question"]>["kind"];
+export type VoiceQuestionPeriod = NonNullable<NonNullable<VoiceInterpretationV1["question"]>["period"]>;
+
+/* ------------------------------------------------------------------------ */
+/* Catalogue context the host gives the voice package (PRD section 11).      */
+/* A read-only recognition subset. Never a source of business truth.         */
+/* ------------------------------------------------------------------------ */
+
+export type VoiceContextV1 = {
+  schemaVersion: "1.0";
+  locale: string;
+  allowedIntents: Array<Exclude<VoiceIntent, "UNKNOWN">>;
+  products: Array<{
+    id: string;
+    name: string;
+    aliases: string[];
+    units: string[];
+  }>;
+  employees: Array<{ id: string; name: string }>;
+  recentServiceReferences: string[];
+};
+
+/* ------------------------------------------------------------------------ */
+/* Expected public interface of Satish's package (PRD section 9.1).          */
+/* The host adapter (`lib/integrations/voice.ts`) codes against these.       */
+/* ------------------------------------------------------------------------ */
+
+export type VoiceRecorderState =
+  | "IDLE"
+  | "REQUESTING_PERMISSION"
+  | "LISTENING"
+  | "UPLOADING"
+  | "PROCESSING"
+  | "READY"
+  | "ERROR"
+  | "CANCELLED";
+
+export type VoiceRecorderEvent = {
+  state: VoiceRecorderState;
+  /** Present when state is READY: the captured audio. */
+  audio?: Blob;
+  mimeType?: string;
+  /** Present when state is ERROR: a stable error code, e.g. PERMISSION_DENIED. */
+  errorCode?: string;
+  message?: string;
+};
+
+export type VoiceRecorderController = {
+  start(): Promise<void>;
+  stop(): Promise<void>;
+  cancel(): void;
+  subscribe(listener: (event: VoiceRecorderEvent) => void): () => void;
+  dispose(): void;
+};
+
+export type VoiceRecorderOptions = {
+  maxDurationMs?: number;
+  maxBytes?: number;
+  preferredMimeTypes?: string[];
+};
+
+export type VoiceAvailability = {
+  available: boolean;
+  /** Stable reason code when unavailable, e.g. PROVIDER_NOT_CONFIGURED. */
+  reason?: string;
+  provider?: string;
+  locales?: string[];
+};
+
+export type InterpretAudioArgs = {
+  audio: Blob | ArrayBuffer | Uint8Array;
+  mimeType: string;
+  locale: string;
+  context: VoiceContextV1;
+  requestId: string;
+};
+
+export type InterpretTextArgs = {
+  transcript: string;
+  locale: string;
+  context: VoiceContextV1;
+  requestId: string;
+};
+
+/** Server-side engine surface the host calls from `/api/voice/interpret`. */
+export type VoiceEngine = {
+  interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretationV1>;
+  interpretText(args: InterpretTextArgs): Promise<VoiceInterpretationV1>;
+  getVoiceAvailability(): VoiceAvailability | Promise<VoiceAvailability>;
+  speakText?(text: string, options?: Record<string, unknown>): Promise<void>;
+};

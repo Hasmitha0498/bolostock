@@ -1,0 +1,327 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BoloStock: The Missing 40 Grams</title>
+<style>
+@font-face { font-family: Manrope; src: url(../assets/fonts-references/manrope-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; }
+@font-face { font-family: Manrope; src: url(../assets/fonts-references/manrope-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 800; unicode-range: U+0100-024F, U+20B9; }
+:root { --forest:#194D43; --oat:#F7F7F2; --sage:#E3EEE8; --charcoal:#1D302A; --amber:#F7E7CB; --coral:#F8E4DF; --grey:#65736D; --amberInk:#8A5A12; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+body { font-family: Manrope, "Helvetica Neue", Arial, sans-serif; color: var(--charcoal); -webkit-font-smoothing: antialiased; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--oat); }
+.scene { position: absolute; inset: 0; opacity: 0; }
+.abs { position: absolute; }
+.center { left: 0; right: 0; text-align: center; }
+.h1 { font-weight: 800; letter-spacing: -0.02em; }
+.label { font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 20px; color: var(--grey); }
+.card { background: #fff; border: 1.5px solid #DCE3DE; border-radius: 28px; }
+.frame { position: absolute; border-radius: 22px; overflow: hidden; border: 1.5px solid #D5DDD8; box-shadow: 0 30px 80px rgba(29,48,42,0.16); background: #fff; }
+.frame img { display: block; width: 100%; height: 100%; }
+.hl { position: absolute; border: 4px solid var(--forest); border-radius: 22px; box-shadow: 0 0 0 9999px rgba(29,48,42,0); }
+.hl.amber { border-color: #C98A1E; }
+.chip { position: absolute; padding: 14px 24px; border-radius: 999px; font-weight: 800; font-size: 30px; background: var(--forest); color: #fff; white-space: nowrap; }
+#captions { position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; pointer-events: none; z-index: 50; }
+#captions span { display: inline-block; max-width: 1400px; padding: 12px 28px; border-radius: 18px; background: rgba(29,48,42,0.86); color: #fff; font-size: 36px; font-weight: 600; line-height: 1.3; }
+#roughtag { position: absolute; top: 26px; right: 30px; z-index: 60; font-size: 17px; font-weight: 800; letter-spacing: .12em; color: #8A3B2E; background: var(--coral); border: 1.5px solid #E8B9AE; border-radius: 10px; padding: 7px 14px; }
+.slot { position: absolute; left: 260px; right: 260px; top: 250px; padding: 46px 56px; background: #FFFBF3; border: 3px dashed #C98A1E; border-radius: 30px; }
+.slot .k { font-size: 20px; font-weight: 800; letter-spacing: .14em; color: var(--amberInk); }
+.slot .q { margin-top: 18px; font-size: 40px; font-weight: 800; color: var(--charcoal); line-height: 1.25; }
+.slot .d { margin-top: 18px; font-size: 24px; color: var(--grey); line-height: 1.45; }
+.slot .f { margin-top: 18px; font-size: 22px; font-family: Menlo, monospace; color: var(--forest); }
+.row { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0; border-bottom: 1.5px solid #E6EBE8; font-size: 30px; }
+.row b { font-weight: 800; }
+.wordmark { display: inline-flex; align-items: center; gap: 22px; }
+.wordmark .b { width: 96px; height: 96px; border-radius: 26px; background: var(--forest); color: #fff; font-size: 60px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.wordmark .t { font-size: 92px; font-weight: 800; letter-spacing: -0.03em; color: var(--forest); }
+.event { position: absolute; left: 150px; width: 900px; height: 118px; display: flex; align-items: center; gap: 28px; padding: 0 34px; }
+.event .ic { width: 72px; height: 72px; border-radius: 20px; background: var(--sage); display: flex; align-items: center; justify-content: center; }
+.event .who { font-size: 22px; color: var(--grey); font-weight: 600; }
+.event .what { font-size: 32px; font-weight: 800; }
+.event .q { margin-left: auto; font-size: 38px; font-weight: 800; color: var(--forest); }
+.tile { position: absolute; top: 300px; width: 470px; height: 420px; border-radius: 30px; padding: 34px; text-align: center; }
+.tile .name { font-size: 34px; font-weight: 800; margin-top: 18px; }
+.tile .tag { display: inline-block; margin-top: 14px; font-size: 20px; font-weight: 800; letter-spacing: .1em; padding: 8px 16px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- S1: THE MYSTERY (World A: physical, warm, dark) -->
+<section class="scene" id="S1" style="background: radial-gradient(ellipse at 40% 45%, #3A3128 0%, #1E1B17 70%);">
+  <svg class="abs" id="s1art" style="left:0;top:0" width="1920" height="1080" viewBox="0 0 1920 1080">
+    <defs>
+      <linearGradient id="bowl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FBFAF6"/><stop offset="1" stop-color="#D9D6CC"/></linearGradient>
+      <linearGradient id="tube" x1="0" x2="1"><stop offset="0" stop-color="#E9E4DA"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFC9BC"/></linearGradient>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F7E7CB" stop-opacity=".35"/><stop offset="1" stop-color="#F7E7CB" stop-opacity="0"/></radialGradient>
+    </defs>
+    <ellipse cx="900" cy="760" rx="560" ry="120" fill="url(#glow)"/>
+    <!-- scale -->
+    <rect x="610" y="760" width="580" height="90" rx="22" fill="#2B2B2A" stroke="#4A4741" stroke-width="2"/>
+    <rect x="610" y="742" width="580" height="30" rx="12" fill="#3A3936"/>
+    <rect x="1010" y="782" width="150" height="50" rx="8" fill="#0F1A16" stroke="#3E5D52" stroke-width="2"/>
+    <text id="scaleTxt" x="1148" y="818" text-anchor="end" font-family="Menlo, monospace" font-size="32" font-weight="700" fill="#9FE3C7">0 g</text>
+    <!-- bowl -->
+    <path d="M660 600 Q900 790 1140 600 Z" fill="url(#bowl)"/>
+    <ellipse cx="900" cy="600" rx="240" ry="34" fill="#EDEAE2" stroke="#CFCAC0" stroke-width="2"/>
+    <ellipse id="colourPool" cx="900" cy="604" rx="10" ry="3" fill="#4A2C20"/>
+    <!-- brush handle -->
+    <rect x="1050" y="430" width="22" height="200" rx="10" transform="rotate(28 1060 530)" fill="#1D302A"/>
+    <rect x="1040" y="605" width="42" height="40" rx="8" transform="rotate(28 1060 530)" fill="#5B3A2A"/>
+    <!-- colour ribbon -->
+    <path id="ribbon" d="M818 360 C 830 430, 880 470, 890 600" stroke="#5A3424" stroke-width="22" stroke-linecap="round" fill="none" stroke-dasharray="300" stroke-dashoffset="300"/>
+    <!-- tube -->
+    <g id="tubeG" transform="rotate(-38 760 300)">
+      <path d="M640 250 L860 250 L880 300 L620 300 Z" fill="#B9B2A4"/>
+      <rect x="600" y="160" width="300" height="100" rx="18" fill="url(#tube)"/>
+      <rect x="640" y="182" width="150" height="56" rx="8" fill="#5A3424"/>
+      <text x="715" y="219" text-anchor="middle" font-family="Manrope" font-weight="800" font-size="24" fill="#F7E7CB">MOCHA 5.3</text>
+      <rect x="900" y="190" width="46" height="40" rx="6" fill="#D9D3C6"/>
+    </g>
+  </svg>
+  <div class="abs" id="s1used" style="left:1230px; top:380px; color:#F7F7F2;">
+    <div class="h1" style="font-size:150px; line-height:1;">40 g</div>
+    <div style="font-size:52px; font-weight:600; color:#F7E7CB; margin-top:6px;">used</div>
+  </div>
+  <!-- frozen record -->
+  <div class="abs" id="s1record" style="inset:0; background: var(--oat); opacity:0;">
+    <div class="abs" style="left:150px; top:250px; width:700px;">
+      <div class="label" style="color:#8A7F6E">On the shelf</div>
+      <div class="h1" style="font-size:64px; margin-top:20px; color:#5A3424;">40 g used.</div>
+      <div style="font-size:32px; color:var(--grey); margin-top:18px; line-height:1.4;">The colour is gone.</div>
+    </div>
+    <div class="card abs" style="left:980px; top:220px; width:780px; height:470px; padding:52px;">
+      <div class="label">Stock record</div>
+      <div style="font-size:34px; font-weight:700; margin-top:22px;">Mocha 5.3 hair colour</div>
+      <div class="h1" id="s1num" style="font-size:190px; color:var(--forest); line-height:1.05; margin-top:12px;">830 g</div>
+      <div style="font-size:26px; color:var(--grey); margin-top:8px;">No change recorded.</div>
+    </div>
+    <div class="abs" style="left:150px; top:820px; font-size:22px; color:#9AA39F;">Dramatized illustration of the problem.</div>
+  </div>
+</section>
+
+<!-- S2: THE PROBLEM -->
+<section class="scene" id="S2">
+  <div class="abs" style="left:150px; top:110px;">
+    <div class="h1" id="s2head1" style="font-size:66px;">Products keep moving.</div>
+    <div class="h1" id="s2head2" style="font-size:66px; color:#B5533E; position:absolute; top:0; white-space:nowrap; opacity:0;">The record needs updating.</div>
+  </div>
+  <div class="card event" id="ev1" style="top:290px;"><div class="ic"><svg width="44" height="44" viewBox="0 0 44 44"><rect x="6" y="14" width="26" height="16" rx="4" fill="#5A3424"/><rect x="32" y="17" width="7" height="10" rx="2" fill="#194D43"/></svg></div><div><div class="who">Priya, 10:40 am</div><div class="what">Mocha 5.3</div></div><div class="q">−40 g</div></div>
+  <div class="card event" id="ev2" style="top:430px;"><div class="ic"><svg width="44" height="44" viewBox="0 0 44 44"><rect x="13" y="12" width="18" height="26" rx="4" fill="#194D43"/><rect x="17" y="5" width="10" height="8" rx="2" fill="#65736D"/></svg></div><div><div class="who">Ananya, 11:05 am</div><div class="what">Developer 20 vol</div></div><div class="q">−60 ml</div></div>
+  <div class="card event" id="ev3" style="top:570px;"><div class="ic"><svg width="44" height="44" viewBox="0 0 44 44"><rect x="12" y="14" width="20" height="24" rx="8" fill="#B07A9A"/><rect x="18" y="6" width="8" height="9" rx="2" fill="#65736D"/></svg></div><div><div class="who">Meera, 12:20 pm</div><div class="what">Toner</div></div><div class="q">−15 ml</div></div>
+  <div class="card event" id="ev4" style="top:710px;"><div class="ic"><svg width="44" height="44" viewBox="0 0 44 44"><path d="M6 16 L22 8 L38 16 L38 34 L22 40 L6 34 Z" fill="#C9A46A"/><path d="M6 16 L22 24 L38 16 M22 24 L22 40" stroke="#8A6A3A" stroke-width="2" fill="none"/></svg></div><div><div class="who">Delivery, 2:15 pm</div><div class="what">Mocha 5.3</div></div><div class="q">+2 tubes</div></div>
+  <div class="card abs" id="s2rec" style="left:1180px; top:290px; width:590px; height:538px; padding:40px 44px; background:#FBFBF8;">
+    <div class="label">Stock record</div>
+    <div class="row"><span>Mocha 5.3</span><b>830 g</b></div>
+    <div class="row"><span>Developer 20 vol</span><b>3,000 ml</b></div>
+    <div class="row"><span>Toner</span><b>250 ml</b></div>
+    <div style="margin-top:26px; font-size:24px; color:var(--grey);">Last updated: yesterday</div>
+    <div id="s2job" style="margin-top:22px; font-size:26px; font-weight:800; color:#B5533E; opacity:0;">4 changes waiting to be written down</div>
+  </div>
+</section>
+
+<!-- S3: THE REVEAL -->
+<section class="scene" id="S3">
+  <div class="abs center h1" id="s3q" style="top:390px; font-size:76px; line-height:1.2; padding:0 220px;">What if they could just say what happened?</div>
+  <div class="abs center" id="s3logo" style="top:420px; opacity:0;"><div class="wordmark"><div class="b">b</div><div class="t">BoloStock</div></div></div>
+  <div class="frame" id="s3app" style="left:192px; top:1100px; width:1536px; height:864px;"><img src="../assets/app-captures/01_dashboard_before.png"></div>
+</section>
+
+<!-- S4: REAL DEMONSTRATION (slot) -->
+<section class="scene" id="S4">
+  <div class="frame" style="left:192px; top:60px; width:1536px; height:864px; filter: blur(3px) saturate(.6); opacity:.45;"><img src="../assets/app-captures/02_entry_screen.png"></div>
+  <div class="slot" id="slotS4"><div class="k">INTEGRATION SLOT · SCENE 4 · REAL VOICE DEMO PENDING</div>
+    <div class="q">“Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”</div>
+    <div class="d">Record the real app with the real microphone: Make an entry, tap the mic, speak, see the recognised lines and the review screen, then Confirm and save. Live voice is not connected in the current build, so this cannot be filmed yet.</div>
+    <div class="f">assets/screen-recordings/scene4_voice_consume.mp4</div></div>
+</section>
+
+<!-- S5: THE RESULT -->
+<section class="scene" id="S5">
+  <div class="frame" id="s5frame" style="left:192px; top:60px; width:1536px; height:864px;"><img src="../assets/app-captures/04_success_consume.png">
+    <div class="hl" id="s5hl1" style="left:388px; top:118px; width:513px; height:126px; opacity:0;"></div>
+    <div class="hl" id="s5hl2" style="left:388px; top:256px; width:1036px; height:76px; opacity:0;"></div>
+    <div class="hl amber" id="s5hl3" style="left:388px; top:345px; width:1036px; height:140px; opacity:0;"></div>
+  </div>
+  <div class="card abs" id="s5math" style="left:1210px; top:150px; width:600px; padding:44px 46px; opacity:0;">
+    <div class="label">How it adds up</div>
+    <div class="row"><span>Recorded before</span><b>830 g</b></div>
+    <div class="row"><span>Used, service 218</span><b>− 40 g</b></div>
+    <div class="row" style="color:var(--forest)"><span>Left now</span><b>790 g</b></div>
+    <div class="row"><span>Reorder point</span><b>800 g</b></div>
+    <div style="margin-top:26px; padding:20px 24px; border-radius:18px; background:var(--amber); border:1.5px solid #E9CD9A; font-size:28px; font-weight:800; color:var(--amberInk);">790 g is below 800 g. Time to order.</div>
+  </div>
+  <div class="abs" id="s5chain" style="left:0; right:0; top:960px; text-align:center; opacity:0;"></div>
+</section>
+
+<!-- S6: BUSINESS INTELLIGENCE -->
+<section class="scene" id="S6">
+  <div class="frame" id="s6dash" style="left:192px; top:60px; width:1536px; height:864px;"><img src="../assets/app-captures/05_dashboard_after_consume.png"></div>
+  <div id="s6slotwrap" style="opacity:0">
+    <div class="frame" style="left:192px; top:60px; width:1536px; height:864px; filter: blur(3px) saturate(.6); opacity:.45;"><img src="../assets/app-captures/05b_ask_low_stock.png"></div>
+    <div class="slot"><div class="k">INTEGRATION SLOT · SCENE 6 · REAL VOICE QUESTION PENDING</div>
+      <div class="q">“What should I order?”</div>
+      <div class="d">Record the owner asking out loud on Ask BoloStock and the answer appearing from saved records. Today the app shows: “Asking out loud will work once live voice is connected.”</div>
+      <div class="f">assets/screen-recordings/scene6_voice_question.mp4</div></div>
+  </div>
+  <div class="frame" id="s6ask" style="left:192px; top:60px; width:1536px; height:864px; opacity:0;"><img src="../assets/app-captures/05b_ask_low_stock.png">
+    <div class="hl amber" id="s6hl" style="left:910px; top:539px; width:342px; height:126px; opacity:0;"></div>
+  </div>
+  <div class="card abs" id="s6why" style="left:1190px; top:170px; width:640px; padding:40px 44px; opacity:0;">
+    <div class="label">Why, from saved entries</div>
+    <div style="font-size:27px; line-height:1.5; margin-top:18px;">
+      <div>490 g used in the last 7 days<br><b>= 70 g a day</b></div>
+      <div style="margin-top:16px;">70 g × 10 days delivery + 100 g safety<br><b>= reorder point 800 g</b></div>
+      <div style="margin-top:16px; color:var(--amberInk); font-weight:800;">790 g left. Time to order.</div>
+    </div>
+  </div>
+</section>
+
+<!-- S7: RESOLUTION -->
+<section class="scene" id="S7">
+  <div class="frame" id="s7dash" style="left:192px; top:60px; width:1536px; height:864px;"><img src="../assets/app-captures/05c_todo.png"></div>
+  <div id="s7slotwrap" style="opacity:0">
+    <div class="frame" style="left:192px; top:60px; width:1536px; height:864px; filter: blur(3px) saturate(.6); opacity:.45;"><img src="../assets/app-captures/02_entry_screen.png"></div>
+    <div class="slot"><div class="k">INTEGRATION SLOT · SCENE 7 · REAL VOICE RECEIPT PENDING</div>
+      <div class="q">“We received two tubes of Mocha 5.3.”</div>
+      <div class="d">Record the spoken receipt, the review line “2 tubes × 100 g = 200 g”, and Confirm and save.</div>
+      <div class="f">assets/screen-recordings/scene7_voice_receive.mp4</div></div>
+  </div>
+  <div class="frame" id="s7res" style="left:192px; top:60px; width:1536px; height:864px; opacity:0;"><img src="../assets/app-captures/07_success_receive.png">
+    <div class="hl" id="s7hl1" style="left:388px; top:118px; width:513px; height:126px; opacity:0;"></div>
+    <div class="hl" id="s7hl2" style="left:388px; top:345px; width:1036px; height:90px; opacity:0;"></div>
+  </div>
+  <div class="chip" id="s7chip" style="left:580px; top:660px; opacity:0;">2 tubes × 100 g = 200 g &nbsp;·&nbsp; 790 + 200 = 990 g</div>
+</section>
+
+<!-- S8: WIDER VISION -->
+<section class="scene" id="S8">
+  <div class="abs center h1" style="top:130px; font-size:60px;">Anywhere people share supplies</div>
+  <svg class="abs" style="left:0; top:0" width="1920" height="1080"><path id="s8line" d="M425 760 Q 960 900 1495 760" stroke="#194D43" stroke-width="3" fill="none" stroke-dasharray="1200" stroke-dashoffset="1200"/></svg>
+  <div class="tile card" id="t1" style="left:190px; border:2.5px solid var(--forest);">
+    <svg width="200" height="170" viewBox="0 0 200 170"><path d="M30 90 Q100 160 170 90 Z" fill="#EDEAE2" stroke="#CFCAC0" stroke-width="2"/><ellipse cx="100" cy="90" rx="70" ry="12" fill="#5A3424"/><g transform="rotate(-30 80 50)"><rect x="40" y="30" width="90" height="34" rx="8" fill="#fff" stroke="#CFCAC0" stroke-width="2"/><rect x="52" y="38" width="44" height="18" rx="3" fill="#5A3424"/></g></svg>
+    <div class="name">Salons</div><div class="tag" style="background:var(--sage); color:var(--forest);">WORKING TODAY</div></div>
+  <div class="tile card" id="t2" style="left:725px; border:2.5px dashed #B9C3BE; background:#FBFBF8;">
+    <svg width="200" height="170" viewBox="0 0 200 170"><rect x="30" y="100" width="60" height="30" rx="3" fill="#C9A46A"/><rect x="95" y="100" width="60" height="30" rx="3" fill="#C9A46A"/><rect x="62" y="66" width="60" height="30" rx="3" fill="#B98F55"/><path d="M130 40 L180 40 L185 110 L125 110 Z" fill="#9AA39F"/></svg>
+    <div class="name">Construction sites</div><div class="tag" style="background:#EEF0EE; color:var(--grey);">FUTURE</div></div>
+  <div class="tile card" id="t3" style="left:1260px; border:2.5px dashed #B9C3BE; background:#FBFBF8;">
+    <svg width="200" height="170" viewBox="0 0 200 170"><rect x="45" y="110" width="110" height="22" rx="8" fill="#E3EEE8" stroke="#9AA39F"/><rect x="50" y="86" width="100" height="22" rx="8" fill="#F8E4DF" stroke="#9AA39F"/><rect x="55" y="62" width="90" height="22" rx="8" fill="#E3EEE8" stroke="#9AA39F"/></svg>
+    <div class="name">Hotel housekeeping</div><div class="tag" style="background:#EEF0EE; color:var(--grey);">FUTURE</div></div>
+</section>
+
+<!-- S9: CLOSING -->
+<section class="scene" id="S9" style="background: var(--forest);">
+  <div class="abs center" id="s9logo" style="top:330px;"><div class="wordmark"><div class="b" style="background:#F7F7F2; color:var(--forest);">b</div><div class="t" style="color:#F7F7F2;">BoloStock</div></div></div>
+  <div class="abs center" id="s9t1" style="top:520px; font-size:54px; font-weight:700; color:#F7F7F2; opacity:0;">Your stock, made simple.</div>
+  <div class="abs center" id="s9t2" style="top:610px; font-size:40px; font-weight:600; color:#E3EEE8; opacity:0;">Say what happened. Know what to do next.</div>
+</section>
+
+<div id="captions"></div>
+<div id="roughtag">ROUGH CUT · NOT FOR SUBMISSION</div>
+<div class="abs" id="blackout" style="inset:0; background:#000; opacity:0; z-index:70;"></div>
+</div>
+
+<script>
+const TL = window.TL;
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; };
+const ramp = (t, t0, d = 0.6) => ease((t - t0) / d);
+const sc = (id) => TL.scenes.find((s) => s.id === id);
+const C = (id, name) => sc(id).cues[name];
+const set = (id, props) => { const el = $(id); for (const k in props) el.style[k] = props[k]; };
+const chain = ["40 g used", "40 g spoken", "830 g → 790 g", "Time to order"];
+$("s5chain").innerHTML = chain.map((c, i) => `<span data-i="${i}" style="display:inline-block; font-size:28px; font-weight:800; color:${i===3?'#8A5A12':'#194D43'}; background:${i===3?'#F7E7CB':'#E3EEE8'}; padding:10px 22px; border-radius:999px;">${c}</span>`).join('<span style="font-size:28px; color:#65736D; margin:0 18px;">→</span>');
+
+window.renderAt = function (t) {
+  // scene visibility with short crossfades (hard cut into S1 record handled inside S1)
+  for (const s of TL.scenes) {
+    const fin = s.id === "S1" ? 1 : ramp(t, s.start - 0.2, 0.45);
+    const fout = 1 - ramp(t, s.end - 0.25, 0.45);
+    $(s.id).style.opacity = (t >= s.start - 0.2 && t < s.end + 0.2) ? Math.min(fin, fout) : 0;
+  }
+  // S1
+  { const sq = C("S1", "squeeze"), used = C("S1", "used"), rec = C("S1", "record");
+    const p = clamp((t - sq - 0.1) / 2.2);
+    $("ribbon").setAttribute("stroke-dashoffset", 300 - 300 * ease(Math.min(1, p * 1.6)));
+    $("ribbon").style.opacity = p > 0.85 ? 1 - (p - 0.85) / 0.15 : 1;
+    $("colourPool").setAttribute("rx", 10 + 110 * ease(p)); $("colourPool").setAttribute("ry", 3 + 14 * ease(p));
+    $("scaleTxt").textContent = Math.round(40 * ease(p)) + " g";
+    $("tubeG").setAttribute("transform", `rotate(${-38 + 3 * Math.sin(p * Math.PI)} 760 300) translate(0 ${-4 * Math.sin(p * Math.PI)})`);
+    $("s1art").style.transform = `scale(${1.08 - 0.06 * clamp(t / 6)})`; $("s1art").style.transformOrigin = "900px 600px";
+    set("s1used", { opacity: ramp(t, used - 0.6, 0.5), transform: `translateY(${20 * (1 - ramp(t, used - 0.6, 0.5))}px)` });
+    $("s1record").style.opacity = t >= rec ? 1 : 0;   // deliberate hard cut: the record does not move
+  }
+  // S2
+  { const ms = ["m1", "m2", "m3", "m4"].map((m) => C("S2", m));
+    ms.forEach((m, i) => set("ev" + (i + 1), { opacity: ramp(t, m, 0.45), transform: `translateX(${-60 * (1 - ramp(t, m, 0.45))}px)` }));
+    set("s2rec", { opacity: ramp(t, ms[0] + 0.3, 0.6) });
+    const h = ramp(t, ms[2], 0.5);
+    set("s2head1", { opacity: 1 - h }); set("s2head2", { opacity: h });
+    set("s2job", { opacity: ramp(t, ms[3] + 0.4, 0.5) });
+  }
+  // S3
+  { const logo = C("S3", "logo"), app = C("S3", "app");
+    set("s3q", { opacity: ramp(t, sc("S3").start + 0.2, 0.8) * (1 - ramp(t, logo - 0.5, 0.4)), transform: `translateY(${16 * (1 - ramp(t, sc("S3").start + 0.2, 0.8))}px)` });
+    set("s3logo", { opacity: ramp(t, logo - 0.1, 0.6) * (1 - ramp(t, app + 0.4, 0.6)), transform: `translateY(${-260 * ramp(t, app, 1.0)}px) scale(${1 - 0.35 * ramp(t, app, 1.0)})` });
+    set("s3app", { top: (1100 - 1000 * ramp(t, app, 1.1)) + "px" });
+  }
+  // S5
+  { const st = C("S5", "stock"), co = C("S5", "cost"), or = C("S5", "order"), ma = C("S5", "math");
+    set("s5hl1", { opacity: ramp(t, st, 0.4) * (1 - 0.6 * ramp(t, co, 0.4)) });
+    set("s5hl2", { opacity: ramp(t, co, 0.4) * (1 - 0.6 * ramp(t, or, 0.4)) });
+    set("s5hl3", { opacity: ramp(t, or, 0.4) });
+    const m = ramp(t, ma, 0.9);
+    set("s5frame", { left: (192 - 120 * m) + "px", top: (60 + 10 * m) + "px", transform: `scale(${1 - 0.26 * m})`, transformOrigin: "0 0" });
+    set("s5math", { opacity: ramp(t, ma + 0.4, 0.6), transform: `translateX(${40 * (1 - ramp(t, ma + 0.4, 0.6))}px)` });
+    set("s5chain", { opacity: ramp(t, ma + 1.4, 0.6) });
+    const spans = $("s5chain").querySelectorAll("span[data-i]");
+    spans.forEach((s, i) => s.style.opacity = 0.25 + 0.75 * ramp(t, ma + 1.4 + i * 0.5, 0.4));
+    if (m > 0) $("s5chain").style.top = "900px";
+  }
+  // S6
+  { const slot = C("S6", "S6_voice_question"), ans = C("S6", "answer");
+    const slotOn = !TL.slots.find((s) => s.id === "S6_voice_question").present;
+    set("s6slotwrap", { opacity: slotOn ? ramp(t, slot - 0.3, 0.4) * (1 - ramp(t, ans - 0.3, 0.4)) : 0 });
+    set("s6dash", { opacity: 1 - ramp(t, slot - 0.3, 0.4) });
+    set("s6ask", { opacity: ramp(t, ans - 0.3, 0.4) });
+    set("s6hl", { opacity: ramp(t, ans + 0.8, 0.4) });
+    const w = ramp(t, C("S6", "n16"), 0.8);
+    set("s6ask", { transform: `scale(${1 - 0.32 * w})`, transformOrigin: "0 0", left: (192 - 110 * w) + "px", top: (60 + 60 * w) + "px" });
+    set("s6why", { opacity: ramp(t, C("S6", "n16") + 0.4, 0.6) });
+  }
+  // S7
+  { const slot = C("S7", "S7_voice_receive"), rec = C("S7", "received");
+    const slotOn = !TL.slots.find((s) => s.id === "S7_voice_receive").present;
+    set("s7slotwrap", { opacity: slotOn ? ramp(t, slot - 0.3, 0.4) * (1 - ramp(t, rec - 0.3, 0.4)) : 0 });
+    set("s7dash", { opacity: 1 - ramp(t, slot - 0.3, 0.4) });
+    set("s7res", { opacity: ramp(t, rec - 0.3, 0.4) });
+    set("s7hl1", { opacity: ramp(t, rec + 0.5, 0.4) });
+    set("s7hl2", { opacity: ramp(t, rec + 1.6, 0.4) });
+    set("s7chip", { opacity: ramp(t, rec + 0.9, 0.5), transform: `translateY(${16 * (1 - ramp(t, rec + 0.9, 0.5))}px)` });
+  }
+  // S8
+  { const s0 = sc("S8").start, o = C("S8", "others");
+    set("t1", { opacity: ramp(t, s0 + 0.2, 0.6) });
+    set("t2", { opacity: ramp(t, o, 0.6), transform: `translateY(${24 * (1 - ramp(t, o, 0.6))}px)` });
+    set("t3", { opacity: ramp(t, o + 0.4, 0.6), transform: `translateY(${24 * (1 - ramp(t, o + 0.4, 0.6))}px)` });
+    $("s8line").setAttribute("stroke-dashoffset", 1200 - 1200 * ramp(t, o + 0.6, 1.5));
+  }
+  // S9
+  { const s0 = sc("S9").start;
+    set("s9logo", { opacity: ramp(t, s0 + 0.3, 0.8), transform: `translateY(${20 * (1 - ramp(t, s0 + 0.3, 0.8))}px)` });
+    set("s9t1", { opacity: ramp(t, C("S9", "tag1") - 0.2, 0.6) });
+    set("s9t2", { opacity: ramp(t, C("S9", "tag2") - 0.2, 0.6) });
+    set("blackout", { opacity: ramp(t, TL.total - 1.0, 0.95) });
+  }
+  // slot scenes are blank in final mode: the real recording is composited by ffmpeg
+  for (const s of TL.slots) if (s.present && t >= s.start && t < s.end) { /* recording covers frame */ }
+  // captions
+  const c = TL.captions.find((c) => c.kind === "narration" && t >= c.start && t < c.end + 0.15);
+  $("captions").innerHTML = c ? `<span>${c.text}</span>` : "";
+  $("roughtag").style.display = TL.final ? "none" : "block";
+};
+</script>
+</body>
+</html>

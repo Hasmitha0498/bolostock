@@ -1,0 +1,188 @@
+{
+  "schemaVersion": "1.0",
+  "locale": "en-IN",
+  "allowedIntents": [
+    "CONSUME",
+    "RECEIVE",
+    "WASTE",
+    "CORRECT",
+    "ASK"
+  ],
+  "products": [
+    {
+      "id": "p_mocha53",
+      "name": "Mocha 5.3 hair colour",
+      "aliases": [
+        "Mocha 5.3",
+        "mocha",
+        "mocha five point three",
+        "mocha colour",
+        "5.3"
+      ],
+      "units": [
+        "g",
+        "tube",
+        "kg"
+      ]
+    },
+    {
+      "id": "p_developer20",
+      "name": "Developer 20 vol",
+      "aliases": [
+        "Developer 20 vol",
+        "developer",
+        "20 volume developer",
+        "20 vol developer",
+        "developer 20"
+      ],
+      "units": [
+        "ml",
+        "bottle",
+        "l"
+      ]
+    },
+    {
+      "id": "p_bleach",
+      "name": "Bleach powder",
+      "aliases": [
+        "Bleach powder",
+        "bleach",
+        "lightener"
+      ],
+      "units": [
+        "g",
+        "tin",
+        "kg"
+      ]
+    },
+    {
+      "id": "p_toner",
+      "name": "Toner",
+      "aliases": [
+        "Toner",
+        "hair toner"
+      ],
+      "units": [
+        "ml",
+        "bottle",
+        "l"
+      ]
+    },
+    {
+      "id": "p_argan",
+      "name": "Argan serum",
+      "aliases": [
+        "Argan serum",
+        "argan",
+        "argan oil",
+        "serum"
+      ],
+      "units": [
+        "bottle"
+      ]
+    },
+    {
+      "id": "p_keratin",
+      "name": "Keratin mask",
+      "aliases": [
+        "Keratin mask",
+        "keratin",
+        "mask",
+        "hair mask"
+      ],
+      "units": [
+        "g",
+        "tub",
+        "kg"
+      ]
+    },
+    {
+      "id": "p_shampoo",
+      "name": "Shampoo",
+      "aliases": [
+        "Shampoo"
+      ],
+      "units": [
+        "bottle"
+      ]
+    },
+    {
+      "id": "p_conditioner",
+      "name": "Conditioner",
+      "aliases": [
+        "Conditioner"
+      ],
+      "units": [
+        "bottle"
+      ]
+    },
+    {
+      "id": "p_gel",
+      "name": "Styling gel",
+      "aliases": [
+        "Styling gel",
+        "gel",
+        "hair gel"
+      ],
+      "units": [
+        "g",
+        "tub",
+        "kg"
+      ]
+    },
+    {
+      "id": "p_foil",
+      "name": "Foil sheets",
+      "aliases": [
+        "Foil sheets",
+        "foil",
+        "foils",
+        "foil sheet"
+      ],
+      "units": [
+        "sheet",
+        "pack"
+      ]
+    }
+  ],
+  "employees": [
+    {
+      "id": "e_priya",
+      "name": "Priya"
+    },
+    {
+      "id": "e_ananya",
+      "name": "Ananya"
+    },
+    {
+      "id": "e_rahul",
+      "name": "Rahul"
+    },
+    {
+      "id": "e_meera",
+      "name": "Meera"
+    }
+  ],
+  "recentServiceReferences": [
+    "218",
+    "217",
+    "216",
+    "215",
+    "214",
+    "213",
+    "212",
+    "211",
+    "210",
+    "209",
+    "208",
+    "207",
+    "206",
+    "205",
+    "204",
+    "203",
+    "202",
+    "201",
+    "200",
+    "199"
+  ]
+}
