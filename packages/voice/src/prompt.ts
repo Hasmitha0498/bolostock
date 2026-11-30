@@ -3,6 +3,7 @@
  * returns a flat proposal; `guards.ts` then enforces the hard rules.
  */
 import type { VoiceContextV1 } from "../../contracts/voice";
+import { snapProductWords } from "./spelling";
 
 const nullable = (type: string) => ({ type: [type, "null"] });
 
@@ -127,6 +128,6 @@ export function userPrompt(transcript: string, context: VoiceContextV1): string 
   return JSON.stringify({
     catalogue,
     team: context.employees.map((e) => e.name),
-    sentence: transcript,
+    sentence: snapProductWords(transcript, context),
   });
 }

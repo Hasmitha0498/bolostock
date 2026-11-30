@@ -6,6 +6,7 @@ import { parseAnyVoiceInterpretation } from "../../contracts/voice-schema";
 import { applyGuards, hasActionWord, normaliseUnit } from "../src/guards";
 import { interpretTranscript } from "../src/interpreter";
 import { spokenNumbers, wasSpoken } from "../src/numbers";
+import { snapProductWords } from "../src/spelling";
 import { gnaniTranscribe } from "../src/providers/gnani";
 import { hedged, openRouterJson } from "../src/providers/openrouter";
 import { REQUEST_BUDGET_MS, getVoiceAvailability, interpretAudio, interpretText, providers } from "../src/server";
@@ -337,5 +338,29 @@ describe("no action word", () => {
       expect(hasActionWord(s), s).toBe(true);
     }
     expect(hasActionWord("one tin of bleach powder")).toBe(false);
+  });
+});
+
+describe("snapping misheard product words", () => {
+  it("fixes one-letter mishearings of product names for the model only", () => {
+    expect(snapProductWords("How much moka 5.3 is left.", context)).toBe("How much mocha 5.3 is left.");
+    expect(snapProductWords("Priya used 40 grams of Moca 5.3", context)).toBe("Priya used 40 grams of mocha 5.3");
+    expect(snapProductWords("we spilled 50 ml of tonner", context)).toBe("we spilled 50 ml of toner");
+    expect(snapProductWords("60 ml of develper for service 218", context)).toBe("60 ml of developer for service 218");
+  });
+
+  it("leaves everyday words, numbers and known words alone", () => {
+    const s = "Priya used 40 grams of bleach powder for service 218. It did not fail, the colour developed.";
+    expect(snapProductWords(s, context)).toBe(s);
+    expect(snapProductWords("Can we take one more lightening appointment tomorrow?", context)).toBe("Can we take one more lightening appointment tomorrow?");
+  });
+
+  it("keeps the original words in the transcript the user sees", async () => {
+    const got = await run("How much moka 5.3 is left.", {
+      intent: "ASK", status: "READY", lines: [], actorName: null, serviceReference: null, wasteReason: null, correction: null,
+      question: { kind: "CURRENT_STOCK", productId: "p_mocha53", period: null, serviceType: null, count: null }, issues: [],
+    });
+    expect(got.transcript).toBe("How much moka 5.3 is left.");
+    expect(got.question).toMatchObject({ kind: "CURRENT_STOCK", productId: "p_mocha53" });
   });
 });
