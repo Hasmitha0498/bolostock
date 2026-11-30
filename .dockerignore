@@ -11,3 +11,8 @@ coverage
 .claude
 *.log
 .DS_Store
+bolostock-video
+pitch-deck
+docs/*.pdf
+.vercel
+supabase

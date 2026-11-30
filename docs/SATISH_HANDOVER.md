@@ -76,10 +76,10 @@ npm run dev             # http://localhost:3000, the dev simulator replays the f
 
 ## Done means
 
-- [ ] `npm run check` passes (lint, types, 36 tests including the voice contract tests)
+- [ ] `npm run check` passes (lint, types, 41 tests, including `tests/integration/voice-contract.test.ts` and `voice-engine.test.ts`)
 - [ ] All 5 golden commands work by **real microphone** on https://bolostock.vercel.app (HTTPS), with different wording too
 - [ ] Unknown or unclear speech returns `NEEDS_CLARIFICATION` or `UNSUPPORTED`, never a guess
-- [ ] Missing key, denied microphone, timeout and empty audio give stable error codes; the app still loads
+- [ ] Missing key, denied microphone, timeout and empty audio give stable error codes; the app still loads. The host already maps them: no engine or unavailable → `VOICE_UNAVAILABLE` (503), a thrown error → `PROVIDER_ERROR` (502), over 20 s → `PROVIDER_TIMEOUT` (504), empty audio → `NO_AUDIO`, contract violation → `MALFORMED_INTERPRETATION`. Nothing is saved in any of these cases.
 - [ ] No keys in the repo or in browser code
 - [ ] `packages/voice/README.md` updated: provider, env variable names, tested browsers and accents, known limits, cost per minute
 

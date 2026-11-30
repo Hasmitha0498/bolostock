@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/client";
 import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { prepareDraft } from "@/lib/ledger/prepare";
 import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
-import type { VoiceContextV1, VoiceInterpretationV1 } from "@/packages/contracts/voice";
+import type { VoiceContextV1, VoiceEngine, VoiceInterpretationV1 } from "@/packages/contracts/voice";
 import { parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { VOICE_LOCALE, buildVoiceContext } from "./voice-context";
 import { voiceEngine } from "./voice-engine";
@@ -159,25 +159,40 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
-async function requireLiveEngine() {
-  if (!voiceEngine) throw new VoiceError("VOICE_UNAVAILABLE", "Live voice is not connected yet. Nothing was saved.", 503);
-  const a = await voiceEngine.getVoiceAvailability();
+async function requireLiveEngine(engine: VoiceEngine | null) {
+  if (!engine) throw new VoiceError("VOICE_UNAVAILABLE", "Live voice is not connected yet. Nothing was saved.", 503);
+  const a = await engine.getVoiceAvailability();
   if (!a.available) throw new VoiceError("VOICE_UNAVAILABLE", "Live voice is not available right now. Nothing was saved.", 503);
-  return voiceEngine;
+  return engine;
 }
+
+/** Any failure inside the voice package becomes a clear, safe error. Stock is never touched. */
+async function callEngine(run: () => Promise<VoiceInterpretationV1>, timeoutMs: number): Promise<VoiceInterpretationV1> {
+  try {
+    return await withTimeout(run(), timeoutMs);
+  } catch (error) {
+    if (error instanceof VoiceError) throw error;
+    console.error("[voice] provider error", error instanceof Error ? error.message : error);
+    throw new VoiceError("PROVIDER_ERROR", "Voice couldn't process that right now. Nothing was saved. Please try again or type your entry.", 502);
+  }
+}
+
+/** Test seam: lets contract tests stand in for the voice package. Production uses `voiceEngine`. */
+export type EngineOptions = { engine?: VoiceEngine | null; timeoutMs?: number };
 
 export async function interpretAudioRequest(
   db: Db,
   sessionId: string,
   args: { audio: Uint8Array; mimeType: string; requestId?: string; locale?: string },
+  opts: EngineOptions = {},
 ): Promise<InterpretResult> {
   if (args.audio.byteLength === 0) throw new VoiceError("NO_AUDIO", "We didn't hear anything. Nothing was saved. Please try again.", 400);
   if (args.audio.byteLength > MAX_AUDIO_BYTES) throw new VoiceError("AUDIO_TOO_LARGE", "That recording is too long. Please keep it short.", 413);
-  const engine = await requireLiveEngine();
+  const engine = await requireLiveEngine(opts.engine === undefined ? voiceEngine : opts.engine);
   const context = await getVoiceContext(db, sessionId);
-  const result = await withTimeout(
-    engine.interpretAudio({ audio: args.audio, mimeType: args.mimeType, locale: args.locale ?? VOICE_LOCALE, context, requestId: args.requestId ?? randomUUID() }),
-    INTERPRET_TIMEOUT_MS,
+  const result = await callEngine(
+    () => engine.interpretAudio({ audio: args.audio, mimeType: args.mimeType, locale: args.locale ?? VOICE_LOCALE, context, requestId: args.requestId ?? randomUUID() }),
+    opts.timeoutMs ?? INTERPRET_TIMEOUT_MS,
   );
   return handleInterpretation(db, sessionId, result, "VOICE");
 }
@@ -186,12 +201,13 @@ export async function interpretTextRequest(
   db: Db,
   sessionId: string,
   args: { transcript: string; requestId?: string; locale?: string },
+  opts: EngineOptions = {},
 ): Promise<InterpretResult> {
-  const engine = await requireLiveEngine();
+  const engine = await requireLiveEngine(opts.engine === undefined ? voiceEngine : opts.engine);
   const context = await getVoiceContext(db, sessionId);
-  const result = await withTimeout(
-    engine.interpretText({ transcript: args.transcript, locale: args.locale ?? VOICE_LOCALE, context, requestId: args.requestId ?? randomUUID() }),
-    INTERPRET_TIMEOUT_MS,
+  const result = await callEngine(
+    () => engine.interpretText({ transcript: args.transcript, locale: args.locale ?? VOICE_LOCALE, context, requestId: args.requestId ?? randomUUID() }),
+    opts.timeoutMs ?? INTERPRET_TIMEOUT_MS,
   );
   return handleInterpretation(db, sessionId, result, "VOICE");
 }

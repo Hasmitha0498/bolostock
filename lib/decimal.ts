@@ -27,11 +27,6 @@ export function toDb(value: Decimal, scale = 3): string {
   return value.toFixed(scale);
 }
 
-/** Compact string for JSON payloads (no trailing zeros). */
-export function toPlain(value: Decimal): string {
-  return value.toDecimalPlaces(4).toString();
-}
-
 export function money(value: Decimal): Decimal {
   return value.toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
 }

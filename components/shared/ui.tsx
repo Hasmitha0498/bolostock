@@ -1,6 +1,5 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronRight, CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 
 export function PageHeader({ title, description, eyebrow, action }: { title: string; description?: ReactNode; eyebrow?: ReactNode; action?: ReactNode }) {
   return (
@@ -68,15 +67,6 @@ export function EmptyState({ title, children, action }: { title: string; childre
       {children && <div className="text-muted-strong">{children}</div>}
       {action && <div className="mt-2">{action}</div>}
     </div>
-  );
-}
-
-export function RowLink({ href, children, className = "" }: { href: string; children: ReactNode; className?: string }) {
-  return (
-    <Link href={href} className={`group flex items-center gap-3 rounded-2xl p-3 hover:bg-oat ${className}`}>
-      <div className="min-w-0 flex-1">{children}</div>
-      <ChevronRight className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
-    </Link>
   );
 }
 

@@ -55,3 +55,11 @@ __pycache__/
 
 # Supabase CLI local state
 /supabase/.temp/
+
+# Not part of the software deliverable: kept locally by their owners, linked from the README
+/bolostock-video/
+/pitch-deck/
+/docs/*.pdf
+
+# local tool settings
+/.claude/
