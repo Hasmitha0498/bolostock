@@ -67,6 +67,12 @@ const GAINS = [
   { icon: Ear, title: "Catch misheard numbers", text: "If an amount is far from normal, BoloStock asks you to check before saving." },
 ];
 
+const TEAM = [
+  { name: "Hasmitha Rangaswamy", role: "Student, Mesa School of Business" },
+  { name: "Sathish Babu", role: "Student, Mesa School of Business" },
+  { name: "Sai Darshan", role: "Business Analyst, Jar Gold" },
+];
+
 const INDUSTRIES = [
   { icon: Sparkle, label: "Salons and spas" },
   { icon: Hammer, label: "Workshops and garages" },
@@ -341,6 +347,29 @@ export default async function LandingPage() {
               Open the salon demo <ArrowRight className="size-5" aria-hidden />
             </Link>
           </div>
+        </section>
+
+        {/* Team */}
+        <section aria-labelledby="team-title" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <h2 id="team-title" className="text-center text-2xl font-extrabold tracking-tight sm:text-3xl">
+            The team
+          </h2>
+          <ul className="mx-auto mt-6 grid max-w-4xl gap-4 sm:grid-cols-3">
+            {TEAM.map((m) => (
+              <li key={m.name} className="flex items-center gap-4 rounded-[1.25rem] border border-line bg-surface p-5">
+                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sage text-lg font-extrabold text-forest">
+                  {m.name
+                    .split(" ")
+                    .map((w) => w[0])
+                    .join("")}
+                </span>
+                <div>
+                  <p className="font-bold">{m.name}</p>
+                  <p className="text-sm text-muted-strong">{m.role}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
 

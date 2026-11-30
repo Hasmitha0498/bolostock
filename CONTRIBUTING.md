@@ -15,6 +15,9 @@ BoloStock is built by two people with a clear split:
    end-to-end journeys on a production build, and a Docker boot with no `.env` file.
 4. After merging, the website owner deploys `main` with `npx vercel deploy --prod` and checks the demo journey on https://bolostock.vercel.app.
 
+`main` is protected: changes land only through a pull request with both CI checks green, one approving review
+and all review conversations resolved. Force pushes and branch deletion are blocked.
+
 ## Rules
 
 - **No secrets in git.** Keys live in Vercel environment variables (server only, never `NEXT_PUBLIC_`).

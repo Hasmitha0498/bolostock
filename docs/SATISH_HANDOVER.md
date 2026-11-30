@@ -136,7 +136,8 @@ Also run the live model evaluation, `npx tsx packages/voice/scripts/eval.ts` (wi
 2. On GitHub, mark the PR **Ready for review** and fill in the template.
 3. Wait for **CI** to go green on both jobs: *Lint, types, tests, end-to-end* and *Docker boots with no .env and no keys*.
    If a check fails, open it, read the log, fix and push again. Never merge with a red check.
-4. Ask Hasmitha to review. **Don't push straight to `main`.**
+4. Ask Hasmitha to review. `main` is protected: GitHub only allows the merge once both checks are green,
+   Hasmitha has approved, and every review comment is resolved. Pushing straight to `main` is blocked.
 
 ## 8. Merge, deploy and verify (with Hasmitha)
 

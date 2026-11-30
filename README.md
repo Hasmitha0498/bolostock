@@ -166,5 +166,11 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
 
 ## Team and licence
 
-Hasmitha Rangaswamy (product, website, data) and Satish (voice). MIT licence, see [LICENSE](LICENSE).
+| Name | |
+|---|---|
+| Hasmitha Rangaswamy | Student, Mesa School of Business |
+| Sathish Babu | Student, Mesa School of Business |
+| Sai Darshan | Business Analyst, Jar Gold |
+
+MIT licence, see [LICENSE](LICENSE).
 Saluna Studio, its people and its figures are fictional.
