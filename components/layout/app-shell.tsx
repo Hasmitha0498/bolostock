@@ -85,12 +85,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
         >
-          <ul className="mx-auto grid max-w-md grid-cols-4 items-end px-2">
+          <ul className="mx-auto grid max-w-md grid-cols-5 items-end px-1">
             {NAV.slice(0, 1).map((item) => (
               <BottomLink key={item.href} {...item} active={item.match(pathname)} />
             ))}
             <BottomLink {...NAV[1]} active={NAV[1].match(pathname)} />
             <BottomLink {...NAV[2]} active={NAV[2].match(pathname)} />
+            <BottomLink {...SECONDARY[1]} label="Ask" active={SECONDARY[1].match(pathname)} />
             <li className="flex justify-center py-2">
               <Link
                 href="/entry"
@@ -129,7 +130,7 @@ function BottomLink({ href, label, icon: Icon, active }: { href: string; label: 
       <Link
         href={href}
         aria-current={active ? "page" : undefined}
-        className={`flex min-h-16 flex-col items-center justify-center gap-1 text-[0.75rem] font-semibold ${active ? "text-forest" : "text-muted"}`}
+        className={`flex min-h-16 flex-col items-center justify-center gap-1 text-center text-[0.72rem] font-semibold leading-tight ${active ? "text-forest" : "text-muted-strong"}`}
       >
         <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? "bg-sage" : ""}`}>
           <Icon className="size-5" aria-hidden />

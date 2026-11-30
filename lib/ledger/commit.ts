@@ -31,7 +31,7 @@ function alertFor(r: ReplenishmentInfo): AlertChange {
     kind: "ORDER_SOON",
     message:
       r.rule === "USAGE"
-        ? `${r.shortName} has ${left} left, below its reorder point of ${point}.`
+        ? `${r.shortName} has ${left} left, below its order level of ${point}.`
         : `${r.shortName} has ${left} left, below its minimum of ${point}.`,
   };
 }
@@ -172,7 +172,7 @@ export async function commitDraft(
               code: a.code,
               name: a.shortName,
               kind: "ORDER_SOON" as const,
-              message: `${a.shortName} now has ${formatNumber(after.balance.toString())} ${unitLabel(a.baseUnit, after.balance.toString())}, above its reorder point of ${formatNumber(after.reorderPoint.toDecimalPlaces(1).toString())} ${unitLabel(a.baseUnit)}.`,
+              message: `${a.shortName} now has ${formatNumber(after.balance.toString())} ${unitLabel(a.baseUnit, after.balance.toString())}, above its order level of ${formatNumber(after.reorderPoint.toDecimalPlaces(1).toString())} ${unitLabel(a.baseUnit)}.`,
             };
           }),
       };

@@ -49,7 +49,7 @@ describe("voice contract v1", () => {
     const r = await handleInterpretation(db(), session.id, fx("ask-what-to-order"), "SIMULATOR");
     expect(r.kind).toBe("ANSWER");
     if (r.kind !== "ANSWER") return;
-    expect(r.answer.answer).toBe("Bleach powder is below its reorder point. You have 120 g left.");
+    expect(r.answer.answer).toBe("Bleach powder is below its order level. You have 120 g left.");
     const left = await handleInterpretation(db(), session.id, fx("ask-mocha-left"), "SIMULATOR");
     expect(left.kind === "ANSWER" && left.answer.answer).toBe("You have 830 g of Mocha 5.3 left.");
   });

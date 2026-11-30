@@ -43,7 +43,7 @@ export default async function ProductPage(props: PageProps<"/stock/[id]">) {
           {p.variant && <p className="text-lg text-muted-strong">{p.variant}</p>}
         </div>
         <div className="sm:text-right">
-          <p className="text-sm text-muted-strong">Expected stock</p>
+          <p className="text-sm text-muted-strong">Stock on record</p>
           <p className="text-[2.5rem] font-extrabold leading-none text-forest" data-testid="product-balance">
             {formatQty(d.balance, p.baseUnit)}
           </p>
@@ -78,8 +78,8 @@ export default async function ProductPage(props: PageProps<"/stock/[id]">) {
             <Figure label="Unit cost" value={formatUnitCost(p.unitCost, p.baseUnit)} />
             <Figure label="Supplier" value={p.supplierName ?? "Not set"} />
             <Figure label="Supplier takes" value={p.leadDays !== null ? `${p.leadDays} days` : "Not known"} />
-            <Figure label={r.rule === "USAGE" ? "Reorder point" : "Minimum stock"} value={formatQty(r.reorderPoint, p.baseUnit)} />
-            <Figure label="Safety stock" value={formatQty(p.safetyStock, p.baseUnit)} />
+            <Figure label={r.rule === "USAGE" ? "Order level" : "Minimum stock"} value={formatQty(r.reorderPoint, p.baseUnit)} />
+            <Figure label="Buffer" value={formatQty(p.safetyStock, p.baseUnit)} />
           </dl>
         </section>
       </div>
@@ -97,7 +97,7 @@ export default async function ProductPage(props: PageProps<"/stock/[id]">) {
               {r.daysOfCover && <> At that pace, {formatQty(d.balance, p.baseUnit)} lasts about <strong>{Math.floor(Number(r.daysOfCover))} days</strong>.</>}
             </p>
             <p>
-              Reorder point: {formatQty(r.avgDaily, p.baseUnit)} × {p.leadDays} days delivery + {formatQty(p.safetyStock, p.baseUnit)} safety stock ={" "}
+              Order level: {formatQty(r.avgDaily, p.baseUnit)} × {p.leadDays} days delivery + {formatQty(p.safetyStock, p.baseUnit)} buffer ={" "}
               <strong>{formatQty(r.reorderPoint, p.baseUnit)}</strong>.
             </p>
             {r.suggestion ? (
@@ -109,7 +109,7 @@ export default async function ProductPage(props: PageProps<"/stock/[id]">) {
                 <p className="mt-2 text-sm">This is an estimate for you to review. BoloStock does not place orders.</p>
               </div>
             ) : (
-              <p className="text-forest">No order needed yet. Stock is above the reorder point.</p>
+              <p className="text-forest">No order needed yet. Stock is above the order level.</p>
             )}
           </div>
         ) : (

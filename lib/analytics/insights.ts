@@ -34,6 +34,8 @@ export type InsightCard = {
   calculation: string[];
   action: { label: string; href: string };
   links: Array<{ label: string; href: string }>;
+  /** Recorded rupee value behind this card (waste cost, value on the shelf). Never an estimate. */
+  amount: string | null;
 };
 
 export const q = (value: Decimal, unit: string, dp = 1) => {
@@ -54,7 +56,7 @@ function orderSoonCard(r: ReplenishmentInfo): InsightCard {
     figures.push(
       { label: "Average use", value: `${avg} a day` },
       { label: "Supplier takes", value: `${r.leadDays} days` },
-      { label: "Reorder point", value: q(r.reorderPoint, r.baseUnit) },
+      { label: "Order level", value: q(r.reorderPoint, r.baseUnit) },
     );
     what = `You've been using about ${avg} a day over the last ${USAGE_WINDOW_DAYS} days.`;
     const cover = r.daysOfCover ? r.daysOfCover.toDecimalPlaces(0, Decimal.ROUND_DOWN).toNumber() : null;
@@ -67,7 +69,7 @@ function orderSoonCard(r: ReplenishmentInfo): InsightCard {
       : "Review your next order.";
     calculation.push(
       `Average use: ${q(r.usage7, r.baseUnit)} used in the last ${USAGE_WINDOW_DAYS} full days ÷ ${USAGE_WINDOW_DAYS} = ${avg} a day.`,
-      `Reorder point: ${avg} a day × ${r.leadDays} days delivery + ${q(r.safetyStock, r.baseUnit)} safety stock = ${q(r.reorderPoint, r.baseUnit)}.`,
+      `Order level: ${avg} a day × ${r.leadDays} days delivery + ${q(r.safetyStock, r.baseUnit)} buffer = ${q(r.reorderPoint, r.baseUnit)}.`,
       `${left} is below ${q(r.reorderPoint, r.baseUnit)}, so it is time to order.`,
     );
     if (r.suggestion) calculation.push(`Suggested amount: ${r.suggestion.calculation}`);
@@ -97,6 +99,7 @@ function orderSoonCard(r: ReplenishmentInfo): InsightCard {
     calculation,
     action: { label: "See how much to order", href: `/stock/${r.code}#order` },
     links: [{ label: "See recorded use", href: `/stock/${r.code}` }],
+    amount: null,
   };
 }
 
@@ -134,6 +137,7 @@ async function wasteCards(db: DbLike, sessionId: string, catalog: CatalogProduct
       ),
       action: { label: "See waste details", href: `/activity/${latest.transactionId}` },
       links: list.slice(1).map((e) => ({ label: `Waste on ${formatDateTime(e.at)}`, href: `/activity/${e.transactionId}` })),
+      amount: cost.toString(),
     };
   });
 }
@@ -185,6 +189,7 @@ async function excessCards(
       ],
       action: { label: "See product details", href: `/stock/${p.code}` },
       links: [],
+      amount: value?.toString() ?? null,
     });
   }
   return cards;
@@ -235,6 +240,7 @@ async function missingEntryCards(db: DbLike, sessionId: string, now: Date): Prom
       ],
       action: { label: "Record what was used", href: `/entry/manual?service=${encodeURIComponent(String(r.reference))}` },
       links: [],
+      amount: null,
     };
   });
 }
@@ -272,6 +278,7 @@ async function mismatchCards(db: DbLike, sessionId: string, catalog: CatalogProd
       calculation: [`Difference: ${q(counted.minus(expected), p.baseUnit)}.`],
       action: { label: "See product details", href: `/stock/${p.code}` },
       links: [],
+      amount: null,
     });
   }
   return cards;

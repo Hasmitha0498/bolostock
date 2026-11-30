@@ -35,16 +35,16 @@ export function InsightCardView({ card, compact = false }: { card: Card; compact
 
       {!compact && (
         <>
-          <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-white/70 p-4 sm:grid-cols-4">
-            {card.figures.map((f) => (
-              <div key={f.label} className="min-w-0">
-                <dt className="text-sm text-muted-strong">{f.label}</dt>
-                <dd className="mt-0.5 break-words font-bold">{f.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <details className="mt-3 rounded-2xl bg-white/60 px-4 py-3">
+          <details className="mt-4 rounded-2xl bg-white/60 px-4 py-3">
             <summary className="font-semibold text-forest">Here&apos;s how we worked that out</summary>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+              {card.figures.map((f) => (
+                <div key={f.label} className="min-w-0">
+                  <dt className="text-sm text-muted-strong">{f.label}</dt>
+                  <dd className="mt-0.5 break-words font-bold">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[0.95rem] text-charcoal">
               {card.calculation.map((line) => (
                 <li key={line}>{line}</li>

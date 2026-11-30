@@ -3,9 +3,8 @@ import type { Dashboard } from "@/lib/analytics/views";
 import { formatQty } from "@/lib/format";
 
 /**
- * Stock health bars. Scale: the marker in the middle of each bar is the
- * product's reorder point. A bar past the marker has more than enough; a full
- * bar is twice the reorder point or more.
+ * Stock level bars. Scale: half a bar is the product's order level, a full bar is
+ * twice the order level or more. Amber bars are below the order level.
  */
 export function StockHealth({ items }: { items: Dashboard["stockHealth"] }) {
   return (
@@ -23,13 +22,12 @@ export function StockHealth({ items }: { items: Dashboard["stockHealth"] }) {
                 <div
                   className="relative mt-1.5 h-2.5 rounded-full bg-sage"
                   role="img"
-                  aria-label={`${i.name}: ${formatQty(i.balance, i.baseUnit)}. Reorder point ${formatQty(i.reorderPoint, i.baseUnit)}. ${i.statusLabel}.`}
+                  aria-label={`${i.name}: ${formatQty(i.balance, i.baseUnit)}. Order level ${formatQty(i.reorderPoint, i.baseUnit)}. ${i.statusLabel}.`}
                 >
                   <div
                     className={`h-full rounded-full ${low ? "bg-[#b7791f]" : "bg-forest"}`}
                     style={{ width: `${Math.max(3, Math.round(i.ratio * 100))}%` }}
                   />
-                  <span aria-hidden className="absolute left-1/2 top-[-3px] h-[16px] w-[2px] rounded bg-charcoal/60" />
                 </div>
                 {low && <span className="mt-1 block text-sm font-semibold text-amber-ink">{i.statusLabel}</span>}
               </Link>
@@ -38,7 +36,7 @@ export function StockHealth({ items }: { items: Dashboard["stockHealth"] }) {
         })}
       </ul>
       <figcaption className="mt-4 text-sm text-muted-strong">
-        The small line marks each product&apos;s reorder point. Bars that stop before the line need ordering soon.
+        Amber means it&apos;s time to order. Fuller bars mean more stock compared with what you use.
       </figcaption>
     </figure>
   );

@@ -370,7 +370,7 @@ export async function getDashboard(db: DbLike, sessionId: string, now = new Date
 
   const stockHealth = bundle.replenishment.map((r) => {
     const st = statusOf(r, bundle.cards);
-    // Bar scale: the marker at 50% is the reorder point; a full bar is twice the reorder point or more.
+    // Bar scale: the marker at 50% is the order level; a full bar is twice the order level or more.
     const ratio = r.reorderPoint.gt(0) ? Decimal.min(r.balance.div(r.reorderPoint.times(2)), 1).toNumber() : 1;
     return {
       code: r.code,
@@ -384,8 +384,22 @@ export async function getDashboard(db: DbLike, sessionId: string, now = new Date
     };
   });
 
+  // Where money needs a look, from recorded values only: waste cost and stock sitting unused.
+  const wasted = money(sum(bundle.cards.filter((c) => c.kind === "WASTE" && c.amount).map((c) => dec(c.amount!))));
+  const idle = money(sum(bundle.cards.filter((c) => c.kind === "EXCESS" && c.amount).map((c) => dec(c.amount!))));
+  const runningOut = bundle.cards.filter((c) => c.kind === "ORDER_SOON").map((c) => c.productName);
+  const unrecorded = bundle.cards.filter((c) => c.kind === "MISSING_ENTRY").map((c) => c.productName);
+
   return {
     business: { name: BUSINESS.name, sampleLabel: BUSINESS.sampleLabel },
+    moneyWatch: {
+      total: wasted.plus(idle).toString(),
+      wasted: wasted.toString(),
+      idle: idle.toString(),
+      idleProducts: bundle.cards.filter((c) => c.kind === "EXCESS").map((c) => c.productName),
+      runningOut,
+      unrecorded,
+    },
     productsTracked: bundle.catalog.filter((p) => p.active).length,
     thingsToCheck: bundle.cards.length,
     cards: bundle.cards,

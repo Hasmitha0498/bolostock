@@ -470,7 +470,7 @@ export async function validateInput(
           severity: "warning",
           lineIndex: x.preview.index,
           field: "quantity",
-          message: `That's about ${times}× ${ratio.gte(1) ? "more" : "less"} than usual. ${x.product.shortName} is usually around ${usual} per entry. Is ${entered} right?`,
+          message: `That's about ${times}× ${ratio.gte(1) ? "more" : "less"} than usual. ${x.product.shortName} usually takes around ${usual} each time. Is ${entered} right?`,
         });
       }
     }

@@ -67,7 +67,7 @@ export function StockBrowser({ items }: { items: StockItem[] }) {
               </div>
               <div className="text-right">
                 <p className="text-2xl font-extrabold" data-testid={`balance-${i.code}`}>{formatQty(i.balance, i.baseUnit)}</p>
-                <p className="text-xs text-muted-strong">expected</p>
+                <p className="text-xs text-muted-strong">on record</p>
               </div>
               <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
             </Link>

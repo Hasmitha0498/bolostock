@@ -25,6 +25,15 @@ describe("intelligence from the ledger", () => {
     const dash = await getDashboard(db(), session.id);
     expect(dash.productsTracked).toBe(10);
     expect(dash.thingsToCheck).toBe(4);
+    // Money view uses recorded values only: ₹100 toner waste + 12 argan bottles × ₹650 on the shelf.
+    expect(dash.moneyWatch).toMatchObject({
+      wasted: "100",
+      idle: "7800",
+      total: "7900",
+      idleProducts: ["Argan serum"],
+      runningOut: ["Bleach powder"],
+      unrecorded: ["Service 218"],
+    });
     expect(dash.priority?.productName).toBe("Bleach powder");
     expect(dash.recentActivity).toHaveLength(5);
   });
@@ -41,11 +50,11 @@ describe("intelligence from the ledger", () => {
     // Recording use for service 218 clears its "nothing recorded" card.
     expect(ids).not.toContain("missing-218");
     const order = await answerQuestion(db(), session.id, { kind: "LOW_STOCK" });
-    expect(order.answer).toBe("Bleach powder and Mocha 5.3 are below their reorder points.");
+    expect(order.answer).toBe("Bleach powder and Mocha 5.3 are below their order levels.");
     const mochaEvidence = order.supported ? order.evidence.find((e) => e.label === "Mocha 5.3") : undefined;
-    expect(mochaEvidence?.detail).toBe("Reorder point 800 g. Suggested order: 10 tubes (1,000 g).");
+    expect(mochaEvidence?.detail).toBe("Order level 800 g. Suggested order: 10 tubes (1,000 g).");
     const mochaCard = (await computeInsights(db(), session.id)).cards.find((c) => c.id === "order-p_mocha53")!;
-    expect(mochaCard.calculation[1]).toBe("Reorder point: 70 g a day × 10 days delivery + 100 g safety stock = 800 g.");
+    expect(mochaCard.calculation[1]).toBe("Order level: 70 g a day × 10 days delivery + 100 g buffer = 800 g.");
     expect(mochaCard.todo).toContain("10 tubes (1,000 g)");
 
     const c = await prepareDraft(db(), session.id, {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CircleCheck, ShoppingBag } from "lucide-react";
 import type { CommitResult } from "@/lib/ledger/types";
 import { formatQty, formatRupees } from "@/lib/format";
+import { CountTo } from "./count-to";
 
 /** Shown only after the server confirms the database transaction committed. */
 export function SuccessView({ result }: { result: CommitResult }) {
@@ -33,8 +34,8 @@ export function SuccessView({ result }: { result: CommitResult }) {
               <ArrowRight className="mb-2 size-6 shrink-0 text-muted" aria-hidden />
               <div className="text-right">
                 <p className="text-sm text-muted-strong">Now</p>
-                <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none text-forest" data-testid={`after-${c.code}`}>
-                  {formatQty(c.after, c.baseUnit)}
+                <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none text-forest">
+                  <CountTo from={c.before} to={c.after} unit={c.baseUnit} testId={`after-${c.code}`} />
                 </p>
               </div>
             </div>

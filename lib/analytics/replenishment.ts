@@ -108,7 +108,7 @@ export async function computeReplenishment(
             neededQuantity: needed.toDecimalPlaces(1).toString(),
             calculation:
               `${fmt(avgDaily)} ${p.baseUnit} a day × ${coverDays} days (${p.leadDays} days delivery + ${PLANNING_COVER_DAYS} days ahead)` +
-              ` + ${fmt(safetyStock)} ${p.baseUnit} safety stock - ${fmt(balance)} ${p.baseUnit} in stock = ${fmt(needed)} ${p.baseUnit}.` +
+              ` + ${fmt(safetyStock)} ${p.baseUnit} buffer - ${fmt(balance)} ${p.baseUnit} in stock = ${fmt(needed)} ${p.baseUnit}.` +
               ` Rounded up to ${packs} × ${p.packQuantity} ${p.baseUnit}.`,
           };
         }

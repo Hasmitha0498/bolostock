@@ -9,6 +9,7 @@ import { ActivityRow } from "@/components/inventory/activity-row";
 import { StockHealth } from "@/components/charts/stock-health";
 import { SpendChart } from "@/components/charts/spend-chart";
 import { EmptyState, SectionTitle } from "@/components/shared/ui";
+import { MoneyWatch } from "@/components/dashboard/money-watch";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ export default async function HomePage() {
       <header>
         <h1 className="text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Welcome to Saluna Studio</h1>
         <p className="mt-1.5 text-lg text-muted-strong">Here&apos;s what needs your attention today.</p>
+        <p className="mt-1 text-sm text-muted-strong">Saluna Studio is a sample salon, so you can try everything safely.</p>
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -41,7 +43,7 @@ export default async function HomePage() {
               Your stock, made simple.
             </h2>
             <p className="mt-2 max-w-md text-[1.02rem] text-white/90">
-              Tell us what came in, what was used, or what was wasted. We&apos;ll keep track.
+              Tell us what came in, what was used, or what was wasted. We&apos;ll keep the records and show you where your money is going.
             </p>
             <Link href="/entry" className="btn mt-5 w-full bg-white text-lg text-forest hover:bg-sage sm:w-auto sm:px-7">
               <Mic className="size-5" aria-hidden /> Make an entry
@@ -56,13 +58,15 @@ export default async function HomePage() {
             </Link>
             <Link href="/todo" className="card min-w-0 p-3 hover:border-forest sm:p-4">
               <p className={`text-3xl font-extrabold ${d.thingsToCheck > 0 ? "text-amber-ink" : "text-forest"}`} data-testid="things-to-check">{d.thingsToCheck}</p>
-              <p className="mt-1 text-sm font-semibold text-muted-strong">Things to check</p>
+              <p className="mt-1 text-sm font-semibold text-muted-strong">Things to do</p>
             </Link>
             <Link href="/ask?q=USAGE_COST&period=THIS_WEEK" className="card min-w-0 p-3 hover:border-forest sm:p-4">
               <p className="text-xl font-extrabold text-forest sm:text-3xl" data-testid="week-cost">{formatRupees(d.week.cost)}</p>
               <p className="mt-1 text-sm font-semibold text-muted-strong">Product cost, last 7 days</p>
             </Link>
           </section>
+
+          <MoneyWatch data={d.moneyWatch} />
 
           {/* Priority insight */}
           <section aria-labelledby="priority-title">
@@ -81,7 +85,7 @@ export default async function HomePage() {
             {d.priority ? (
               <InsightCardView card={d.priority} compact />
             ) : (
-              <EmptyState title="Nothing needs your attention right now.">Every product is above its reorder point and no waste was recorded this week.</EmptyState>
+              <EmptyState title="Nothing needs your attention right now.">Every product is above its order level and no waste was recorded this week.</EmptyState>
             )}
           </section>
 
@@ -94,7 +98,7 @@ export default async function HomePage() {
                 </Link>
               }
             >
-              Stock health
+              Stock levels
             </SectionTitle>
             <StockHealth items={health} />
           </section>
@@ -125,7 +129,8 @@ export default async function HomePage() {
             )}
           </section>
 
-          <section aria-labelledby="ask-title" className="rounded-[1.25rem] border border-sage-strong bg-sage p-5 sm:p-6">
+          {/* On phones Ask is in the bottom bar, so this card is desktop only to keep Home short. */}
+          <section aria-labelledby="ask-title" className="hidden rounded-[1.25rem] border border-sage-strong bg-sage p-5 sm:p-6 lg:block">
             <h2 id="ask-title" className="flex items-center gap-2 text-lg font-bold text-forest">
               <MessageCircleQuestion className="size-5" aria-hidden /> Ask BoloStock
             </h2>
@@ -143,7 +148,7 @@ export default async function HomePage() {
           </section>
 
           <section aria-labelledby="spend-title" className="card p-5 sm:p-6">
-            <SectionTitle id="spend-title">Product cost by type</SectionTitle>
+            <SectionTitle id="spend-title">Where your product money went</SectionTitle>
             <p className="-mt-2 mb-4 text-sm text-muted-strong">
               Recorded use from {formatDateKey(d.week.from)} to {formatDateKey(d.week.to)}
             </p>

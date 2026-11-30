@@ -6,6 +6,7 @@ test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
   await expect(page.getByText("Sample salon").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByTestId("things-to-check")).toHaveText("4");
+  await expect(page.getByTestId("money-watch")).toContainText("₹7,900 of product needs a look");
   await page.goto("/todo");
   await expect(page.getByTestId("card-missing-218")).toContainText("no products have been recorded");
 
@@ -33,7 +34,7 @@ test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await expect(page.getByTestId("after-p_mocha53")).toHaveText("790 g");
   await expect(page.getByTestId("after-p_developer20")).toHaveText("2,940 ml");
   await expect(page.getByTestId("service-cost")).toHaveText("₹414");
-  await expect(page.getByTestId("new-alert-p_mocha53")).toContainText("below its reorder point of 800 g");
+  await expect(page.getByTestId("new-alert-p_mocha53")).toContainText("below its order level of 800 g");
 
   await page.getByRole("link", { name: "See updated dashboard" }).click();
   // Mocha now needs ordering and service 218 is no longer missing an entry.

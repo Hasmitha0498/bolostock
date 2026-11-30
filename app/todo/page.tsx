@@ -24,7 +24,7 @@ export default async function TodoPage() {
           ))}
         </ul>
       ) : (
-        <EmptyState title="Nothing needs your attention right now.">Every product is above its reorder point and no waste was recorded this week.</EmptyState>
+        <EmptyState title="Nothing needs your attention right now.">Every product is above its order level and no waste was recorded this week.</EmptyState>
       )}
       <Link href="/ask?q=LOW_STOCK" className="mt-6 flex items-center gap-3 rounded-[1.25rem] border border-sage-strong bg-sage p-5 font-bold text-forest hover:border-forest">
         <MessageCircleQuestion className="size-6" aria-hidden /> Ask: &ldquo;What should I order?&rdquo;

@@ -78,7 +78,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
           supported: true,
           kind: input.kind,
           title: "Nothing to order right now",
-          answer: "Every product is above its reorder point based on your recorded entries.",
+          answer: "Every product is above its order level based on your recorded entries.",
           periodLabel: null,
           evidence: replenishment.slice(0, 4).map((r) => ({
             label: r.shortName,
@@ -87,7 +87,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
             href: `/stock/${r.code}`,
             tone: "sage",
           })),
-          explanation: ["A product is flagged when its recorded stock falls below its reorder point."],
+          explanation: ["A product is flagged when its recorded stock falls below its order level."],
           followUp: { label: "See all stock", href: "/stock" },
         };
       }
@@ -99,14 +99,14 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
         title: "Time to order",
         answer:
           low.length === 1
-            ? `${list} is below its reorder point. You have ${q(low[0].balance, low[0].baseUnit)} left.`
-            : `${list} are below their reorder points.`,
+            ? `${list} is below its order level. You have ${q(low[0].balance, low[0].baseUnit)} left.`
+            : `${list} are below their order levels.`,
         periodLabel: null,
         evidence: low.map((r) => ({
           label: r.shortName,
           value: `${q(r.balance, r.baseUnit)} left`,
           detail: r.suggestion
-            ? `Reorder point ${q(r.reorderPoint, r.baseUnit)}. Suggested order: ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${formatQty(r.suggestion.baseQuantity, r.baseUnit)}).`
+            ? `Order level ${q(r.reorderPoint, r.baseUnit)}. Suggested order: ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${formatQty(r.suggestion.baseQuantity, r.baseUnit)}).`
             : `Below the minimum of ${q(r.minStock, r.baseUnit)}.`,
           href: `/stock/${r.code}#order`,
           tone: "amber",
@@ -148,12 +148,12 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
         supported: true,
         kind: input.kind,
         title: r.orderSoon ? "Time to order" : "Enough stock",
-        answer: `You have ${q(r.balance, r.baseUnit)} of ${r.shortName} left.${r.orderSoon ? " That is below its reorder point." : ""}`,
+        answer: `You have ${q(r.balance, r.baseUnit)} of ${r.shortName} left.${r.orderSoon ? " That is below its order level." : ""}`,
         periodLabel: null,
         evidence: [
           { label: "Recorded stock", value: q(r.balance, r.baseUnit), tone: r.orderSoon ? "amber" : "sage" },
           {
-            label: r.rule === "USAGE" ? "Reorder point" : "Minimum stock",
+            label: r.rule === "USAGE" ? "Order level" : "Minimum stock",
             value: q(r.reorderPoint, r.baseUnit),
             detail: r.avgDaily ? `Based on about ${q(r.avgDaily, r.baseUnit)} used a day` : "Not enough usage history to estimate daily use",
           },
