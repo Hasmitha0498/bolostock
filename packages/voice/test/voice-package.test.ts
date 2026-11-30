@@ -7,6 +7,7 @@ import { applyGuards, normaliseUnit } from "../src/guards";
 import { interpretTranscript } from "../src/interpreter";
 import { spokenNumbers, wasSpoken } from "../src/numbers";
 import { gnaniTranscribe } from "../src/providers/gnani";
+import { hedged, openRouterJson } from "../src/providers/openrouter";
 import { getVoiceAvailability, interpretAudio, interpretText, providers } from "../src/server";
 import { downsample, encodeWav, floatToPcm16, isWav } from "../src/wav";
 import { compareInterpretation } from "./compare";
@@ -225,5 +226,47 @@ describe("contract v1.1 readiness questions", () => {
   it("only sends serviceType and count for SERVICE_CAPACITY", async () => {
     const got = await ask("Are we ready for tomorrow?", { kind: "TOMORROW_READINESS", serviceType: "Lightening", count: 1 });
     expect(got.question).toMatchObject({ kind: "TOMORROW_READINESS", serviceType: null, count: null });
+  });
+});
+
+describe("OpenRouter hedged requests", () => {
+  const opts = { hedgeAfterMs: 50, maxAttempts: 3, totalTimeoutMs: 1000 };
+  const sleep = (ms: number, signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+      const t = setTimeout(resolve, ms);
+      signal.addEventListener("abort", () => {
+        clearTimeout(t);
+        reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+      });
+    });
+
+  it("starts a second copy when the first is slow and takes the first answer", async () => {
+    const signals: AbortSignal[] = [];
+    const got = await hedged(async (signal) => {
+      signals.push(signal);
+      const n = signals.length;
+      await sleep(n === 1 ? 5000 : 10, signal);
+      return n;
+    }, opts);
+    expect(got).toBe(2);
+    expect(signals[0].aborted).toBe(true);
+  });
+
+  it("retries a fast failure and caps the whole call", async () => {
+    let calls = 0;
+    const got = await hedged(async () => {
+      calls++;
+      if (calls === 1) throw new Error("bad gateway");
+      return "ok";
+    }, opts);
+    expect(got).toBe("ok");
+    await expect(hedged((signal) => sleep(5000, signal), { ...opts, totalTimeoutMs: 200 })).rejects.toMatchObject({ code: "PROVIDER_TIMEOUT" });
+  });
+
+  it("does not repeat a request the provider rejected as invalid", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ error: { code: 401 } }), { status: 401 }));
+    await expect(openRouterJson({ apiKey: "k", model: "m", system: "s", user: "u", schema: {} })).rejects.toMatchObject({ code: "LLM_FAILED" });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    fetchSpy.mockRestore();
   });
 });
