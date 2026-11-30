@@ -76,57 +76,57 @@
     {
       "run": "a_entry",
       "from": 5.0,
-      "to": 12.0,
+      "to": 14.1,
       "crop": "entry"
     },
     {
       "run": "a_entry",
-      "from": 12.0,
-      "to": 17.6,
-      "speed": 3,
+      "from": 14.1,
+      "to": 17.25,
+      "speed": 2,
       "crop": "entry"
     },
     {
       "run": "a_entry",
-      "from": 17.7,
-      "to": 22.5,
+      "from": 17.35,
+      "to": 21.9,
       "crop": "review"
     },
     {
       "run": "a_entry",
-      "from": 22.5,
-      "to": 26.1,
+      "from": 21.9,
+      "to": 25.6,
       "crop": "saved"
     },
     {
       "run": "a_entry",
-      "from": 26.3,
-      "to": 30.4,
+      "from": 25.9,
+      "to": 29.9,
       "crop": "warning"
     },
     {
       "run": "a_entry",
-      "from": 30.6,
-      "to": 35.0,
+      "from": 30.2,
+      "to": 34.5,
       "crop": "home"
     },
     {
       "run": "b_ask",
       "from": 0.6,
-      "to": 3.75,
+      "to": 5.0,
       "crop": "entry"
     },
     {
       "run": "b_ask",
-      "from": 3.75,
-      "to": 7.2,
+      "from": 5.0,
+      "to": 8.4,
       "speed": 2.5,
       "crop": "entry"
     },
     {
       "run": "b_ask",
-      "from": 7.2,
-      "to": 11.5,
+      "from": 8.5,
+      "to": 12.8,
       "crop": "entry_low"
     },
     {
@@ -149,14 +149,14 @@
   ],
   "voice": [
     {
-      "clip": "01-consume-bleach-218.wav",
+      "clip": "bleach.wav",
       "run": "a_entry",
       "mark": "bleach_mic",
       "offset": 0.12,
       "text": "Priya used 40 grams of bleach powder for service 218."
     },
     {
-      "clip": "03-what-to-do.wav",
+      "clip": "what-to-do.wav",
       "run": "b_ask",
       "mark": "ask_mic",
       "offset": 0.12,
@@ -170,7 +170,7 @@
     },
     {
       "seg": 1,
-      "text": "Priya says what she used. (AI-generated voice)"
+      "text": "Priya says what she used."
     },
     {
       "seg": 2,
@@ -194,7 +194,7 @@
     },
     {
       "seg": 7,
-      "text": "Ask what to do. (AI-generated voice)"
+      "text": "Ask what to do."
     },
     {
       "seg": 8,
@@ -221,22 +221,22 @@
     },
     {
       "id": "n2",
-      "at": 18.5,
+      "at": 20.1,
       "text": "One entry changes tomorrow's plan. The salon may now be twenty grams short."
     },
     {
       "id": "n3",
-      "at": 35.6,
+      "at": 37.8,
       "text": "BoloStock shows what's missing, why it matters, and what the owner can check today."
     },
     {
       "id": "n4",
-      "at": 42.8,
+      "at": 45.1,
       "text": "Before saying yes to one more booking, check it first."
     },
     {
       "id": "n5",
-      "at": 47.0,
+      "at": 49.3,
       "text": "BoloStock. Know what tomorrow needs, before tomorrow begins."
     }
   ],
@@ -245,6 +245,5 @@
     "y": 26,
     "w": 1600,
     "h": 900
-  },
-  "disclosure": "Voice disclosure is part of the headline, so it never covers the app."
+  }
 }

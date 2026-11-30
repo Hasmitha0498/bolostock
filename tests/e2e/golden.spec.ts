@@ -163,6 +163,12 @@ test("Landing page: the product demo plays on click, the concept film stays seco
 
   await page.getByTestId("see-it-demo").click();
   await page.waitForURL(/\/demo$/);
+  // The submitted /demo link offers the same demo in place, without leaving or autoplaying.
+  await expect(page.getByTestId("product-demo-player")).toHaveCount(0);
+  await page.getByTestId("watch-demo").click();
+  await expect(page.getByTestId("product-demo-player")).toHaveAttribute("src", "/media/bolostock-product-demo.mp4");
+  await page.getByTestId("watch-demo").click();
+  await expect(page.getByTestId("product-demo-player")).toHaveCount(0);
 });
 
 test("Readiness: one entry reveals tomorrow's shortage, a what-if, and a receipt fixes it @mobile", async ({ page }) => {

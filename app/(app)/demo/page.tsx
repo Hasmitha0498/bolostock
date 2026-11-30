@@ -11,6 +11,7 @@ import { SpendChart } from "@/components/charts/spend-chart";
 import { EmptyState, SectionTitle } from "@/components/shared/ui";
 import { MoneyWatch } from "@/components/dashboard/money-watch";
 import { ReadinessCard } from "@/components/dashboard/readiness-card";
+import { TryItStrip } from "@/components/dashboard/try-it-strip";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Saluna Studio" };
@@ -34,18 +35,7 @@ export default async function HomePage() {
         <p className="label-caps text-muted-strong">Saluna Studio · Sample salon</p>
         <h1 className="mt-1 text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Are we ready for tomorrow?</h1>
         <p className="mt-1.5 text-lg text-muted-strong">Here&apos;s what your planned services need, and what your stock can cover.</p>
-        <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-sage-strong bg-sage px-4 py-3 text-[0.95rem] text-charcoal sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            <span className="font-bold text-forest">Try it:</span>{" "}
-            <Link href="/entry" className="font-semibold text-forest underline underline-offset-2">
-              make an entry
-            </Link>{" "}
-            like &ldquo;Priya used 40 grams of bleach powder for service 218&rdquo;, confirm it, and watch tomorrow&apos;s plan change.
-          </p>
-          <Link href="/" className="shrink-0 font-semibold text-forest underline underline-offset-2">
-            What is BoloStock?
-          </Link>
-        </div>
+        <TryItStrip />
       </header>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">

@@ -39,7 +39,7 @@ await render("end.png", `<div style="height:1080px;display:flex;flex-direction:c
 // Poster: the business insight, readable at thumbnail size.
 await render("poster.png", `<div style="height:1080px;background:#F7F7F2;padding:90px 110px;display:flex;flex-direction:column;justify-content:space-between">
   <div><div style="display:flex;align-items:center;gap:18px"><div style="width:72px;height:72px;border-radius:20px;background:#194D43;color:#fff;font-size:46px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
-  <div style="font-size:54px;font-weight:800;color:#194D43">BoloStock</div><div style="margin-left:18px;font-size:30px;font-weight:700;color:#194D43;background:#E3EEE8;padding:10px 22px;border-radius:999px">Product demo · 51 s</div></div>
+  <div style="font-size:54px;font-weight:800;color:#194D43">BoloStock</div><div style="margin-left:18px;font-size:30px;font-weight:700;color:#194D43;background:#E3EEE8;padding:10px 22px;border-radius:999px">Product demo · 54 s</div></div>
   <div style="margin-top:56px;font-size:92px;line-height:1.05;font-weight:800;color:#1D302A;letter-spacing:-0.03em">One spoken entry.<br>Tomorrow's problem, seen today.</div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px">
   ${[["2", "appointments tomorrow", "#fff", "#1D302A"], ["100 g", "bleach needed", "#fff", "#1D302A"], ["80 g", "recorded", "#fff", "#1D302A"], ["20 g", "short", "#F7E7CB", "#7A4B06"]]

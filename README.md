@@ -13,7 +13,7 @@ Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and sma
 | | |
 |---|---|
 | **Try the live app** | https://bolostock.vercel.app/demo (sample salon, no sign-up) |
-| **Product demo, 51 s** | The real app, recorded on the live site: one spoken entry, a confirmed save, and tomorrow's 20 g shortage. Plays on the [landing page](https://bolostock.vercel.app/#see-it); MP4 and subtitles in the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest). The spoken lines use an AI-generated voice. |
+| **Product demo, 54 s** | The real app, recorded on the live site: one spoken entry, a confirmed save, and tomorrow's 20 g shortage. Plays on the [landing page](https://bolostock.vercel.app/#see-it); MP4 and subtitles in the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest). |
 | **Concept film** | https://youtu.be/c59tmuXOZ-Y: why we built BoloStock (the submitted film). |
 
 ![BoloStock Home: are we ready for tomorrow?](docs/images/dashboard.jpg)
@@ -151,7 +151,7 @@ and slow providers). They do not test real speech; `npm run test:e2e:voice` does
 | `tests/` | Unit, integration (real PostgreSQL) and Playwright tests |
 | `scripts/` | Local database, migrations, fixture export, workbook build |
 | `docs/` | Pitch deck, concept film and subtitles, pitch scripts, readiness workbook, voice brief, screenshots |
-| `video/product-demo/` | Source of the 51-second product demo: live-site capture, overlays, edit and mix |
+| `video/product-demo/` | Source of the 54-second product demo: live-site capture, overlays, edit and mix |
 
 Stack: Next.js 16, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL (Supabase in production), Vercel.
 
@@ -176,7 +176,7 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
   compare it with results captured from the app. It does not connect to the live database. Rebuild: `python3 scripts/build-readiness-workbook.py`.
 - **Concept film:** https://youtu.be/c59tmuXOZ-Y · file: [docs/BoloStock_Round2_Demo.mp4](docs/BoloStock_Round2_Demo.mp4) · subtitles: [docs/BoloStock_Round2_Subtitles.srt](docs/BoloStock_Round2_Subtitles.srt).
   Recorded before live voice was merged, so the entries on screen are typed; every number shown comes from the live app.
-- **Product demo (51 s):** on the landing page and in the latest release. Source and how to re-render: [video/product-demo/](video/product-demo/README.md).
+- **Product demo (54 s):** on the landing page and in the latest release. Source and how to re-render: [video/product-demo/](video/product-demo/README.md).
 
 ## Team and licence
 

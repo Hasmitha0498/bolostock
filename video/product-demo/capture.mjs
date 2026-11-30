@@ -1,6 +1,7 @@
 // Captures the 55-second product demo from the LIVE site (bolostock.vercel.app) in one fresh demo salon.
-// The spoken command is a Gnani TTS clip (AI-generated voice) fed into Chrome's microphone input; everything after it
-// (Gnani speech-to-text, Gemini via OpenRouter, review, confirm, ledger, readiness) is the real production app.
+// The spoken lines are a person's recorded voice (voice/, prepared by prepare_voice.py) played into Chrome's microphone
+// input; everything after it (Gnani speech-to-text, Gemini via OpenRouter, review, confirm, ledger, readiness) is the
+// real production app.
 // Output: video/product-demo/capture/<run>/frames/*.jpg + frames.json (epoch timestamps) + marks.json (event times).
 // Usage (from the repo root): node video/product-demo/capture.mjs
 import { chromium } from "@playwright/test";
@@ -10,7 +11,7 @@ import path from "node:path";
 const BASE = "https://bolostock.vercel.app";
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.join(HERE, "capture");
-const CLIPS = path.resolve(HERE, "../../tests/e2e/fixtures/voice-audio");
+const CLIPS = path.join(HERE, "work", "voice"); // recorded voice clips, prepared by prepare_voice.py
 // Chrome's screencast records at layout size, not device pixels. So the window is 2560x1440 and the page is
 // zoomed 2x: the app lays out as on a 1280x720 screen but is drawn at 2560x1440, sharp after cropping to 1920x1080.
 const VIEW = { width: 2560, height: 1440 };
@@ -88,7 +89,7 @@ async function speak(page, mark, clipSeconds, label) {
   mark(`${label}_mic`);
   const stop = page.getByRole("button", { name: "Stop recording" });
   await stop.waitFor({ timeout: 10_000 });
-  await page.waitForTimeout(Math.round((clipSeconds - 1.2) * 1000)); // clips end with 1.5 s of silence
+  await page.waitForTimeout(Math.round((clipSeconds - 1.2) * 1000)); // clips end with 1.5 s of silence (prepare_voice.py)
   await stop.click();
   mark(`${label}_stop`);
   const body = await (await response).json();
@@ -97,7 +98,7 @@ async function speak(page, mark, clipSeconds, label) {
 }
 
 // Run A: dashboard -> spoken bleach entry -> review -> confirm -> saved -> Home
-const stateA = await retry("a_entry", () => run("a_entry", "01-consume-bleach-218.wav", undefined, async ({ page, start, mark, clipSeconds }) => {
+const stateA = await retry("a_entry", () => run("a_entry", "bleach.wav", undefined, async ({ page, start, mark, clipSeconds }) => {
   await page.goto(`${BASE}/demo`);
   await page.getByTestId("readiness-card").waitFor();
   await page.waitForTimeout(1200);
@@ -131,7 +132,7 @@ const stateA = await retry("a_entry", () => run("a_entry", "01-consume-bleach-21
 }));
 
 // Run B: "What should I do?" spoken on Make an entry
-const stateB = await retry("b_ask", () => run("b_ask", "03-what-to-do.wav", stateA, async ({ page, start, mark, clipSeconds }) => {
+const stateB = await retry("b_ask", () => run("b_ask", "what-to-do.wav", stateA, async ({ page, start, mark, clipSeconds }) => {
   await page.goto(`${BASE}/entry`);
   await page.getByRole("button", { name: "Tap to speak" }).waitFor({ timeout: 30_000 });
   await page.waitForTimeout(800);

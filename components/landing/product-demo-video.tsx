@@ -5,11 +5,12 @@ import { Play } from "lucide-react";
 import { PRODUCT_DEMO } from "./videos";
 
 /**
- * The 51-second product demo, recorded on the live site. Only the poster loads with the page;
+ * The 54-second product demo, recorded on the live site. Only the poster loads with the page;
  * the video loads and plays when the visitor presses the button (no autoplay with sound).
  */
-export function ProductDemoVideo() {
-  const [playing, setPlaying] = useState(false);
+export function ProductDemoVideo({ startPlaying = false }: { startPlaying?: boolean }) {
+  // startPlaying: the visitor already chose to watch (for example from Home), so skip the poster step.
+  const [playing, setPlaying] = useState(startPlaying);
   const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {

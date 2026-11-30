@@ -150,8 +150,8 @@ export default async function LandingPage() {
               <ProductDemoVideo />
             </div>
             <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-muted-strong">
-              Recorded on the live site. The spoken lines use an AI-generated voice; everything after it, from understanding the sentence to
-              the saved entry and tomorrow&apos;s plan, is the real app. Waiting time is sped up.
+              Recorded on the live site: a spoken entry is understood, checked, confirmed and saved, and tomorrow&apos;s plan updates.
+              Waiting time is sped up.
             </p>
             <div className="mt-6 flex justify-center">
               <Link href="/demo" className="btn btn-primary px-6" data-testid="see-it-demo">

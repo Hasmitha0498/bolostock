@@ -1,7 +1,7 @@
 """Builds BoloStock_Product_Demo.mp4 from the live captures (capture.mjs) and overlays (overlays.mjs).
 
 Picture: real screencast frames, CFR 30 fps, cropped to the part that matters, with one headline per scene.
-Sound: the AI-generated voice clips at the moment the mic was tapped (the same audio the app heard),
+Sound: the recorded voice clips at the moment the mic was tapped (the same audio the app heard),
 human narration from narration/n1.wav ... n5.wav when present, and the team's own generated score, ducked.
 Usage (repo root): python3 video/product-demo/build.py   (needs: pip install numpy imageio-ffmpeg)
 """
@@ -18,7 +18,7 @@ W, H = T["size"]
 SR = 48000
 WORK = os.path.join(HERE, "work"); os.makedirs(WORK, exist_ok=True)
 OUTDIR = os.path.join(HERE, "output"); os.makedirs(OUTDIR, exist_ok=True)
-CLIPS = os.path.join(REPO, "tests", "e2e", "fixtures", "voice-audio")
+CLIPS = os.path.join(HERE, "work", "voice")  # recorded voice, prepared by prepare_voice.py
 # The team-owned generated score lives in the local video project (not in git). Without it the demo renders without music.
 MUSIC = os.environ.get("DEMO_MUSIC", os.path.join(REPO, "bolostock-video", "assets", "music", "bolostock_temp_score_v2.wav"))
 
@@ -141,7 +141,7 @@ for v in voice_events:
     speech[s:s + len(a)] += a[: n_total - s]
     nz = np.nonzero(np.abs(a) > 0.02)[0]
     a0, a1 = v["out"] + nz[0] / SR, v["out"] + nz[-1] / SR
-    srt.append((a0, max(a1 + 0.3, a0 + 1.5), v["text"] + " (AI voice)"))  # readable minimum
+    srt.append((a0, max(a1 + 0.3, a0 + 1.5), v["text"]))  # readable minimum
     duck[s:s + len(a)] = 1
 narr_found = []
 for n in T["narration"]:

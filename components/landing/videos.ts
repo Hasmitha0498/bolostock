@@ -3,7 +3,7 @@ export const PRODUCT_DEMO = {
   src: "/media/bolostock-product-demo.mp4",
   poster: "/media/bolostock-product-demo-poster.jpg",
   captions: "/media/bolostock-product-demo.vtt",
-  seconds: 51,
+  seconds: 54,
 };
 
 /** The submitted concept film. Do not change this URL. */
