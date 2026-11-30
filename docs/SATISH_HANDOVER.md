@@ -6,7 +6,8 @@
 ## Where things stand
 
 Everything except speech is built, tested and live: the database (Supabase), the stock ledger,
-review and confirm, corrections, Things to do, Ask BoloStock, and the money summary on Home.
+review and confirm, corrections, Things to do, Ask BoloStock, the money summary, and the new
+**Are we ready for tomorrow?** check (tomorrow's booked services vs recorded stock, on Home and `/plan`).
 On the live site the microphone says **"Voice isn't switched on yet"**, and people type entries instead.
 Your package flips that to real speech. **No screen, database or calculation needs to change.**
 
@@ -16,7 +17,7 @@ A headless module in `packages/voice/` that:
 
 1. Records audio in the browser (start, stop, cancel, clear states).
 2. Turns speech into text (Indian English, `en-IN`) on the **server**, with keys kept server side.
-3. Turns the text into one JSON object in the frozen contract `VoiceInterpretationV1`.
+3. Turns the text into one JSON object in the contract: `VoiceInterpretationV1` (frozen), or `VoiceInterpretationV1_1` for the new readiness questions.
 
 It must **never** write to the database, calculate stock or cost, or make up a product or number
 that wasn't said. If unsure, return `NEEDS_CLARIFICATION` with `issues` and `alternatives`.
@@ -28,7 +29,7 @@ and its runtime schema [`voice-schema.ts`](../packages/contracts/voice-schema.ts
 ## Test data you can use straight away
 
 - `fixtures/voice/voice-context.sample.json`: the 10 products, aliases and allowed units, 4 people, service numbers. This is exactly what the server passes to `interpretAudio` / `interpretText` as `context`.
-- `fixtures/voice/voice-fixtures.json`: 15 transcripts with the expected JSON (5 golden + 10 edge cases).
+- `fixtures/voice/voice-fixtures.json`: 21 transcripts with the expected JSON (11 golden + 10 edge cases), including the bleach story and the four readiness questions.
 
 Must work by voice, in natural wording (not only these exact sentences):
 
@@ -38,7 +39,23 @@ Must work by voice, in natural wording (not only these exact sentences):
 | "We received two tubes of Mocha 5.3." | `RECEIVE`, `quantity: 2`, `unit: "tube"` (the app converts to 200 g; don't) |
 | "We threw away 50 ml of toner because it spilled." | `WASTE`, `wasteReason: "Spilled"` |
 | "On service 218, change developer from 60 to 50 ml." | `CORRECT`, `correction: { targetReference: "218", spokenProduct: "developer", oldQuantity: 60, newQuantity: 50, unit: "ml" }` |
+| "Priya used 40 grams of bleach powder for service 218." | `CONSUME`, 1 line (`p_bleach` 40 g), `actorName: "Priya"`, `serviceReference: "218"`. This is the hero sentence of the demo. |
+| "We received one tin of bleach powder." | `RECEIVE`, `p_bleach`, `quantity: 1`, `unit: "tin"` |
 | "What should I order?" / "How much Mocha is left?" / "What did products cost this week?" / "What was wasted?" | `ASK` with `question.kind` `LOW_STOCK` / `CURRENT_STOCK` (+ `productId`) / `USAGE_COST` (+ `period`) / `WASTE_SUMMARY` |
+
+### New in v1.1: readiness questions (backward compatible)
+
+Send `schemaVersion: "1.1"` only for these four questions; everything else can stay `"1.0"`, and every v1.0 message is still accepted.
+They are read-only: the host answers from tomorrow's booked services and the ledger, and never books or changes anything.
+
+| Say | `question` |
+|---|---|
+| "Are we ready for tomorrow?" | `{ kind: "TOMORROW_READINESS" }` |
+| "Can we take one more lightening appointment tomorrow?" | `{ kind: "SERVICE_CAPACITY", serviceType: "Lightening", count: 1 }` (service types: `Lightening`, `Colour service`, `Hair care and styling`) |
+| "What are we short of for tomorrow?" | `{ kind: "MATERIAL_SHORTAGE" }` |
+| "What should I do?" | `{ kind: "RECOMMENDED_ACTION" }` |
+
+Types: `VoiceInterpretationV1_1` in `packages/contracts/voice.ts`; schema: `voiceInterpretationSchema` (accepts both versions).
 
 Things the app already does with your output (so you don't have to):
 - **Checks misheard numbers.** If "14" comes through as "40", the review screen says "That's about 3× more than usual… Is 40 g right?" Just pass the number you heard.
@@ -76,8 +93,8 @@ npm run dev             # http://localhost:3000, the dev simulator replays the f
 
 ## Done means
 
-- [ ] `npm run check` passes (lint, types, 41 tests, including `tests/integration/voice-contract.test.ts` and `voice-engine.test.ts`)
-- [ ] All 5 golden commands work by **real microphone** on https://bolostock.vercel.app (HTTPS), with different wording too
+- [ ] `npm run check` passes (lint, types, 49 tests, including `tests/integration/voice-contract.test.ts` and `voice-engine.test.ts`)
+- [ ] The golden commands (including the bleach sentence and "Are we ready for tomorrow?") work by **real microphone** on https://bolostock.vercel.app (HTTPS), with different wording too
 - [ ] Unknown or unclear speech returns `NEEDS_CLARIFICATION` or `UNSUPPORTED`, never a guess
 - [ ] Missing key, denied microphone, timeout and empty audio give stable error codes; the app still loads. The host already maps them: no engine or unavailable → `VOICE_UNAVAILABLE` (503), a thrown error → `PROVIDER_ERROR` (502), over 20 s → `PROVIDER_TIMEOUT` (504), empty audio → `NO_AUDIO`, contract violation → `MALFORMED_INTERPRETATION`. Nothing is saved in any of these cases.
 - [ ] No keys in the repo or in browser code

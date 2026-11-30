@@ -3,12 +3,14 @@
  *   fixtures/voice/voice-context.sample.json  (catalogue context, PRD section 11)
  *   fixtures/voice/voice-fixtures.json        (golden commands and edge cases)
  *   fixtures/salon/catalogue.json             (the ten sample products, for reference)
+ *   fixtures/readiness-scenario.json          (tomorrow's readiness scenario, for the workbook)
  * Run: npm run voice:fixtures
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { VOICE_FIXTURES } from "../fixtures/voice/commands";
 import { EMPLOYEES, PRODUCTS, buildSeedPlan } from "../lib/demo/fixture";
 import { buildVoiceContext } from "../lib/integrations/voice-context";
+import { READINESS_SCENARIO, scenarioExpectations } from "../lib/demo/scenario";
 
 const plan = buildSeedPlan();
 const context = buildVoiceContext({
@@ -39,3 +41,6 @@ writeFileSync(
   ) + "\n",
 );
 console.log(`Wrote voice context (${context.products.length} products), ${VOICE_FIXTURES.length} voice fixtures and the salon catalogue.`);
+
+// Canonical readiness scenario for the Excel workbook and pitch materials.
+writeFileSync("fixtures/readiness-scenario.json", JSON.stringify({ inputs: READINESS_SCENARIO, expected: scenarioExpectations() }, null, 2) + "\n");

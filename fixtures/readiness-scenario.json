@@ -1,0 +1,41 @@
+{
+  "inputs": {
+    "scenario": "tomorrow_lightening_readiness",
+    "serviceType": "Lightening",
+    "productCode": "p_bleach",
+    "productName": "Bleach powder",
+    "openingStockGrams": 120,
+    "plannedAppointments": 2,
+    "requiredGramsPerAppointment": 50,
+    "consumedTodayGrams": 40,
+    "supplierLeadDays": 3,
+    "extraAppointmentCount": 1,
+    "receiptPackGrams": 500,
+    "heroSentence": "Priya used 40 grams of bleach powder for service 218."
+  },
+  "expected": {
+    "before": {
+      "available": 120,
+      "required": 100,
+      "surplus": 20,
+      "shortage": 0
+    },
+    "afterUse": {
+      "available": 80,
+      "required": 100,
+      "shortage": 20,
+      "surplus": 0
+    },
+    "withExtra": {
+      "available": 80,
+      "required": 150,
+      "shortage": 70
+    },
+    "afterReceipt": {
+      "available": 580,
+      "required": 100,
+      "surplus": 480,
+      "shortage": 0
+    }
+  }
+}
