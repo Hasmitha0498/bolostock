@@ -1,9 +1,9 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
-import { formatDateTime, formatNumber, formatRupees, unitLabel } from "@/lib/format";
+import { formatDateTime, formatNumber, formatRupees, formatTime, relativeDayLabel, unitLabel } from "@/lib/format";
 import { getBalances, loadCatalog, type CatalogProduct } from "@/lib/ledger/catalog";
 import { businessDayStart } from "@/lib/time";
 import { amountsByProductDay, firstMovementByProduct, wasteEvents } from "./facts";
@@ -12,8 +12,10 @@ import { MIN_USAGE_DAYS, USAGE_WINDOW_DAYS, computeReplenishment, type Replenish
 export const EXCESS_LOOKBACK_DAYS = 30;
 export const EXCESS_MULTIPLIER = 4;
 export const WASTE_CARD_DAYS = 7;
+/** Started services from today and yesterday are checked for missing usage entries. */
+export const MISSING_ENTRY_DAYS = 2;
 
-export type InsightKind = "ORDER_SOON" | "WASTE" | "EXCESS" | "MISMATCH";
+export type InsightKind = "ORDER_SOON" | "MISSING_ENTRY" | "WASTE" | "EXCESS" | "MISMATCH";
 
 export type InsightCard = {
   id: string;
@@ -188,6 +190,55 @@ async function excessCards(
   return cards;
 }
 
+/**
+ * Services that have started but have no products recorded. Missed entries are the main
+ * reason shared-stock records drift, so this nudges the team to record while it is fresh.
+ */
+async function missingEntryCards(db: DbLike, sessionId: string, now: Date): Promise<InsightCard[]> {
+  const result = await db.execute(sql`
+    SELECT s.reference, s.service_type, s.scheduled_at, e.name AS employee_name
+    FROM services s
+    LEFT JOIN employees e ON e.id = s.employee_id
+    WHERE s.session_id = ${sessionId}
+      AND s.scheduled_at >= ${businessDayStart(now, -(MISSING_ENTRY_DAYS - 1)).toISOString()}
+      AND s.scheduled_at <= ${now.toISOString()}
+      AND NOT EXISTS (
+        SELECT 1 FROM inventory_transactions t
+        WHERE t.session_id = ${sessionId} AND t.service_id = s.id AND t.type = 'CONSUME'
+      )
+    ORDER BY s.scheduled_at
+  `);
+  return (result.rows as Array<Record<string, string | null>>).map((r) => {
+    const at = new Date(r.scheduled_at as string);
+    const when = `${relativeDayLabel(at.toISOString(), now).toLowerCase()} at ${formatTime(at)}`;
+    const who = r.employee_name ?? "the team";
+    return {
+      id: `missing-${r.reference}`,
+      kind: "MISSING_ENTRY" as const,
+      label: "Nothing recorded yet",
+      productCode: "",
+      productName: `Service ${r.reference}`,
+      headline: `${who}, ${(r.service_type ?? "service").toLowerCase()}`,
+      what: `Service ${r.reference} with ${who} started ${when}, but no products have been recorded for it.`,
+      why: "Use that isn't recorded makes stock and product costs look better than they really are.",
+      todo: "Record what was used while it's fresh. If no products were needed, you can ignore this.",
+      figures: [
+        { label: "Service", value: String(r.reference) },
+        { label: "Person", value: who },
+        { label: "Started", value: formatDateTime(at) },
+        { label: "Products recorded", value: "None" },
+      ],
+      calculation: [
+        `Service ${r.reference} was booked for ${formatDateTime(at)}.`,
+        "No usage entry is linked to it yet.",
+        `We check services from today and yesterday that have already started.`,
+      ],
+      action: { label: "Record what was used", href: `/entry/manual?service=${encodeURIComponent(String(r.reference))}` },
+      links: [],
+    };
+  });
+}
+
 async function mismatchCards(db: DbLike, sessionId: string, catalog: CatalogProduct[], balances: Map<string, Decimal>): Promise<InsightCard[]> {
   const counts = await db
     .select()
@@ -248,8 +299,9 @@ export async function computeInsights(db: DbLike, sessionId: string, now = new D
       return ac.comparedTo(bc);
     })
     .map(orderSoonCard);
+  const missing = await missingEntryCards(db, sessionId, now);
   const waste = await wasteCards(db, sessionId, catalog, now);
   const mismatch = await mismatchCards(db, sessionId, catalog, balances);
   const excess = await excessCards(db, sessionId, catalog, replenishment, now);
-  return { cards: [...order, ...waste, ...mismatch, ...excess], replenishment, catalog, balances };
+  return { cards: [...order, ...missing, ...waste, ...mismatch, ...excess], replenishment, catalog, balances };
 }

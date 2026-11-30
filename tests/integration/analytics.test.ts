@@ -9,11 +9,14 @@ import { closeDb, db, key, newSession } from "./helpers";
 afterAll(closeDb);
 
 describe("intelligence from the ledger", () => {
-  it("starts with three things to check: bleach order, toner waste, argan excess", async () => {
+  it("starts with four things to check: bleach order, service 218 not recorded, toner waste, argan excess", async () => {
     const { session } = await newSession();
     const { cards } = await computeInsights(db(), session.id);
-    expect(cards.map((c) => c.id)).toEqual(["order-p_bleach", "waste-p_toner", "excess-p_argan"]);
-    const waste = cards[1];
+    expect(cards.map((c) => c.id)).toEqual(["order-p_bleach", "missing-218", "waste-p_toner", "excess-p_argan"]);
+    const missing = cards[1];
+    expect(missing.what).toContain("Service 218 with Priya started today");
+    expect(missing.action.href).toBe("/entry/manual?service=218");
+    const waste = cards[2];
     expect(waste.headline).toBe("50 ml");
     expect(waste.figures).toEqual(expect.arrayContaining([{ label: "Cost", value: "₹100" }, { label: "Reason", value: "Spilled" }]));
     const bleach = cards[0];
@@ -21,7 +24,7 @@ describe("intelligence from the ledger", () => {
     expect(bleach.todo).toContain("2 tins (1,000 g)");
     const dash = await getDashboard(db(), session.id);
     expect(dash.productsTracked).toBe(10);
-    expect(dash.thingsToCheck).toBe(3);
+    expect(dash.thingsToCheck).toBe(4);
     expect(dash.priority?.productName).toBe("Bleach powder");
     expect(dash.recentActivity).toHaveLength(5);
   });
@@ -35,6 +38,8 @@ describe("intelligence from the ledger", () => {
     const r = await commitDraft(db(), session.id, d.draftId, key());
     const ids = (await computeInsights(db(), session.id)).cards.map((c) => c.id);
     expect(ids.slice(0, 2)).toEqual(["order-p_bleach", "order-p_mocha53"]);
+    // Recording use for service 218 clears its "nothing recorded" card.
+    expect(ids).not.toContain("missing-218");
     const order = await answerQuestion(db(), session.id, { kind: "LOW_STOCK" });
     expect(order.answer).toBe("Bleach powder and Mocha 5.3 are below their reorder points.");
     const mochaEvidence = order.supported ? order.evidence.find((e) => e.label === "Mocha 5.3") : undefined;

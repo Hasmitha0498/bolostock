@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Archive, PackageMinus, Scale, ShoppingBag } from "lucide-react";
+import { ArrowRight, Archive, ClipboardList, PackageMinus, Scale, ShoppingBag } from "lucide-react";
 import type { InsightCard as Card, InsightKind } from "@/lib/analytics/insights";
 import { toneInk, toneSurface, type Tone } from "@/components/shared/ui";
 
 const KIND: Record<InsightKind, { tone: Tone; icon: typeof ShoppingBag }> = {
   ORDER_SOON: { tone: "amber", icon: ShoppingBag },
+  MISSING_ENTRY: { tone: "plain", icon: ClipboardList },
   WASTE: { tone: "coral", icon: PackageMinus },
   EXCESS: { tone: "sage", icon: Archive },
   MISMATCH: { tone: "plain", icon: Scale },

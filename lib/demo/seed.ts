@@ -55,7 +55,12 @@ export async function seedSession(db: DbLike, sessionId: string, now: Date): Pro
       reference: x.reference,
       employeeId: employeeIds.get(x.employee)!,
       serviceType: x.serviceType,
-      scheduledAt: at(x.dayOffset, x.minuteOfDay),
+      // A service booked for today is placed in the recent past (never in the future and never
+      // before today), so the visitor always arrives after it has started.
+      scheduledAt:
+        x.dayOffset === 0
+          ? new Date(Math.max(businessDayStart(now, 0).getTime() + 5 * 60_000, Math.min(at(0, x.minuteOfDay).getTime(), now.getTime() - 30 * 60_000)))
+          : at(x.dayOffset, x.minuteOfDay),
     })),
   );
 

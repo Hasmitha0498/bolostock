@@ -29,6 +29,15 @@ import {
   type ValidatedDraft,
 } from "./types";
 import { conversionFactor, implicitUnit, normalizeUnit } from "./units";
+import { typicalUsePerEntry } from "@/lib/analytics/facts";
+import { businessDayStart } from "@/lib/time";
+
+/** Usage checks compare an amount with this product's typical use per entry over this many days. */
+export const TYPICAL_USE_DAYS = 30;
+/** At least this many past entries are needed before we call an amount unusual. */
+export const TYPICAL_USE_MIN_ENTRIES = 3;
+/** An amount this many times above or below the typical amount is flagged for a second look. */
+export const UNUSUAL_RATIO = 3;
 
 export const DRAFT_TTL_MINUTES = 30;
 const MAX_QUANTITY = new Decimal(10_000_000);
@@ -438,6 +447,30 @@ export async function validateInput(
           unitCost: x.product.unitCost,
           wasteReason,
           correctsLineId: null,
+        });
+      }
+    }
+
+    // Voice can mishear numbers (14 and 40 sound alike). Compare each usage amount with what this
+    // product normally uses per entry, and ask for a second look when it is far off. Never blocks saving.
+    if (input.intent === "CONSUME") {
+      const now = new Date();
+      const typical = await typicalUsePerEntry(db, sessionId, productIds, businessDayStart(now, -TYPICAL_USE_DAYS), now);
+      for (const x of pending) {
+        if (!x.product || !x.base) continue;
+        const t = typical.get(x.product.id);
+        if (!t || t.count < TYPICAL_USE_MIN_ENTRIES || t.median.lte(0)) continue;
+        const ratio = x.base.div(t.median);
+        if (ratio.lt(UNUSUAL_RATIO) && ratio.gt(new Decimal(1).div(UNUSUAL_RATIO))) continue;
+        const usual = qtyText(t.median.toDecimalPlaces(1), x.product.baseUnit);
+        const entered = qtyText(x.base, x.product.baseUnit);
+        const times = ratio.gte(1) ? ratio.toDecimalPlaces(0).toString() : new Decimal(1).div(ratio).toDecimalPlaces(0).toString();
+        issues.push({
+          code: "AMOUNT_UNUSUAL",
+          severity: "warning",
+          lineIndex: x.preview.index,
+          field: "quantity",
+          message: `That's about ${times}× ${ratio.gte(1) ? "more" : "less"} than usual. ${x.product.shortName} is usually around ${usual} per entry. Is ${entered} right?`,
         });
       }
     }

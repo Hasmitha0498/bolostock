@@ -121,3 +121,39 @@ export async function serviceCosts(db: DbLike, sessionId: string, from: Date, to
     cost: dec(r.cost),
   }));
 }
+
+/**
+ * Recorded use per entry (one service or usage entry) for each product, net of corrections.
+ * Returns the median and how many entries it is based on.
+ */
+export async function typicalUsePerEntry(
+  db: DbLike,
+  sessionId: string,
+  productIds: string[],
+  from: Date,
+  to: Date,
+): Promise<Map<string, { median: Decimal; count: number }>> {
+  const map = new Map<string, { median: Decimal; count: number }>();
+  if (productIds.length === 0) return map;
+  const result = await db.execute(sql`
+    WITH f AS (${FACTS(sessionId)})
+    SELECT product_id, effective_transaction_id, SUM(-direction * base_quantity) AS quantity
+    FROM f
+    WHERE effective_type = 'CONSUME'
+      AND effective_at >= ${from.toISOString()} AND effective_at < ${to.toISOString()}
+      AND product_id IN (${sql.join(productIds.map((id) => sql`${id}`), sql`, `)})
+    GROUP BY product_id, effective_transaction_id
+    HAVING SUM(-direction * base_quantity) > 0
+  `);
+  const byProduct = new Map<string, Decimal[]>();
+  for (const r of result.rows as Array<Record<string, string>>) {
+    byProduct.set(r.product_id, [...(byProduct.get(r.product_id) ?? []), dec(r.quantity)]);
+  }
+  for (const [productId, values] of byProduct) {
+    const sorted = values.sort((a, b) => a.comparedTo(b));
+    const mid = Math.floor(sorted.length / 2);
+    const median = sorted.length % 2 ? sorted[mid] : sorted[mid - 1].plus(sorted[mid]).div(2);
+    map.set(productId, { median, count: sorted.length });
+  }
+  return map;
+}

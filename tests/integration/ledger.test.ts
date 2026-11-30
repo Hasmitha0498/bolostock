@@ -207,4 +207,17 @@ describe("safety", () => {
     const d = await prepareDraft(db(), session.id, consume, new Date(Date.now() - 31 * 60_000));
     await expect(commitDraft(db(), session.id, d.draftId, key())).rejects.toMatchObject({ code: "DRAFT_EXPIRED" });
   });
+
+  it("asks for a second look when an amount is far from normal use, without blocking", async () => {
+    const { session } = await newSession();
+    const normal = await prepareDraft(db(), session.id, consume);
+    expect(normal.issues.map((i) => i.code)).not.toContain("AMOUNT_UNUSUAL");
+    const high = await prepareDraft(db(), session.id, { ...consume, lines: [{ productId: "p_mocha53", quantity: 400, unit: "g" }] });
+    const warning = high.issues.find((i) => i.code === "AMOUNT_UNUSUAL")!;
+    expect(warning).toMatchObject({ severity: "warning", lineIndex: 0 });
+    expect(warning.message).toBe("That's about 6× more than usual. Mocha 5.3 is usually around 70 g per entry. Is 400 g right?");
+    expect(high.status).toBe("READY");
+    const low = await prepareDraft(db(), session.id, { ...consume, lines: [{ productId: "p_mocha53", quantity: 4, unit: "g" }] });
+    expect(low.issues.find((i) => i.code === "AMOUNT_UNUSUAL")?.message).toContain("18× less than usual");
+  });
 });

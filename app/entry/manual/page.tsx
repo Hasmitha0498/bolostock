@@ -10,7 +10,12 @@ export const metadata = { title: "Type an entry" };
 
 export default async function ManualEntryPage(props: PageProps<"/entry/manual">) {
   const sp = await props.searchParams;
-  const example = ENTRY_EXAMPLES.find((e) => e.id === sp.example) ?? null;
+  const servicePrefill = typeof sp.service === "string" ? sp.service : null;
+  const example =
+    ENTRY_EXAMPLES.find((e) => e.id === sp.example) ??
+    (servicePrefill
+      ? { id: "used" as const, sentence: "", input: { intent: "CONSUME" as const, serviceReference: servicePrefill, lines: [] } }
+      : null);
   const session = await getCurrentSession();
   const db = getDb();
   const products = (await loadCatalog(db, session.id)).filter((p) => p.active).map((p) => ({ code: p.code, name: p.name, shortName: p.shortName, baseUnit: p.baseUnit, units: p.units }));

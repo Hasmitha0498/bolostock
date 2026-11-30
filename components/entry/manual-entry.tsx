@@ -68,7 +68,9 @@ export function ManualEntry({ options, example }: { options: Options; example: E
         </div>
       </fieldset>
       {prefill && (
-        <p className="rounded-2xl bg-sage p-3 font-semibold text-forest">Filled in from the example. Change anything you like.</p>
+        <p className="rounded-2xl bg-sage p-3 font-semibold text-forest">
+          {example?.sentence ? "Filled in from the example. Change anything you like." : `For service ${prefill.serviceReference}. Add the products that were used.`}
+        </p>
       )}
       {error && (
         <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">

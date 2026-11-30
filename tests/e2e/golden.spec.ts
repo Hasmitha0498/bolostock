@@ -5,7 +5,9 @@ test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
   await expect(page.getByText("Sample salon").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByTestId("things-to-check")).toHaveText("3");
+  await expect(page.getByTestId("things-to-check")).toHaveText("4");
+  await page.goto("/todo");
+  await expect(page.getByTestId("card-missing-218")).toContainText("no products have been recorded");
 
   await page.goto("/entry");
   await expect(page.getByRole("heading", { name: "What happened with your stock?" })).toBeVisible();
@@ -34,9 +36,11 @@ test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await expect(page.getByTestId("new-alert-p_mocha53")).toContainText("below its reorder point of 800 g");
 
   await page.getByRole("link", { name: "See updated dashboard" }).click();
+  // Mocha now needs ordering and service 218 is no longer missing an entry.
   await expect(page.getByTestId("things-to-check")).toHaveText("4");
   await page.goto("/todo");
   await expect(page.getByTestId("card-order-p_mocha53")).toContainText("790 g left");
+  await expect(page.getByTestId("card-missing-218")).toHaveCount(0);
   await page.goto("/activity");
   await expect(page.getByText("Priya used products for service 218")).toBeVisible();
 });
@@ -111,7 +115,7 @@ test("E2E 3: safety and isolation", async ({ page, browser }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Reset demo" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
-  await expect(page.getByTestId("things-to-check")).toHaveText("3");
+  await expect(page.getByTestId("things-to-check")).toHaveText("4");
   expect(await balanceOf(page.request, "p_mocha53")).toBe("830");
   expect(await balanceOf(otherPage.request, "p_toner")).toBe("200");
   await other.close();
