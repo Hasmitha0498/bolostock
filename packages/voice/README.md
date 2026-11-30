@@ -62,7 +62,7 @@ mic -> AudioWorklet -> 16 kHz mono WAV -> Gnani Prisma v3.0 speech-to-text (en-I
 | `VOICE_STT_KEYWORDS` | no | `1` sends product names to Gnani as keywords. Off by default: keyword boosting caused mishearings in an earlier project |
 
 Without both keys, `getVoiceAvailability()` returns `{ available: false, reason: "PROVIDER_NOT_CONFIGURED" }`,
-the app boots normally and the microphone explains that voice isn't switched on. See `.env.example.voice`.
+the app boots normally and the microphone says the voice key is not set. The variable names are in the root `.env.example`.
 
 ## Error codes
 
