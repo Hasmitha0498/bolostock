@@ -3,7 +3,7 @@
 Forty grams of hair colour.
 
 2
-00:00:02,892 --> 00:00:03,240
+00:00:02,892 --> 00:00:04,092
 Used.
 
 3
@@ -31,7 +31,7 @@ And keeping every little thing recorded becomes another job.
 What if keeping track was as easy as saying what happened?
 
 9
-00:00:29,277 --> 00:00:30,259
+00:00:29,277 --> 00:00:30,477
 Meet BoloStock.
 
 10
@@ -39,11 +39,11 @@ Meet BoloStock.
 [Voice demo slot: real recording pending]
 
 11
-00:01:14,859 --> 00:01:15,296
+00:01:14,859 --> 00:01:15,546
 That's it.
 
 12
-00:01:15,596 --> 00:01:16,682
+00:01:15,596 --> 00:01:16,796
 The stock updates.
 
 13
@@ -87,7 +87,7 @@ We're starting with salons.
 But the same challenge exists anywhere people share supplies.
 
 23
-00:02:26,163 --> 00:02:26,940
+00:02:26,163 --> 00:02:27,290
 BoloStock.
 
 24

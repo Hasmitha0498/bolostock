@@ -258,6 +258,9 @@ def ts(x):
     return f"{h:02}:{mi:02}:{s:02},{ms:03}"
 srt_caps = sorted(captions + [{"start": s["start"] + 1.0, "end": s["start"] + 5.5, "text": s["spoken"], "kind": "voice"}
                               for s in slot_info if s["present"]], key=lambda c: c["start"])
+for i, c in enumerate(srt_caps):   # keep every cue on screen long enough to read (min 1.2 s)
+    nxt = srt_caps[i + 1]["start"] - 0.05 if i + 1 < len(srt_caps) else TOTAL
+    c["end"] = max(c["end"], min(c["start"] + 1.2, nxt))
 with open(os.path.join(ROOT, "output", "BoloStock_Round2_Subtitles.srt"), "w") as f:
     for i, c in enumerate(srt_caps, 1):
         f.write(f"{i}\n{ts(c['start'])} --> {ts(c['end'])}\n{c['text']}\n\n")
