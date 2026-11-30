@@ -3,11 +3,14 @@ import { getCurrentSession } from "@/lib/demo/current";
 import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { ManualEntry } from "@/components/entry/manual-entry";
 import { PageHeader } from "@/components/shared/ui";
+import { ENTRY_EXAMPLES } from "@/lib/demo/examples";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Type an entry" };
 
-export default async function ManualEntryPage() {
+export default async function ManualEntryPage(props: PageProps<"/entry/manual">) {
+  const sp = await props.searchParams;
+  const example = ENTRY_EXAMPLES.find((e) => e.id === sp.example) ?? null;
   const session = await getCurrentSession();
   const db = getDb();
   const products = (await loadCatalog(db, session.id)).filter((p) => p.active).map((p) => ({ code: p.code, name: p.name, shortName: p.shortName, baseUnit: p.baseUnit, units: p.units }));
@@ -17,9 +20,9 @@ export default async function ManualEntryPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Type an entry"
-        description="Use this when speaking isn't possible. It goes through the same checks, and nothing is saved until you confirm."
+        description="Choose what happened and add the products. You'll check everything before it's saved."
       />
-      <ManualEntry options={{ products, employees, services }} />
+      <ManualEntry options={{ products, employees, services }} example={example} />
     </div>
   );
 }

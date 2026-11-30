@@ -10,12 +10,19 @@ test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await page.goto("/entry");
   await expect(page.getByRole("heading", { name: "What happened with your stock?" })).toBeVisible();
   await expect(page.getByTestId("entry-balance-p_mocha53")).toHaveText("830 g");
-  // Live voice is honestly reported as not connected.
-  await expect(page.getByRole("heading", { name: "Live voice is not connected yet" })).toBeVisible();
+  // Voice is honestly reported as off, and an example fills in the typed form.
+  await expect(page.getByRole("heading", { name: "Voice isn't switched on yet" })).toBeVisible();
+  await page.getByTestId("example-used").click();
+  await expect(page.getByText("Filled in from the example. Change anything you like.")).toBeVisible();
+  await page.getByRole("button", { name: "Check this entry" }).click();
+  await page.waitForURL(/\/entry\/review\//);
+  await expect(page.getByTestId("draft-cost")).toHaveText("₹414");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.waitForURL(/\/entry$/);
 
   await simulate(page, "consume-service-218");
   await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
-  await expect(page.getByText("Development simulator, not live speech")).toBeVisible();
+  await expect(page.getByText("Development simulator (not live speech)")).toBeVisible();
   await expect(page.getByTestId("draft-cost")).toHaveText("₹414");
   // Nothing changes before confirmation.
   expect(await balanceOf(page.request, "p_mocha53")).toBe("830");

@@ -29,7 +29,7 @@ export default async function ActivityPage(props: PageProps<"/activity">) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Activity" description="Everything that came in or went out, newest first. Sample history is marked." />
+      <PageHeader title="Activity" description="Everything that came in or went out, newest first. Entries from before today are sample history." />
       {items.length === 0 ? (
         <EmptyState title="No entries yet." action={<Link href="/entry" className="btn btn-primary">Make an entry</Link>}>
           Entries appear here after you confirm them.

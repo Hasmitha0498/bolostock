@@ -54,7 +54,7 @@ export function InsightCardView({ card, compact = false }: { card: Card; compact
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link href={card.action.href} className="btn btn-primary">
+        <Link href={card.action.href} className="btn btn-secondary">
           {card.action.label} <ArrowRight className="size-4" aria-hidden />
         </Link>
         {!compact &&

@@ -81,7 +81,6 @@ export default async function ProductPage(props: PageProps<"/stock/[id]">) {
             <Figure label={r.rule === "USAGE" ? "Reorder point" : "Minimum stock"} value={formatQty(r.reorderPoint, p.baseUnit)} />
             <Figure label="Safety stock" value={formatQty(p.safetyStock, p.baseUnit)} />
           </dl>
-          <p className="mt-4 text-sm text-muted-strong">Names we recognise: {p.aliases.join(", ")}.</p>
         </section>
       </div>
 

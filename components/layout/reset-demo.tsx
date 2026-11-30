@@ -1,14 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { api } from "@/lib/client/api";
 
 /** Secondary control. Restores the original sample salon for this visitor only, after confirmation. */
 export function ResetDemoButton({ compact = false }: { compact?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,8 +20,9 @@ export function ResetDemoButton({ compact = false }: { compact?: boolean }) {
       return;
     }
     dialogRef.current?.close();
-    router.push("/");
-    router.refresh();
+    // A full reload so every screen and cached view starts from the fresh sample salon.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional hard reload after reset
+    window.location.assign("/");
   }
 
   return (

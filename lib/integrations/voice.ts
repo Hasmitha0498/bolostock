@@ -68,7 +68,7 @@ export async function getVoiceStatus(): Promise<VoiceStatusInfo> {
     locale: VOICE_LOCALE,
     message: live.available
       ? "Live voice is ready."
-      : "Live voice is not connected yet. You can still type an entry, and nothing is saved until you confirm.",
+      : "Voice isn't switched on here yet. You can type your entry instead.",
   };
 }
 

@@ -9,6 +9,9 @@ type LineState = { productId: string; quantity: string; unit: string };
 
 export function linesFromDraft(draft: ValidatedDraft, proposal: DraftInput | null): LineState[] {
   if (draft.intent === "CORRECT") return [];
+  if (draft.lines.length === 0 && proposal?.lines.length) {
+    return proposal.lines.map((l) => ({ productId: l.productId ?? "", quantity: l.quantity == null ? "" : String(l.quantity), unit: l.unit ?? "" }));
+  }
   return draft.lines.map((l, i) => ({
     productId: l.product?.code ?? "",
     quantity: l.enteredQuantity ?? (proposal?.lines[i]?.quantity != null ? String(proposal.lines[i].quantity) : ""),
@@ -27,6 +30,7 @@ export function DraftEditor({
   onClose,
   busy,
   submitLabel = "Check again",
+  title = "Edit details",
 }: {
   draft: ValidatedDraft;
   proposal: DraftInput | null;
@@ -34,13 +38,14 @@ export function DraftEditor({
   onClose?: () => void;
   busy: boolean;
   submitLabel?: string;
+  title?: string | null;
 }) {
   const products = draft.options.products;
   const [lines, setLines] = useState<LineState[]>(() => {
     const l = linesFromDraft(draft, proposal);
     return l.length ? l : [{ productId: "", quantity: "", unit: "" }];
   });
-  const [actor, setActor] = useState(draft.actor?.code ?? "");
+  const [actor, setActor] = useState(draft.actor?.code ?? proposal?.actorId ?? "");
   const [service, setService] = useState(draft.service?.reference ?? (proposal?.serviceReference && !draft.issues.some((i) => i.code === "SERVICE_UNKNOWN") ? proposal.serviceReference : ""));
   const [reason, setReason] = useState(draft.wasteReason ?? proposal?.wasteReason ?? "");
   const [newQty, setNewQty] = useState(draft.correction?.newQuantity ?? (proposal?.correction?.newQuantity != null ? String(proposal.correction.newQuantity) : ""));
@@ -96,8 +101,8 @@ export function DraftEditor({
   }
 
   return (
-    <form onSubmit={submit} className="card space-y-5 p-5" aria-label="Edit details">
-      <h2 className="text-lg font-bold">Edit details</h2>
+    <form onSubmit={submit} className="card space-y-5 p-5" aria-label={title ?? "Entry details"}>
+      {title && <h2 className="text-lg font-bold">{title}</h2>}
 
       {isCorrect ? (
         <div className="space-y-4">
@@ -172,7 +177,7 @@ export function DraftEditor({
             <label>
               <span className="font-semibold">Who</span>
               <select className="field mt-1" value={actor} onChange={(e) => setActor(e.target.value)}>
-                <option value="">Not said</option>
+                <option value="">Not specified</option>
                 {draft.options.employees.map((e) => (
                   <option key={e.code} value={e.code}>
                     {e.name}

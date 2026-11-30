@@ -36,7 +36,8 @@ export default async function HomePage() {
         <div className="space-y-6">
           {/* Main action */}
           <section aria-labelledby="hero-title" className="rounded-[1.5rem] bg-forest p-6 text-white sm:p-7">
-            <h2 id="hero-title" className="text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">
+            <p className="label-caps text-white/75">Say it. Track it. Know what to do next.</p>
+            <h2 id="hero-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">
               Your stock, made simple.
             </h2>
             <p className="mt-2 max-w-md text-[1.02rem] text-white/90">

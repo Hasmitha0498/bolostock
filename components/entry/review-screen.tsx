@@ -19,7 +19,7 @@ const INTENT_LABEL: Record<ValidatedDraft["intent"], string> = {
 
 const SOURCE_LABEL: Record<ValidatedDraft["source"], string> = {
   VOICE: "Heard by voice",
-  SIMULATOR: "Development simulator, not live speech",
+  SIMULATOR: "Development simulator (not live speech)",
   MANUAL: "Typed in",
 };
 
@@ -319,15 +319,11 @@ export function ReviewScreen({
             {errors === 1 ? "One detail needs" : `${errors} details need`} checking before you can save.
           </p>
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {voiceLive ? (
+        <div className={`grid grid-cols-1 gap-3 ${voiceLive ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+          {voiceLive && (
             <Link href="/entry" className="btn btn-secondary">
               <Mic className="size-4" aria-hidden /> Correct by voice
             </Link>
-          ) : (
-            <button type="button" className="btn btn-secondary" disabled aria-disabled title="Live voice is not connected yet">
-              <Mic className="size-4" aria-hidden /> Correct by voice
-            </button>
           )}
           <button type="button" className="btn btn-secondary" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
             <PencilLine className="size-4" aria-hidden /> Edit details
@@ -336,8 +332,7 @@ export function ReviewScreen({
             Cancel
           </button>
         </div>
-        {!voiceLive && <p className="text-center text-sm text-muted-strong">Correct by voice will work once live voice is connected. Use Edit details for now.</p>}
-        <p className="rounded-2xl bg-sage p-3 text-center font-semibold text-forest">Nothing changes in your stock until you confirm.</p>
+        <p className="text-center text-sm font-semibold text-muted-strong">Your stock changes only after you confirm.</p>
       </div>
     </div>
   );

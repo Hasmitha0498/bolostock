@@ -15,7 +15,7 @@ export function SuccessView({ result }: { result: CommitResult }) {
             Saved. Your stock is updated.
           </h1>
           <p className="mt-1 text-lg text-muted-strong">
-            {count} {count === 1 ? "product" : "products"} updated after your confirmation.
+            {count} {count === 1 ? "product" : "products"} updated.
             {result.replayed && " This entry had already been saved, so nothing was added twice."}
           </p>
         </div>

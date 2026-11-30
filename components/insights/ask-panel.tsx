@@ -70,9 +70,7 @@ export function AskPanel({
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-muted-strong">
-          {voiceLive ? "You can also ask out loud from the Make an entry screen." : "Asking out loud will work once live voice is connected. For now, tap a question."}
-        </p>
+        {voiceLive && <p className="mt-3 text-sm text-muted-strong">You can also ask out loud from the Make an entry screen.</p>}
       </section>
 
       {current && (current.kind === "CURRENT_STOCK" || current.kind === "USAGE_COST" || current.kind === "WASTE_SUMMARY" || current.kind === "RECENT_ACTIVITY") && (

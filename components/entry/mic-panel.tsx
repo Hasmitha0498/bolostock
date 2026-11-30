@@ -35,7 +35,7 @@ export function MicPanel({ liveAvailable, unavailableMessage }: { liveAvailable:
             disabled={unavailable || busy}
             aria-disabled={unavailable || busy}
             aria-describedby="mic-detail"
-            aria-label={unavailable ? "Live voice is not connected yet" : listening ? "Stop recording" : "Tap to speak"}
+            aria-label={unavailable ? "Voice isn't switched on yet" : listening ? "Stop recording" : "Tap to speak"}
             className="relative flex size-28 items-center justify-center rounded-full bg-white text-forest shadow-lg disabled:cursor-not-allowed disabled:bg-white/80"
           >
             {unavailable ? (
@@ -53,11 +53,8 @@ export function MicPanel({ liveAvailable, unavailableMessage }: { liveAvailable:
           {state.status === "ERROR" ? STATUS_COPY.ERROR.title : copy.title}
         </h2>
         <p id="mic-detail" className="mx-auto mt-2 max-w-md text-white/90">
-          {state.status === "ERROR" || state.status === "VOICE_UNAVAILABLE" ? state.message ?? copy.detail : copy.detail}
+          {state.status === "ERROR" ? state.message ?? copy.detail : copy.detail}
         </p>
-        {!unavailable && state.status !== "ERROR" && state.status !== "CANCELLED" && (
-          <p className="mt-1 text-sm font-semibold text-white/80">Your stock changes only after you confirm.</p>
-        )}
         {(listening || state.status === "REQUESTING_PERMISSION") && (
           <button type="button" onClick={cancel} className="btn mt-4 border border-white/60 text-white hover:bg-white/10">
             <X className="size-4" aria-hidden /> Cancel
@@ -65,7 +62,7 @@ export function MicPanel({ liveAvailable, unavailableMessage }: { liveAvailable:
         )}
         {(unavailable || state.status === "ERROR") && (
           <Link href="/entry/manual" className="btn mt-5 bg-white text-forest hover:bg-sage">
-            <Keyboard className="size-5" aria-hidden /> Type it in instead
+            <Keyboard className="size-5" aria-hidden /> Type your entry
           </Link>
         )}
       </div>

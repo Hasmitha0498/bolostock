@@ -20,7 +20,7 @@ export default async function AskPage(props: PageProps<"/ask">) {
   const initialAnswer = initial.success ? await answerQuestion(getDb(), session.id, initial.data) : null;
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Ask BoloStock" description="Quick answers from your own stock records. Every number comes from your saved entries." />
+      <PageHeader title="Ask BoloStock" description="Quick answers from your stock records." />
       <AskPanel
         products={products}
         initialQuestion={initial.success ? { kind: initial.data.kind, productId: initial.data.productId ?? null, period: initial.data.period ?? null } : null}

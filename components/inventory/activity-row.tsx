@@ -34,8 +34,12 @@ export function ActivityRow({ item, showDate = false }: { item: ActivityItem; sh
           <span className="mt-0.5 block text-[0.95rem] text-charcoal">{lineSummary(item)}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-strong">
             <time dateTime={item.at}>{showDate ? new Date(item.at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) + ", " : ""}{formatTime(item.at)}</time>
-            <span aria-hidden>·</span>
-            <span>{item.sourceLabel}</span>
+            {!item.isSample && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{item.sourceLabel}</span>
+              </>
+            )}
             {item.correctionCount > 0 && <span className="chip bg-amber text-amber-ink">Corrected</span>}
             {item.editedOnReview && <span className="chip bg-oat text-muted-strong">Edited on review</span>}
           </span>

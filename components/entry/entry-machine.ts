@@ -104,5 +104,5 @@ export const STATUS_COPY: Record<EntryStatus, { title: string; detail: string }>
   NEEDS_CLARIFICATION: { title: "A few details need checking", detail: "Opening the review screen." },
   ERROR: { title: "We couldn't catch that. Please try again.", detail: "Nothing was saved." },
   CANCELLED: { title: "Cancelled", detail: "Nothing was saved." },
-  VOICE_UNAVAILABLE: { title: "Live voice is not connected yet", detail: "You can type the entry instead. Your stock changes only after you confirm." },
+  VOICE_UNAVAILABLE: { title: "Voice isn't switched on yet", detail: "Type your entry instead, or start from one of the examples." },
 };

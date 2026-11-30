@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
 import { api } from "@/lib/client/api";
 import { DraftEditor } from "./draft-editor";
+import type { EntryExample } from "@/lib/demo/examples";
 
 type Options = ValidatedDraft["options"];
 const INTENTS = [
@@ -14,9 +15,12 @@ const INTENTS = [
 ] as const;
 
 /** Accessible typed fallback. Clearly marked as typed, never as voice. */
-export function ManualEntry({ options }: { options: Options }) {
+export function ManualEntry({ options, example }: { options: Options; example: EntryExample | null }) {
   const router = useRouter();
-  const [intent, setIntent] = useState<"CONSUME" | "RECEIVE" | "WASTE">("CONSUME");
+  const [intent, setIntent] = useState<"CONSUME" | "RECEIVE" | "WASTE">(
+    example && example.input.intent !== "CORRECT" ? example.input.intent : "CONSUME",
+  );
+  const prefill: DraftInput | null = example && example.input.intent === intent ? { ...example.input, source: "MANUAL" } : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,12 +67,15 @@ export function ManualEntry({ options }: { options: Options }) {
           ))}
         </div>
       </fieldset>
+      {prefill && (
+        <p className="rounded-2xl bg-sage p-3 font-semibold text-forest">Filled in from the example. Change anything you like.</p>
+      )}
       {error && (
         <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">
           {error}
         </p>
       )}
-      <DraftEditor key={intent} draft={blank} proposal={null} busy={busy} onSubmit={(input) => void submit(input)} submitLabel="Check this entry" />
+      <DraftEditor key={intent} draft={blank} proposal={prefill} busy={busy} onSubmit={(input) => void submit(input)} submitLabel="Check this entry" title={null} />
     </div>
   );
 }
