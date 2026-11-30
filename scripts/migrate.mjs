@@ -9,6 +9,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+// Local runs: read .env.local, then .env, the same files Next.js reads, so
+// `npm run db:migrate` works without exporting DATABASE_URL first. Values
+// already in the environment (Docker, Vercel, CI) always win; missing files are skipped.
+for (const file of [".env.local", ".env"]) {
+  try {
+    if (typeof process.loadEnvFile === "function") process.loadEnvFile(path.resolve(process.cwd(), file));
+  } catch {
+    // No such file: nothing to load.
+  }
+}
 const migrationsFolder = process.env.MIGRATIONS_DIR ?? path.resolve(here, "../db/migrations");
 // Migrations need a session connection (advisory locks). On Supabase use the session pooler
 // or direct URL here, while the app itself can use the transaction pooler via DATABASE_URL.

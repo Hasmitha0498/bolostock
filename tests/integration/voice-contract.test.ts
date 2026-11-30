@@ -38,10 +38,18 @@ describe("voice contract v1", () => {
     expect(await balance(session.id, "p_bleach")).toBe("80");
   });
 
-  it("reports live voice as unavailable until the package is connected", async () => {
-    const status = await getVoiceStatus();
-    expect(status.live.available).toBe(false);
-    expect(status.live.reason).toBe("VOICE_PACKAGE_NOT_INSTALLED");
+  it("reports live voice as unavailable until the provider keys are set", async () => {
+    const saved = { gnani: process.env.GNANI_API_KEY, openRouter: process.env.OPENROUTER_API_KEY };
+    delete process.env.GNANI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
+    try {
+      const status = await getVoiceStatus();
+      expect(status.live.available).toBe(false);
+      expect(status.live.reason).toBe("PROVIDER_NOT_CONFIGURED");
+    } finally {
+      if (saved.gnani !== undefined) process.env.GNANI_API_KEY = saved.gnani;
+      if (saved.openRouter !== undefined) process.env.OPENROUTER_API_KEY = saved.openRouter;
+    }
   });
 
   it("turns golden commands into validated drafts without touching stock", async () => {

@@ -38,7 +38,7 @@ The demo runs on **Saluna Studio**, a fictional salon. Every name and number in 
 | Part | Status |
 |---|---|
 | Website, ledger, readiness, insights, per-visitor demo | **Live** at https://bolostock.vercel.app |
-| Voice capture and speech understanding | **Not live yet.** Built by Satish in a separate package against a typed contract. Until it is connected, the app says so and people type the same entry, which gets exactly the same checks. |
+| Voice capture and speech understanding | **Live** when the server has its keys: the browser records 16 kHz WAV, Gnani Prisma v3.0 turns speech into text (en-IN), and Gemini 3.7 Flash via OpenRouter turns the sentence into a proposed entry (`packages/voice`). Without keys the app runs, says the voice key is not set, and people type the same entry, which gets exactly the same checks. |
 
 ## Try it in two minutes
 
@@ -82,14 +82,14 @@ Needs Node.js 20.9 or later.
 
 ```bash
 npm install
-npm run db:local          # throwaway PostgreSQL on :54329, leave it running
+npm run db:local          # throwaway PostgreSQL on :54329, leave it running (data in ~/.bolostock/postgres)
 cp .env.example .env.local   # then set DATABASE_URL=postgres://bolostock:bolostock@localhost:54329/bolostock
 npm run db:migrate
 npm run dev               # http://localhost:3000
 ```
 
 In development, a clearly labelled **development simulator** on *Make an entry* replays the voice test fixtures.
-It is not speech recognition, and it is off in production.
+It is not speech recognition, and it is off in production. Live voice uses Gnani and OpenRouter when `GNANI_API_KEY` and `OPENROUTER_API_KEY` are set.
 
 ### With Docker
 
@@ -107,8 +107,11 @@ Starts PostgreSQL 17, applies migrations and serves the production build. No `.e
 | `MIGRATION_DATABASE_URL` | No | Session connection for migrations (Supabase session pooler). Defaults to `DATABASE_URL`. |
 | `DATABASE_POOL_MAX` | No | Connections per server instance (default 5). |
 | `VOICE_SIMULATOR` | No | `on` or `off`. Default: on in development, off in production. |
+| `GNANI_API_KEY` | For live voice | Gnani Vachana key, speech-to-text. Server only. |
+| `OPENROUTER_API_KEY` | For live voice | OpenRouter key, turns the sentence into an entry. Server only. |
+| `VOICE_LLM_MODEL` | No | Default `google/gemini-3.7-flash`. |
 
-Voice provider keys belong to the voice package. They are read on the server only and never committed.
+Voice keys are read on the server only, never prefixed with `NEXT_PUBLIC_`, and never committed. Without them the app runs and says the voice key is not set.
 
 ## Tests
 
@@ -120,7 +123,7 @@ npm run test:e2e    # production build + Playwright on desktop and mobile
 They cover the readiness scenario (covered, 20 g short, the what-if, covered again after a tin, missing estimates,
 cancelled appointments), the original stock arithmetic, atomic multi-product saves, retries and double clicks,
 concurrent saves, session isolation, every voice fixture, and a fake voice engine (malformed, unavailable, crashing
-and slow providers). They do not test real speech.
+and slow providers). They do not test real speech; `npm run test:e2e:voice` does, with the keys from `.env.local` (the demo-video journey through a fake microphone, see `tests/e2e/voice-live.spec.ts`).
 
 [CI](.github/workflows/ci.yml) runs all of them on every push and pull request, plus a Docker boot with no keys.
 

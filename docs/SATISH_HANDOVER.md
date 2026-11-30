@@ -1,3 +1,5 @@
+> **Historical (30 Nov 2026):** this was the brief for the voice package. Voice is now built and live in `packages/voice`; see its README for the current state.
+
 # Voice handover for Satish
 
 **Deadline:** submission closes **30 Nov 2026, 11:59 PM IST**. Voice is the one missing piece.

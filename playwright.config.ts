@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3210);
+/** `npm run test:e2e:voice`: real Gnani + OpenRouter with keys from .env.local; runs only tests/e2e/voice-live.spec.ts. */
+const LIVE_VOICE = process.env.E2E_LIVE_VOICE === "1";
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://bolostock:bolostock@localhost:54329/bolostock_test";
 
 /**
@@ -29,6 +31,12 @@ export default defineConfig({
         url: `http://localhost:${PORT}/api/voice/status`,
         timeout: 120_000,
         reuseExistingServer: false,
-        env: { DATABASE_URL, VOICE_SIMULATOR: "on", NODE_ENV: "production" },
+        env: {
+          DATABASE_URL,
+          VOICE_SIMULATOR: "on",
+          NODE_ENV: "production",
+          // Keyless by default, like CI, even if .env.local holds real keys. `npm run test:e2e:voice` keeps them.
+          ...(LIVE_VOICE ? {} : { GNANI_API_KEY: "", OPENROUTER_API_KEY: "" }),
+        },
       },
 });

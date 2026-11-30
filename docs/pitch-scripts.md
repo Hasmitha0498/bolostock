@@ -5,9 +5,9 @@ Central line: **"Knowing what's left is useful. Knowing whether you can serve to
 All numbers come from the canonical scenario in `lib/demo/scenario.ts` and are checked against the app in
 [BoloStock_Readiness_Check.xlsx](BoloStock_Readiness_Check.xlsx). Saluna Studio is a fictional sample salon.
 
-Honesty rules for every version: voice capture is being built by Satish and is not live yet, so say
-"the voice package plugs in here" rather than implying the demo hears speech. Entries in the demo are typed
-or started from a ready example and go through exactly the same checks.
+Honesty rules for every version: show only what the app really does. Live voice works when the server has
+its keys (Gnani speech-to-text, Gemini via OpenRouter); every spoken entry is still checked and confirmed
+before it saves. Typed entries and ready examples go through exactly the same checks.
 
 ## The scenario (memorise this)
 
@@ -68,6 +68,6 @@ or started from a ready example and go through exactly the same checks.
 >
 > **How it's built (20 s).** Every number comes from a PostgreSQL ledger: atomic saves, no double counting, corrections that keep the original.
 > Readiness is plain arithmetic: planned appointments times the salon's estimate, against recorded stock. No AI guesses a number.
-> Voice is a separate package Satish is building against a frozen contract. The app is already wired for it; today you can type the same sentence.
+> Speak the sentence: Gnani transcribes it, Gemini turns it into a draft, and you confirm before anything is saved. You can also type the same sentence.
 >
 > **Close (10 s).** BoloStock: say what you used, and know before tomorrow begins whether you can deliver.

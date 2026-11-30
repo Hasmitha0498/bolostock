@@ -68,7 +68,9 @@ export async function getVoiceStatus(): Promise<VoiceStatusInfo> {
     locale: VOICE_LOCALE,
     message: live.available
       ? "Live voice is ready."
-      : "Voice isn't switched on here yet. You can type your entry instead.",
+      : live.reason === "PROVIDER_NOT_CONFIGURED"
+        ? "Voice key not set on this server. You can type your entry instead."
+        : "Voice isn't switched on here yet. You can type your entry instead.",
   };
 }
 

@@ -4,7 +4,7 @@ import { and, eq, lt, ne } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { Db, DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, money, sum } from "@/lib/decimal";
-import { formatNumber, unitLabel } from "@/lib/format";
+import { formatNumber, formatTime, unitLabel } from "@/lib/format";
 import {
   getBalances,
   getServiceCost,
@@ -38,6 +38,8 @@ export const TYPICAL_USE_DAYS = 30;
 export const TYPICAL_USE_MIN_ENTRIES = 3;
 /** An amount this many times above or below the typical amount is flagged for a second look. */
 export const UNUSUAL_RATIO = 3;
+/** How many earlier uses of a service the repeat-entry warning lists by name. */
+const MAX_EARLIER_USE_SHOWN = 3;
 
 export const DRAFT_TTL_MINUTES = 30;
 const MAX_QUANTITY = new Decimal(10_000_000);
@@ -482,6 +484,25 @@ export async function validateInput(
       if (service) {
         serviceCostBefore = await getServiceCost(db, sessionId, service.id);
         serviceCostAfter = totalCost ? money(serviceCostBefore.plus(totalCost)) : null;
+        // Saying the same use twice (or a retry after a slow save) would double the service cost.
+        // Point out use already saved for this service. Never blocks saving.
+        const earlier = await loadOriginalLines(db, sessionId, { serviceId: service.id });
+        const used = earlier.filter((l) => l.transactionType === "CONSUME" && l.effectiveQuantity.gt(0));
+        if (used.length) {
+          const names = new Map(catalog.map((p) => [p.id, p]));
+          const shown = used.slice(0, MAX_EARLIER_USE_SHOWN).map((l) => {
+            const p = names.get(l.productId);
+            const what = p ? `${qtyText(l.effectiveQuantity, p.baseUnit)} ${p.shortName}` : formatNumber(l.effectiveQuantity.toString());
+            return `${what} at ${formatTime(l.confirmedAt)}`;
+          });
+          const more = used.length > MAX_EARLIER_USE_SHOWN ? `, and ${used.length - MAX_EARLIER_USE_SHOWN} more` : "";
+          issues.push({
+            code: "SERVICE_ALREADY_USED",
+            severity: "warning",
+            field: "service",
+            message: `Service ${service.reference} already has recorded use (${shown.join(", ")}${more}). Check this isn't a repeat before saving.`,
+          });
+        }
       } else if (!serviceRef) {
         issues.push({ code: "NO_SERVICE", severity: "warning", field: "service", message: "No service is linked, so this cost will not be added to a service." });
       }
