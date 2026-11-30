@@ -57,6 +57,11 @@ They are read-only: the host answers from tomorrow's booked services and the led
 
 Types: `VoiceInterpretationV1_1` in `packages/contracts/voice.ts`; schema: `voiceInterpretationSchema` (accepts both versions).
 
+**Your `voice` branch (draft PR) and `main`, checked by test-merging on 30 Nov 2026:**
+- `parseVoiceInterpretation` is unchanged (v1.0 in, v1.0 out), so your package compiles on current `main` as it is. The host now uses `parseAnyVoiceInterpretation` for v1.0 or v1.1.
+- One merge conflict, in `tests/integration/voice-contract.test.ts`: keep `main`'s two v1.1 tests and your `PROVIDER_NOT_CONFIGURED` test (drop the old `VOICE_PACKAGE_NOT_INSTALLED` one).
+- After that, 79 of 83 tests pass. The 4 failures are the readiness fixtures (`ask-ready-tomorrow`, `ask-one-more`, `ask-short`, `ask-what-to-do`): your interpreter only returns v1.0. To pass them, add the four kinds to the `question.kind` enum in `prompt.ts`, allow `serviceType` and `count`, and return `schemaVersion: "1.1"` (validated with `parseAnyVoiceInterpretation`) when one of them is used.
+
 Things the app already does with your output (so you don't have to):
 - **Checks misheard numbers.** If "14" comes through as "40", the review screen says "That's about 3× more than usual… Is 40 g right?" Just pass the number you heard.
 - **Converts packs** (tubes, bottles, tins) using the catalogue.

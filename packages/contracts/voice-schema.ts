@@ -116,12 +116,23 @@ void interpretationV1_1Matches;
 void interpretationMatches;
 void contextMatches;
 
-export type ParsedInterpretation =
-  | { ok: true; value: VoiceInterpretation }
-  | { ok: false; issues: Array<{ path: string; message: string }> };
+type Parsed<T> = { ok: true; value: T } | { ok: false; issues: Array<{ path: string; message: string }> };
+
+/** Frozen v1.0 parser, unchanged: accepts only v1.0 messages. The voice package uses this. */
+export type ParsedInterpretation = Parsed<VoiceInterpretationV1>;
 
 export function parseVoiceInterpretation(input: unknown): ParsedInterpretation {
-  const result = voiceInterpretationSchema.safeParse(input);
+  return toParsed(voiceInterpretationV1Schema.safeParse(input));
+}
+
+/** Host parser: accepts v1.0 or v1.1 (readiness questions). Used by the host adapter. */
+export type ParsedAnyInterpretation = Parsed<VoiceInterpretation>;
+
+export function parseAnyVoiceInterpretation(input: unknown): ParsedAnyInterpretation {
+  return toParsed(voiceInterpretationSchema.safeParse(input));
+}
+
+function toParsed<T>(result: z.ZodSafeParseResult<T>): Parsed<T> {
   if (result.success) return { ok: true, value: result.data };
   return {
     ok: false,

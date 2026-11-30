@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { VOICE_FIXTURES } from "@/fixtures/voice/commands";
 import { handleInterpretation, getVoiceStatus } from "@/lib/integrations/voice";
 import { commitDraft } from "@/lib/ledger/commit";
-import { parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
+import { parseAnyVoiceInterpretation, parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { balance, closeDb, db, key, newSession } from "./helpers";
 
 afterAll(closeDb);
@@ -11,18 +11,21 @@ const fx = (id: string) => ({ ...VOICE_FIXTURES.find((f) => f.id === id)!.interp
 
 describe("voice contract v1", () => {
   it("accepts every fixture and rejects unknown or malformed fields", () => {
-    for (const f of VOICE_FIXTURES) expect(parseVoiceInterpretation({ ...f.interpretation, requestId: "r1" }).ok, f.id).toBe(true);
+    for (const f of VOICE_FIXTURES) expect(parseAnyVoiceInterpretation({ ...f.interpretation, requestId: "r1" }).ok, f.id).toBe(true);
     expect(parseVoiceInterpretation({ ...fx("consume-service-218"), deductStock: true }).ok).toBe(false);
     expect(parseVoiceInterpretation({ ...fx("consume-service-218"), schemaVersion: "2.0" }).ok).toBe(false);
     expect(parseVoiceInterpretation({ ...fx("consume-service-218"), lines: [{ spokenProduct: "x", productId: null, quantity: "40", unit: "g" }] }).ok).toBe(false);
   });
 
   it("accepts v1.1 readiness questions and keeps v1.0 valid", () => {
-    expect(parseVoiceInterpretation({ ...fx("ask-one-more") }).ok).toBe(true);
-    expect(parseVoiceInterpretation({ ...fx("ask-what-to-order") }).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation({ ...fx("ask-one-more") }).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation({ ...fx("ask-what-to-order") }).ok).toBe(true);
     // New question kinds need schemaVersion 1.1; a v1.0 message can't use them.
-    expect(parseVoiceInterpretation({ ...fx("ask-one-more"), schemaVersion: "1.0" }).ok).toBe(false);
-    expect(parseVoiceInterpretation({ ...fx("ask-one-more"), question: { kind: "SERVICE_CAPACITY", count: 1.5 } }).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation({ ...fx("ask-one-more"), schemaVersion: "1.0" }).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation({ ...fx("ask-one-more"), question: { kind: "SERVICE_CAPACITY", count: 1.5 } }).ok).toBe(false);
+    // The frozen v1.0 parser is unchanged: v1.0 in, v1.0 out, so existing voice code keeps compiling.
+    for (const f of VOICE_FIXTURES.filter((x) => x.interpretation.schemaVersion === "1.0")) expect(parseVoiceInterpretation({ ...f.interpretation, requestId: "r1" }).ok, f.id).toBe(true);
+    expect(parseVoiceInterpretation({ ...fx("ask-one-more") }).ok).toBe(false);
   });
 
   it("answers v1.1 readiness questions read-only", async () => {

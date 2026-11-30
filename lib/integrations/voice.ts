@@ -6,7 +6,7 @@ import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { prepareDraft } from "@/lib/ledger/prepare";
 import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
 import type { VoiceContextV1, VoiceEngine, VoiceInterpretation } from "@/packages/contracts/voice";
-import { parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
+import { parseAnyVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { VOICE_LOCALE, buildVoiceContext } from "./voice-context";
 import { voiceEngine } from "./voice-engine";
 
@@ -123,7 +123,7 @@ export type InterpretResult =
 
 /** Routes a validated interpretation to the ordinary draft or question services. */
 export async function handleInterpretation(db: Db, sessionId: string, raw: unknown, source: "VOICE" | "SIMULATOR"): Promise<InterpretResult> {
-  const parsed = parseVoiceInterpretation(raw);
+  const parsed = parseAnyVoiceInterpretation(raw);
   if (!parsed.ok) {
     throw new VoiceError("MALFORMED_INTERPRETATION", "We couldn't catch that. Please try again.", 422);
   }

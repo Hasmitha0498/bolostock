@@ -403,7 +403,8 @@ export async function getDashboard(db: DbLike, sessionId: string, now = new Date
     productsTracked: bundle.catalog.filter((p) => p.active).length,
     thingsToCheck: bundle.cards.length,
     cards: bundle.cards,
-    priority: bundle.cards[0] ?? null,
+    // Readiness is already the Home hero, so the attention slot shows the next most important card.
+    priority: bundle.cards.find((c) => c.kind !== "READINESS") ?? null,
     week: {
       from: businessDateKey(weekFrom),
       to: businessDateKey(now),

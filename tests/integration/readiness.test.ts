@@ -4,6 +4,7 @@ import * as s from "@/db/schema";
 import { computeReadiness } from "@/lib/analytics/readiness";
 import { computeInsights } from "@/lib/analytics/insights";
 import { answerQuestion } from "@/lib/analytics/questions";
+import { getDashboard } from "@/lib/analytics/views";
 import { commitDraft } from "@/lib/ledger/commit";
 import { prepareDraft } from "@/lib/ledger/prepare";
 import { READINESS_SCENARIO as S, scenarioExpectations } from "@/lib/demo/scenario";
@@ -43,6 +44,10 @@ describe("tomorrow's readiness (canonical scenario)", () => {
     expect(r.actions[1]).toContain("takes about 3 days");
     const cards = (await computeInsights(db(), session.id)).cards;
     expect(cards[0]).toMatchObject({ id: "readiness-p_bleach", productName: "Check bleach powder for tomorrow", headline: "About 20 g short" });
+    // Home shows readiness as its hero, so its attention slot shows the next card instead of repeating it.
+    const dash = await getDashboard(db(), session.id);
+    expect(dash.readiness.status).toBe("AT_RISK");
+    expect(dash.priority?.kind).not.toBe("READINESS");
 
     const d = await prepareDraft(db(), session.id, { intent: "RECEIVE", source: "MANUAL", lines: [{ productId: S.productCode, quantity: 1, unit: "tin" }] });
     expect(d.lines[0].conversionText).toBe(`1 tin × ${S.receiptPackGrams} g = ${S.receiptPackGrams} g`);

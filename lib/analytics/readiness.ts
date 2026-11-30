@@ -177,8 +177,8 @@ export async function computeReadiness(
     summary = `There are no material estimates for ${missingEstimates.join(" and ")}, so we can't tell yet whether stock covers ${missingEstimates.length === 1 ? "it" : "them"}.`;
     actions.push(`Add what one ${missingEstimates[0].toLowerCase()} appointment usually uses.`);
   } else {
-    headline = extra ? `${prefix}your recorded stock still appears to cover it` : "Your recorded stock appears to cover tomorrow's planned services";
-    summary = `Your ${planText} ${totalAppointments === 1 ? "is" : "are"} expected to need ${lines.map((l) => `${qty(l.required, l.baseUnit)} of ${l.productName.toLowerCase()}`).join(", ")}. Recorded stock covers all of it.`;
+    headline = extra ? `${prefix}your recorded stock still appears to cover it` : "Your recorded stock appears to cover what tomorrow's services are estimated to need";
+    summary = `Your ${planText} ${totalAppointments === 1 ? "is" : "are"} expected to need ${lines.map((l) => `${qty(l.required, l.baseUnit)} of ${l.productName.toLowerCase()}`).join(", ")}. Recorded stock covers all of it. Only products with an estimate are checked.`;
   }
 
   const calculation: string[] = [];
