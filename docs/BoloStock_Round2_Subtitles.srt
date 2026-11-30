@@ -1,0 +1,128 @@
+1
+00:00:00,600 --> 00:00:02,827
+Tomorrow, two customers are booked for lightening.
+
+2
+00:00:03,077 --> 00:00:04,461
+The salon has the appointments.
+
+3
+00:00:04,811 --> 00:00:06,459
+But does it have everything it needs?
+
+4
+00:00:09,059 --> 00:00:10,552
+Forty grams of bleach powder.
+
+5
+00:00:10,752 --> 00:00:11,952
+Used on today's service.
+
+6
+00:00:13,037 --> 00:00:15,865
+But the record still says 120.
+
+7
+00:00:16,465 --> 00:00:17,783
+Every day, products leave the shelf.
+
+8
+00:00:17,983 --> 00:00:20,900
+The record only changes when someone stops to update it.
+
+9
+00:00:21,150 --> 00:00:23,029
+And tomorrow's customers are already booked.
+
+10
+00:00:23,579 --> 00:00:26,017
+Nobody wants to find out with a customer in the chair.
+
+11
+00:00:27,067 --> 00:00:29,975
+Stock software expects forms, codes and spare time.
+
+12
+00:00:30,125 --> 00:00:32,588
+A stylist between two clients has none of that.
+
+13
+00:00:33,588 --> 00:00:36,274
+What if keeping track was as easy as saying what happened?
+
+14
+00:00:40,124 --> 00:00:42,464
+Bolo means speak. Meet BoloStock.
+
+15
+00:00:42,764 --> 00:00:45,202
+Say what happened, and it becomes a clean stock record.
+
+16
+00:00:45,702 --> 00:00:47,350
+You check it before anything is saved.
+
+17
+00:00:48,750 --> 00:00:50,467
+Once it's confirmed, the stock updates.
+
+18
+00:00:53,567 --> 00:00:55,730
+120 grams becomes 80.
+
+19
+00:00:56,530 --> 00:00:58,798
+That one entry changes more than a stock number.
+
+20
+00:00:58,998 --> 00:01:02,576
+Tomorrow's two lightening services are expected to need about 100 grams.
+
+21
+00:01:02,876 --> 00:01:05,961
+The salon now has 80 recorded. About 20 grams short.
+
+22
+00:01:08,061 --> 00:01:10,851
+BoloStock flags it today, before the customers arrive.
+
+23
+00:01:12,451 --> 00:01:13,914
+The owner asks: what should I do?
+
+24
+00:01:14,314 --> 00:01:21,842
+Check the shelf first. The usual supplier takes three days, so look for approved supplies before tomorrow. If not, review the bookings with the team.
+
+25
+00:01:22,342 --> 00:01:27,205
+Before taking one more booking, she can check that too. 150 grams needed, 70 short.
+
+26
+00:01:28,805 --> 00:01:30,726
+When a new tin arrives, one more entry.
+
+27
+00:01:33,826 --> 00:01:36,877
+580 grams. Tomorrow looks covered again.
+
+28
+00:01:39,477 --> 00:01:40,693
+We're starting with salons.
+
+29
+00:01:40,893 --> 00:01:44,683
+But every business with shared supplies needs to know it's ready for the work ahead.
+
+30
+00:01:47,083 --> 00:01:47,948
+BoloStock.
+
+31
+00:01:47,998 --> 00:01:49,417
+Your stock, made simple.
+
+32
+00:01:49,817 --> 00:01:51,198
+See tomorrow's problem today.
+

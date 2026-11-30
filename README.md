@@ -162,7 +162,7 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
 - **Pitch scripts (30 s, 60 s, 2 min):** [docs/pitch-scripts.md](docs/pitch-scripts.md)
 - **Readiness workbook:** [docs/BoloStock_Readiness_Check.xlsx](docs/BoloStock_Readiness_Check.xlsx). Its formulas recompute the scenario and
   compare it with results captured from the app. It does not connect to the live database. Rebuild: `python3 scripts/build-readiness-workbook.py`.
-- **Demo video:** https://youtu.be/c59tmuXOZ-Y
+- **Demo video:** https://youtu.be/c59tmuXOZ-Y · file: [docs/BoloStock_Round2_Demo.mp4](docs/BoloStock_Round2_Demo.mp4) · subtitles: [docs/BoloStock_Round2_Subtitles.srt](docs/BoloStock_Round2_Subtitles.srt)
 
 ## Team and licence
 
