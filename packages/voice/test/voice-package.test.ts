@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixtures from "../../../fixtures/voice/voice-fixtures.json";
 import sampleContext from "../../../fixtures/voice/voice-context.sample.json";
-import type { VoiceContextV1, VoiceInterpretationV1 } from "../../contracts/voice";
-import { parseVoiceInterpretation } from "../../contracts/voice-schema";
+import type { VoiceContextV1, VoiceInterpretation } from "../../contracts/voice";
+import { parseAnyVoiceInterpretation } from "../../contracts/voice-schema";
 import { applyGuards, normaliseUnit } from "../src/guards";
 import { interpretTranscript } from "../src/interpreter";
 import { spokenNumbers, wasSpoken } from "../src/numbers";
@@ -12,10 +12,10 @@ import { downsample, encodeWav, floatToPcm16, isWav } from "../src/wav";
 import { compareInterpretation } from "./compare";
 
 const context = sampleContext as VoiceContextV1;
-const cases = fixtures as Array<{ id: string; expected: VoiceInterpretationV1 }>;
+const cases = fixtures as Array<{ id: string; expected: VoiceInterpretation }>;
 
 /** Turns an expected interpretation back into the flat shape the language model returns. */
-function asLlmProposal(v: VoiceInterpretationV1) {
+function asLlmProposal(v: VoiceInterpretation) {
   return {
     intent: v.intent,
     status: v.status,
@@ -70,7 +70,7 @@ describe("interpreter with a stubbed language model", () => {
   it.each(cases.map((c) => [c.id, c.expected] as const))("keeps fixture %s exactly as expected", async (_id, expected) => {
     const got = await run(expected.transcript, asLlmProposal(expected));
     expect(compareInterpretation(got, expected)).toEqual([]);
-    expect(parseVoiceInterpretation(got).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
   });
 
   it("drops a quantity that was never said", async () => {
@@ -179,5 +179,44 @@ describe("server entry points", () => {
     });
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
+  });
+});
+
+describe("contract v1.1 readiness questions", () => {
+  const ask = (transcript: string, question: Record<string, unknown>) =>
+    run(transcript, {
+      intent: "ASK",
+      status: "READY",
+      lines: [],
+      actorName: null,
+      serviceReference: null,
+      wasteReason: null,
+      correction: null,
+      question: { productId: null, period: null, serviceType: null, count: null, ...question },
+      issues: [],
+    });
+
+  it("normalises a misheard service type and keeps a spoken count", async () => {
+    const got = await ask("Can we take two more lightning appointments tomorrow?", { kind: "SERVICE_CAPACITY", serviceType: "lightning appointments", count: 2 });
+    expect(got).toMatchObject({ schemaVersion: "1.1", status: "READY", question: { kind: "SERVICE_CAPACITY", serviceType: "Lightening", count: 2 } });
+    expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
+  });
+
+  it("accepts 'one more' as a count of 1 but drops a count nobody said", async () => {
+    const one = await ask("Can we fit one more lightening?", { kind: "SERVICE_CAPACITY", serviceType: "Lightening", count: 1 });
+    expect(one.question).toMatchObject({ count: 1 });
+    const invented = await ask("Can we fit more lightening?", { kind: "SERVICE_CAPACITY", serviceType: "Lightening", count: 3 });
+    expect(invented.question).toMatchObject({ count: null });
+  });
+
+  it("keeps v1.0 questions at schemaVersion 1.0 and strips readiness-only fields", async () => {
+    const got = await ask("What should I order?", { kind: "LOW_STOCK", serviceType: "Lightening", count: 1 });
+    expect(got.schemaVersion).toBe("1.0");
+    expect(got.question).toEqual({ kind: "LOW_STOCK", productId: null, period: null });
+  });
+
+  it("only sends serviceType and count for SERVICE_CAPACITY", async () => {
+    const got = await ask("Are we ready for tomorrow?", { kind: "TOMORROW_READINESS", serviceType: "Lightening", count: 1 });
+    expect(got.question).toMatchObject({ kind: "TOMORROW_READINESS", serviceType: null, count: null });
   });
 });

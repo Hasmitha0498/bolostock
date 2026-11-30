@@ -3,7 +3,7 @@
  * (lib/integrations/voice-engine.ts): it reads provider keys.
  */
 import "server-only";
-import type { InterpretAudioArgs, InterpretTextArgs, VoiceAvailability, VoiceEngine, VoiceInterpretationV1 } from "../../contracts/voice";
+import type { InterpretAudioArgs, InterpretTextArgs, VoiceAvailability, VoiceEngine, VoiceInterpretation } from "../../contracts/voice";
 import { STT_PROVIDER, readConfig } from "./config";
 import { VOICE_ERROR, VoicePackageError } from "./errors";
 import { interpretTranscript, unsupported } from "./interpreter";
@@ -39,12 +39,12 @@ async function toBytes(audio: InterpretAudioArgs["audio"]): Promise<Uint8Array> 
   return new Uint8Array(await audio.arrayBuffer());
 }
 
-export async function interpretText(args: InterpretTextArgs): Promise<VoiceInterpretationV1> {
+export async function interpretText(args: InterpretTextArgs): Promise<VoiceInterpretation> {
   const config = requireKeys();
   return interpretTranscript(args, { llm: providers.llm, apiKey: config.openRouterKey, model: config.llmModel });
 }
 
-export async function interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretationV1> {
+export async function interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretation> {
   const config = requireKeys();
   const audio = await toBytes(args.audio);
   if (audio.byteLength <= 44) return unsupported({ requestId: args.requestId, transcript: "", locale: args.locale }, VOICE_ERROR.NO_AUDIO, "The recording was empty. Please try again.");

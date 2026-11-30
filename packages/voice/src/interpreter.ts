@@ -1,11 +1,11 @@
 /**
- * transcript + catalogue context -> VoiceInterpretationV1.
+ * transcript + catalogue context -> VoiceInterpretation (contract v1.0, or v1.1 for readiness questions).
  * The language model proposes; `applyGuards` enforces the hard rules; the
  * contract's own runtime schema has the last word. Any failure becomes an
  * UNSUPPORTED interpretation or a typed error, never a guess.
  */
-import type { VoiceContextV1, VoiceInterpretationV1 } from "../../contracts/voice";
-import { parseVoiceInterpretation } from "../../contracts/voice-schema";
+import type { VoiceContextV1, VoiceInterpretation, VoiceInterpretationV1, VoiceInterpretationV1_1 } from "../../contracts/voice";
+import { parseAnyVoiceInterpretation } from "../../contracts/voice-schema";
 import { VOICE_ERROR, VoicePackageError } from "./errors";
 import { applyGuards } from "./guards";
 import { LLM_SCHEMA, SYSTEM_PROMPT, userPrompt } from "./prompt";
@@ -21,7 +21,7 @@ type LlmProposal = {
   serviceReference: string | null;
   wasteReason: string | null;
   correction: VoiceInterpretationV1["correction"] | null;
-  question: VoiceInterpretationV1["question"] | null;
+  question: VoiceInterpretationV1_1["question"] | null;
   issues: Array<{ code: string; field: string | null; message: string }>;
 };
 
@@ -38,9 +38,10 @@ function isProposal(value: unknown): value is LlmProposal {
 }
 
 /** Converts the model's flat proposal into the contract shape (dropping nulls the contract treats as absent). */
-function toContract(p: LlmProposal, base: { requestId: string; transcript: string; locale: string }): VoiceInterpretationV1 {
+function toContract(p: LlmProposal, base: { requestId: string; transcript: string; locale: string }): VoiceInterpretation {
+  // Provisional version: applyGuards sets the final one ("1.1" only for readiness questions).
   return {
-    schemaVersion: "1.0",
+    schemaVersion: "1.1",
     ...base,
     status: p.status,
     intent: p.intent,
@@ -63,7 +64,7 @@ function toContract(p: LlmProposal, base: { requestId: string; transcript: strin
 export async function interpretTranscript(
   args: { transcript: string; locale: string; context: VoiceContextV1; requestId: string },
   deps: InterpretDeps,
-): Promise<VoiceInterpretationV1> {
+): Promise<VoiceInterpretation> {
   const transcript = args.transcript.trim().slice(0, MAX_TRANSCRIPT_CHARS);
   const base = { requestId: args.requestId, transcript, locale: args.locale };
   if (!transcript) return unsupported(base, "EMPTY_TRANSCRIPT", "We didn't hear any words.");
@@ -78,7 +79,7 @@ export async function interpretTranscript(
   if (!isProposal(raw)) return unsupported(base, VOICE_ERROR.LLM_FAILED, "We couldn't understand that. Please try again.");
 
   const guarded = applyGuards(toContract(raw, base), args.context);
-  const parsed = parseVoiceInterpretation(guarded);
+  const parsed = parseAnyVoiceInterpretation(guarded);
   if (!parsed.ok) return unsupported(base, "MALFORMED_INTERPRETATION", "We couldn't understand that. Please try again.");
   return parsed.value;
 }

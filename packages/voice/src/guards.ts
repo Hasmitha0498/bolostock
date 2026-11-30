@@ -6,12 +6,30 @@
  * Deliberately NOT checked here (the host does it with live data): whether a
  * unit suits a product, whether a person or service exists, stock levels.
  */
-import type { VoiceContextV1, VoiceInterpretationV1, VoiceLineV1 } from "../../contracts/voice";
+import type { VoiceContextV1, VoiceInterpretation, VoiceInterpretationV1, VoiceLineV1, VoiceQuestionKind } from "../../contracts/voice";
 import { wasSpoken } from "./numbers";
 
 type Issue = VoiceInterpretationV1["issues"][number];
+type V1Kind = VoiceQuestionKind;
 
 const STOCK_INTENTS = new Set(["CONSUME", "RECEIVE", "WASTE"]);
+/** Question kinds added in contract v1.1 (tomorrow's readiness). They require schemaVersion "1.1". */
+export const V1_1_KINDS: ReadonlySet<string> = new Set(["TOMORROW_READINESS", "SERVICE_CAPACITY", "MATERIAL_SHORTAGE", "RECOMMENDED_ACTION"]);
+
+/**
+ * Service names as the host stores them. The host matches serviceType exactly,
+ * and speech-to-text often writes "lightning" or "lighting" for "lightening".
+ */
+const SERVICE_TYPE_ALIASES: Record<string, string> = {
+  lightening: "Lightening", lightning: "Lightening", lighting: "Lightening", lightener: "Lightening", lightenings: "Lightening", lightnings: "Lightening",
+};
+
+export function normaliseServiceType(value: string | null | undefined): string | null {
+  const words = (value ?? "").trim().toLowerCase().replace(/\b(appointments?|services?|sessions?|bookings?)\b/g, "").trim();
+  if (!words) return null;
+  for (const word of words.split(/\s+/)) if (SERVICE_TYPE_ALIASES[word]) return SERVICE_TYPE_ALIASES[word];
+  return words.replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 const UNIT_ALIASES: Record<string, string> = {
   g: "g", gm: "g", gms: "g", gram: "g", grams: "g", gramme: "g", grammes: "g",
@@ -38,7 +56,7 @@ function addIssue(issues: Issue[], issue: Issue) {
 }
 
 /** Applies the rules and returns a contract-shaped interpretation with a recomputed status. */
-export function applyGuards(input: VoiceInterpretationV1, context: VoiceContextV1): VoiceInterpretationV1 {
+export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1): VoiceInterpretation {
   const catalogue = new Map(context.products.map((p) => [p.id, p]));
   const issues: Issue[] = [...input.issues];
   const transcript = input.transcript;
@@ -58,13 +76,26 @@ export function applyGuards(input: VoiceInterpretationV1, context: VoiceContextV
     if (!input.question) {
       return { ...base(input), status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not a supported stock question." }] };
     }
-    const productId = input.question.productId && catalogue.has(input.question.productId) ? input.question.productId : null;
+    const q = input.question;
+    const productId = q.productId && catalogue.has(q.productId) ? q.productId : null;
+    if (!V1_1_KINDS.has(q.kind)) {
+      return { ...base(input), status: "READY", intent: "ASK", lines: [], question: { kind: q.kind as V1Kind, productId, period: q.period ?? null }, issues: [] };
+    }
+    // v1.1 readiness questions. serviceType and count only matter for SERVICE_CAPACITY.
+    const capacity = q.kind === "SERVICE_CAPACITY";
+    const rawCount = capacity && "count" in q ? q.count : null;
+    const count =
+      typeof rawCount === "number" && Number.isInteger(rawCount) && rawCount >= 1 && rawCount <= 20 && (wasSpoken(rawCount, transcript) || (rawCount === 1 && /\b(another|one more|an extra)\b/i.test(transcript)))
+        ? rawCount
+        : null;
+    const serviceType = capacity && "serviceType" in q ? normaliseServiceType(q.serviceType) : null;
     return {
       ...base(input),
+      schemaVersion: "1.1",
       status: "READY",
       intent: "ASK",
       lines: [],
-      question: { kind: input.question.kind, productId, period: input.question.period ?? null },
+      question: { kind: q.kind, productId, period: q.period ?? null, serviceType, count },
       issues: [],
     };
   }
@@ -152,7 +183,7 @@ export function applyGuards(input: VoiceInterpretationV1, context: VoiceContextV
   return out;
 }
 
-function base(input: VoiceInterpretationV1) {
+function base(input: VoiceInterpretation) {
   return { schemaVersion: "1.0" as const, requestId: input.requestId, transcript: input.transcript, locale: input.locale };
 }
 

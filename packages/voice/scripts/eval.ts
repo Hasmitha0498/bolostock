@@ -9,7 +9,7 @@
  */
 import fixtures from "../../../fixtures/voice/voice-fixtures.json";
 import context from "../../../fixtures/voice/voice-context.sample.json";
-import type { VoiceContextV1, VoiceInterpretationV1 } from "../../contracts/voice";
+import type { VoiceContextV1, VoiceInterpretation } from "../../contracts/voice";
 import { readConfig } from "../src/config";
 import { interpretTranscript } from "../src/interpreter";
 import { openRouterJson } from "../src/providers/openrouter";
@@ -20,8 +20,8 @@ async function main() {
   const config = readConfig();
   if (!config.openRouterKey) throw new Error("OPENROUTER_API_KEY is not set");
   const cases = [
-    ...(fixtures as Array<{ id: string; expected: VoiceInterpretationV1 }>).map((f) => ({ id: f.id, transcript: f.expected.transcript, expected: f.expected })),
-    ...REWORDINGS.map((r) => ({ id: r.id, transcript: r.transcript, expected: r.expected as VoiceInterpretationV1 })),
+    ...(fixtures as Array<{ id: string; expected: VoiceInterpretation }>).map((f) => ({ id: f.id, transcript: f.expected.transcript, expected: f.expected })),
+    ...REWORDINGS.map((r) => ({ id: r.id, transcript: r.transcript, expected: r.expected as VoiceInterpretation })),
   ];
   let passed = 0;
   const started = Date.now();

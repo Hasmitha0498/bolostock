@@ -4,16 +4,17 @@
  * question, and the set of issue codes. Absent and null count as equal.
  * Free text (spokenProduct, messages) is not compared.
  */
-import type { VoiceInterpretationV1 } from "../../contracts/voice";
+import type { VoiceInterpretation } from "../../contracts/voice";
 
 const norm = (v: unknown) => (v === undefined || v === "" ? null : v);
 const lower = (v: unknown) => (typeof v === "string" ? v.toLowerCase() : norm(v));
 
-export function compareInterpretation(got: VoiceInterpretationV1, want: Partial<VoiceInterpretationV1>): string[] {
+export function compareInterpretation(got: VoiceInterpretation, want: Partial<VoiceInterpretation>): string[] {
   const diffs: string[] = [];
   const check = (label: string, a: unknown, b: unknown) => {
     if (JSON.stringify(norm(a)) !== JSON.stringify(norm(b))) diffs.push(`${label}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
   };
+  if (want.schemaVersion) check("schemaVersion", got.schemaVersion, want.schemaVersion);
   check("status", got.status, want.status);
   check("intent", got.intent, want.intent);
   const wantLines = want.lines ?? [];
@@ -42,6 +43,9 @@ export function compareInterpretation(got: VoiceInterpretationV1, want: Partial<
     check("question.kind", got.question?.kind, want.question?.kind);
     check("question.productId", got.question?.productId, want.question?.productId);
     check("question.period", got.question?.period, want.question?.period);
+    const extra = (q: VoiceInterpretation["question"], k: "serviceType" | "count") => (q && k in q ? (q as Record<string, unknown>)[k] : null);
+    check("question.serviceType", extra(got.question, "serviceType"), extra(want.question, "serviceType"));
+    check("question.count", extra(got.question, "count"), extra(want.question, "count"));
   }
   check("issue codes", got.issues.map((i) => i.code).sort(), (want.issues ?? []).map((i) => i.code).sort());
   return diffs;

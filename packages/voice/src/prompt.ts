@@ -45,11 +45,26 @@ export const LLM_SCHEMA: Record<string, unknown> = {
     question: {
       type: ["object", "null"],
       additionalProperties: false,
-      required: ["kind", "productId", "period"],
+      required: ["kind", "productId", "period", "serviceType", "count"],
       properties: {
-        kind: { type: "string", enum: ["LOW_STOCK", "CURRENT_STOCK", "USAGE_COST", "WASTE_SUMMARY", "RECENT_ACTIVITY"] },
+        kind: {
+          type: "string",
+          enum: [
+            "LOW_STOCK",
+            "CURRENT_STOCK",
+            "USAGE_COST",
+            "WASTE_SUMMARY",
+            "RECENT_ACTIVITY",
+            "TOMORROW_READINESS",
+            "SERVICE_CAPACITY",
+            "MATERIAL_SHORTAGE",
+            "RECOMMENDED_ACTION",
+          ],
+        },
         productId: nullable("string"),
         period: { type: ["string", "null"], enum: ["TODAY", "THIS_WEEK", "LAST_30_DAYS", null] },
+        serviceType: nullable("string"),
+        count: nullable("integer"),
       },
     },
     issues: {
@@ -78,8 +93,14 @@ INTENTS
   CURRENT_STOCK = how much of a product is left (set question.productId);
   USAGE_COST = what products cost / spend / most expensive use (period if said);
   WASTE_SUMMARY = what was wasted or thrown away;
-  RECENT_ACTIVITY = what was recorded recently / today's entries.
+  RECENT_ACTIVITY = what was recorded recently / today's entries;
+  TOMORROW_READINESS = are we ready / set / covered for tomorrow, can we do tomorrow's bookings;
+  MATERIAL_SHORTAGE = what are we short of / what will run out / what is missing for tomorrow;
+  RECOMMENDED_ACTION = what should I do / what do I do now / what's the next step / how do I fix it;
+  SERVICE_CAPACITY = can we take / fit / book one more (or N more) appointments or services. serviceType = the service named ("lightening", also heard as "lightning" or "lighting", "colour", "keratin") or null; count = how many more as an integer ("one more" or "another" = 1, "two more" = 2), null if not said.
+  "What should I order?" is LOW_STOCK, not RECOMMENDED_ACTION.
   period: TODAY, THIS_WEEK ("this week", "last 7 days"), LAST_30_DAYS ("this month", "last 30 days"), else null.
+  serviceType and count are null for every kind except SERVICE_CAPACITY.
 - UNKNOWN: anything else (weather, chit-chat, unrelated requests, empty or garbled text). Then status UNSUPPORTED, no lines, one issue {code:"UNSUPPORTED_REQUEST", field:null, message:"Not a stock entry or stock question."}.
 
 LINES (CONSUME, RECEIVE, WASTE)

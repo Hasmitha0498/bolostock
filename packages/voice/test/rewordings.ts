@@ -3,9 +3,9 @@
  * tends to write them (spelled numbers, no punctuation, small mishearings).
  * Expected values follow the same rules as fixtures/voice/voice-fixtures.json.
  */
-import type { VoiceInterpretationV1 } from "../../contracts/voice";
+import type { VoiceInterpretationV1_1 } from "../../contracts/voice";
 
-type Expected = Partial<VoiceInterpretationV1> & Pick<VoiceInterpretationV1, "status" | "intent" | "lines" | "issues">;
+type Expected = Partial<VoiceInterpretationV1_1> & Pick<VoiceInterpretationV1_1, "status" | "intent" | "lines" | "issues">;
 
 const consume218: Expected = {
   status: "READY",
@@ -64,5 +64,36 @@ export const REWORDINGS: Array<{ id: string; transcript: string; expected: Expec
       actorName: "Ananya",
       issues: [{ code: "PRODUCT_UNKNOWN", message: "" }],
     },
+  },
+  // Phrasings from the demo video (bleach hero, tomorrow's readiness, what-if, delivery).
+  {
+    id: "re-video-bleach-words",
+    transcript: "priya used forty grams of bleach powder for service two one eight",
+    expected: { status: "READY", intent: "CONSUME", lines: [{ spokenProduct: "bleach powder", productId: "p_bleach", quantity: 40, unit: "g" }], actorName: "Priya", serviceReference: "218", issues: [] },
+  },
+  {
+    id: "re-video-tin",
+    transcript: "we got a tin of bleach",
+    expected: { status: "READY", intent: "RECEIVE", lines: [{ spokenProduct: "bleach", productId: "p_bleach", quantity: 1, unit: "tin" }], issues: [] },
+  },
+  {
+    id: "re-video-ready",
+    transcript: "are we all set for tomorrow",
+    expected: { schemaVersion: "1.1", status: "READY", intent: "ASK", lines: [], question: { kind: "TOMORROW_READINESS", productId: null, period: null }, issues: [] },
+  },
+  {
+    id: "re-video-one-more",
+    transcript: "can we fit one more lightning tomorrow",
+    expected: { schemaVersion: "1.1", status: "READY", intent: "ASK", lines: [], question: { kind: "SERVICE_CAPACITY", productId: null, period: null, serviceType: "Lightening", count: 1 }, issues: [] },
+  },
+  {
+    id: "re-video-what-now",
+    transcript: "what do I do now",
+    expected: { schemaVersion: "1.1", status: "READY", intent: "ASK", lines: [], question: { kind: "RECOMMENDED_ACTION", productId: null, period: null }, issues: [] },
+  },
+  {
+    id: "re-video-short",
+    transcript: "what will we run out of tomorrow",
+    expected: { schemaVersion: "1.1", status: "READY", intent: "ASK", lines: [], question: { kind: "MATERIAL_SHORTAGE", productId: null, period: null }, issues: [] },
   },
 ];
