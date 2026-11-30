@@ -57,7 +57,10 @@ __pycache__/
 /supabase/.temp/
 
 # Not part of the software deliverable: kept locally by their owners, linked from the README
-/bolostock-video/
+/bolostock-video/*
+!/bolostock-video/output/
+/bolostock-video/output/*
+!/bolostock-video/output/BoloStock_Round2_v5.mp4
 /pitch-deck/*
 !/pitch-deck/BoloStock_Round2_Pitch_Deck.pdf
 /docs/*.pdf

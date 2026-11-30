@@ -129,7 +129,7 @@ Set `DATABASE_URL` (transaction pooler) and `MIGRATION_DATABASE_URL` (session po
 ## Demo video and pitch
 
 - **Pitch deck:** [BoloStock_Round2_Pitch_Deck.pdf](pitch-deck/BoloStock_Round2_Pitch_Deck.pdf) (13 pages).
-- **Demo video:** the link will be added here once the final cut with real voice is published.
+- **Demo video (draft, 1:50):** [BoloStock_Round2_v5.mp4](bolostock-video/output/BoloStock_Round2_v5.mp4). App screens in this cut were recorded with typed entries; the YouTube link will be added once the final cut with real voice is published.
 
 ## Licence
 
