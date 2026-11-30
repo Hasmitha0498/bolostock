@@ -34,7 +34,7 @@ export function MicPanel({ liveAvailable, unavailableMessage }: { liveAvailable:
           <h2 id="mic-title" className="font-bold">
             {copy.title}
           </h2>
-          <p className="mt-0.5 text-muted-strong">Voice entry is being connected. Until then, use an example above or type your entry.</p>
+          <p className="mt-0.5 text-muted-strong">Live voice needs its speech keys on the server (GNANI_API_KEY and OPENROUTER_API_KEY). Until they are set, use an example above or type your entry.</p>
           <Link href="/entry/manual" className="btn btn-secondary mt-3 min-h-11">
             <Keyboard className="size-4" aria-hidden /> Type your entry
           </Link>
@@ -54,7 +54,7 @@ export function MicPanel({ liveAvailable, unavailableMessage }: { liveAvailable:
             disabled={unavailable || busy}
             aria-disabled={unavailable || busy}
             aria-describedby="mic-detail"
-            aria-label={unavailable ? "Voice isn't switched on yet" : listening ? "Stop recording" : "Tap to speak"}
+            aria-label={unavailable ? "Voice key not set" : listening ? "Stop recording" : "Tap to speak"}
             className="relative flex size-28 items-center justify-center rounded-full bg-white text-forest shadow-lg disabled:cursor-not-allowed disabled:bg-white/80"
           >
             {unavailable ? (

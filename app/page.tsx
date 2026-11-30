@@ -304,7 +304,7 @@ export default async function LandingPage() {
                 </Link>
                 {!voiceLive && (
                   <p className="mt-3 text-sm text-muted-strong">
-                    Voice input is being switched on. Until then, tap an example and the entry is filled in for you, with the same checks.
+                    Voice key not set on this server. Tap an example and the entry is filled in for you, with the same checks.
                   </p>
                 )}
               </Reveal>
