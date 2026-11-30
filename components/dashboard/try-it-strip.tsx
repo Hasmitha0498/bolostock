@@ -12,7 +12,6 @@ import { PRODUCT_DEMO } from "@/components/landing/videos";
  */
 export function TryItStrip() {
   const [open, setOpen] = useState(false);
-  const duration = `0:${String(PRODUCT_DEMO.seconds).padStart(2, "0")}`;
   return (
     <div className="mt-4 rounded-2xl border border-sage-strong bg-sage px-4 py-3 text-[0.95rem] text-charcoal" data-testid="try-it">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -34,7 +33,7 @@ export function TryItStrip() {
           >
             {open ? <X className="size-4" aria-hidden /> : <Play className="size-4 fill-current" aria-hidden />}
             {open ? "Close video" : "Watch product demo"}
-            {!open && <span className="font-medium text-white/75">{duration}</span>}
+            {!open && <span className="font-medium text-white/75">{PRODUCT_DEMO.clock}</span>}
           </button>
           <Link href="/" className="font-semibold text-forest underline underline-offset-2">
             What is BoloStock?

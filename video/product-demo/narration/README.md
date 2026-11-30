@@ -1,16 +1,19 @@
-# Narration for the 54-second product demo
+# Narration for the product demo
 
-Record each line as its own file in this folder: `n1.m4a` … `n5.m4a` (Voice Memos, QuickTime or a phone all work; `.wav` and `.mp3` are fine too).
-Then run `python3 video/product-demo/build.py` from the repo root. Each line is placed at its time automatically, silence at the start and end is trimmed, and the music ducks under it.
+Record each line as its own voice note (WhatsApp, Voice Memos or a phone recorder all work) and save them in this folder
+as `n1` … `n8` (any audio format). Speak warmly and simply, at a relaxed pace, in a quiet room.
+Then run `python3 video/product-demo/build.py` from the repo root: each line is placed in its scene, trimmed, and the music ducks under it.
 
-Speak warmly and simply, at a relaxed pace. A quiet room, phone about a hand's width from your mouth.
+| File | Scene | Line |
+|---|---|---|
+| n1 | Opening | This is Saluna Studio, a small salon. Tomorrow, two lightening clients are booked. |
+| n2 | Home | Those two services need about a hundred grams of bleach. The record shows one hundred and twenty. Looks fine. |
+| n3 | Make an entry | Priya finishes a service and simply says what she used. |
+| n4 | Review | BoloStock shows it back. Nothing is saved until she confirms. |
+| n5 | Saved, then Home | Bleach drops to eighty grams. Tomorrow is now about twenty grams short, and BoloStock flags it today. |
+| n6 | What to do | It says what to check: the shelf first, then the supplier, who takes about three days. |
+| n7 | What-if | Before taking one more booking, she can check that too. Nothing gets booked. |
+| n8 | Ending | BoloStock. Know what tomorrow needs, before tomorrow begins. |
 
-| File | Starts at | Must finish within | Line |
-|---|---|---|---|
-| n1 | 0:00.4 | 4.3 s | Tomorrow, two customers are booked. The salon looks ready. |
-| n2 | 0:20.1 | 7.0 s | One entry changes tomorrow's plan. The salon may now be twenty grams short. |
-| n3 | 0:37.8 | 7.0 s | BoloStock shows what's missing, why it matters, and what the owner can check today. |
-| n4 | 0:45.1 | 3.8 s | Before saying yes to one more booking, check it first. |
-| n5 | 0:49.3 | 4.5 s | BoloStock. Know what tomorrow needs, before tomorrow begins. |
-
-Lines must not overlap the spoken commands at 0:08 to 0:14 and 0:34 to 0:36; the timings above already avoid them.
+Priya's spoken lines ("Priya used 40 grams of bleach powder for service 218." and "What should I do?") are separate
+recordings in `voice/`, played into the live site's microphone.

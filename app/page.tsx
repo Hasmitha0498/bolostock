@@ -140,7 +140,7 @@ export default async function LandingPage() {
         <section id="see-it" aria-labelledby="see-it-title" className="scroll-mt-20 border-t border-line bg-surface">
           <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-16">
             <div className="flex flex-col gap-2 text-center">
-              <p className="label-caps text-forest-soft">Product demo · {PRODUCT_DEMO.seconds} seconds</p>
+              <p className="label-caps text-forest-soft">Product demo · {PRODUCT_DEMO.spoken}</p>
               <h2 id="see-it-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
                 See BoloStock in action
               </h2>

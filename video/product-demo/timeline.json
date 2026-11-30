@@ -4,18 +4,43 @@
     1920,
     1080
   ],
+  "frame": {
+    "x": 160,
+    "y": 26,
+    "w": 1600,
+    "h": 900
+  },
+  "xfade": 0.45,
   "crops": {
+    "full": [
+      0,
+      0,
+      1920,
+      1080
+    ],
     "home": [
       440,
       330,
       1280,
       720
     ],
+    "card": [
+      430,
+      340,
+      1000,
+      562
+    ],
     "entry": [
       320,
       0,
       1600,
       900
+    ],
+    "mic": [
+      960,
+      60,
+      960,
+      540
     ],
     "review": [
       420,
@@ -24,28 +49,16 @@
       810
     ],
     "saved": [
-      420,
-      30,
-      1440,
-      810
-    ],
-    "warning": [
-      560,
-      340,
-      1280,
-      720
-    ],
-    "mic": [
-      640,
-      120,
-      1280,
-      720
+      380,
+      0,
+      1520,
+      855
     ],
     "answer": [
-      640,
-      360,
-      1280,
-      720
+      1150,
+      0,
+      770,
+      433
     ],
     "todo": [
       560,
@@ -58,192 +71,179 @@
       360,
       1280,
       720
-    ],
-    "entry_low": [
-      320,
-      180,
-      1600,
-      900
     ]
   },
-  "segments": [
+  "scenes": [
     {
-      "run": "a_entry",
-      "from": 0.3,
-      "to": 5.0,
-      "crop": "home"
+      "id": "intro",
+      "card": "intro.png",
+      "dur": 3.5,
+      "narration": "n1"
     },
     {
+      "id": "home",
       "run": "a_entry",
-      "from": 5.0,
-      "to": 14.1,
-      "crop": "entry"
+      "from": "start+0.3",
+      "to": "home_before_end",
+      "zoom": [
+        "full",
+        "home"
+      ],
+      "headline": "Tomorrow: 2 bookings, about 100 g of bleach needed.",
+      "narration": "n2"
     },
     {
+      "id": "speak",
       "run": "a_entry",
-      "from": 14.1,
-      "to": 17.25,
-      "speed": 2,
-      "crop": "entry"
+      "from": "entry_ready+0.7",
+      "to": "bleach_stop+0.4",
+      "zoom": [
+        "entry",
+        "entry"
+      ],
+      "headline": "Priya says what she used.",
+      "narration": "n3"
     },
     {
+      "id": "checking",
       "run": "a_entry",
-      "from": 17.35,
-      "to": 21.9,
-      "crop": "review"
+      "from": "bleach_result-1.3",
+      "to": "bleach_result+0.1",
+      "zoom": [
+        "mic",
+        "mic"
+      ],
+      "headline": "BoloStock understands it. Nothing is saved yet."
     },
     {
+      "id": "review",
       "run": "a_entry",
-      "from": 21.9,
-      "to": 25.6,
-      "crop": "saved"
+      "from": "review+0.2",
+      "to": "confirm+0.4",
+      "zoom": [
+        "full",
+        "review"
+      ],
+      "headline": "Nothing is saved until she confirms.",
+      "narration": "n4"
     },
     {
+      "id": "saved",
       "run": "a_entry",
-      "from": 25.9,
-      "to": 29.9,
-      "crop": "warning"
+      "from": "saved+0.2",
+      "to": "saved_warning+1.2",
+      "zoom": [
+        "saved",
+        "saved"
+      ],
+      "headline": "Saved: bleach 120 g \u2192 80 g.",
+      "narration": "n5",
+      "spill": 2.5
     },
     {
+      "id": "short",
       "run": "a_entry",
-      "from": 30.2,
-      "to": 34.5,
-      "crop": "home"
+      "from": "home_after+0.2",
+      "to": "end-1.2",
+      "zoom": [
+        "full",
+        "card"
+      ],
+      "headline": "Tomorrow is now about 20 g short."
     },
     {
+      "id": "ask",
       "run": "b_ask",
-      "from": 0.6,
-      "to": 5.0,
-      "crop": "entry"
+      "from": "ask_mic-0.6",
+      "to": "ask_stop+0.3",
+      "zoom": [
+        "entry",
+        "entry"
+      ],
+      "headline": "She asks what to do."
     },
     {
+      "id": "answer",
       "run": "b_ask",
-      "from": 5.0,
-      "to": 8.4,
-      "speed": 2.5,
-      "crop": "entry"
+      "from": "answer_scrolled+0.6",
+      "to": "end-1.0",
+      "zoom": [
+        "full",
+        "answer"
+      ],
+      "headline": "Check the shelf. The supplier takes about 3 days.",
+      "narration": "n6",
+      "spill": 3.2
     },
     {
-      "run": "b_ask",
-      "from": 8.5,
-      "to": 12.8,
-      "crop": "entry_low"
-    },
-    {
+      "id": "whatif",
       "run": "c_whatif",
-      "from": 0.0,
-      "to": 1.5,
-      "hold": 3.0,
-      "crop": "todo"
+      "from": "start+0.2",
+      "to": "end-2.0",
+      "zoom": [
+        "todo",
+        "whatif"
+      ],
+      "zoom_at": 1.6,
+      "headline": "One more booking? Check first. Nothing is booked.",
+      "narration": "n7"
     },
     {
-      "run": "c_whatif",
-      "from": 1.5,
-      "to": 5.5,
-      "crop": "whatif"
-    },
-    {
-      "end": true,
-      "hold": 5.0
+      "id": "outro",
+      "card": "end.png",
+      "dur": 4.5,
+      "narration": "n8"
     }
   ],
   "voice": [
     {
       "clip": "bleach.wav",
-      "run": "a_entry",
+      "scene": "speak",
       "mark": "bleach_mic",
       "offset": 0.12,
       "text": "Priya used 40 grams of bleach powder for service 218."
     },
     {
       "clip": "what-to-do.wav",
-      "run": "b_ask",
+      "scene": "ask",
       "mark": "ask_mic",
       "offset": 0.12,
       "text": "What should I do?"
     }
   ],
-  "headlines": [
-    {
-      "seg": 0,
-      "text": "Two customers booked for tomorrow."
+  "narration": {
+    "n1": {
+      "at": 0.6,
+      "text": "This is Saluna Studio, a small salon. Tomorrow, two lightening clients are booked."
     },
-    {
-      "seg": 1,
-      "text": "Priya says what she used."
+    "n2": {
+      "at": 0.5,
+      "text": "Those two services need about a hundred grams of bleach. The record shows one hundred and twenty. Looks fine."
     },
-    {
-      "seg": 2,
-      "text": "BoloStock checks it. Nothing is saved yet. (Sped up)"
+    "n3": {
+      "at": 0.2,
+      "text": "Priya finishes a service and simply says what she used."
     },
-    {
-      "seg": 3,
-      "text": "Check it, then confirm."
-    },
-    {
-      "seg": 4,
-      "text": "Saved: bleach 120 g \u2192 80 g."
-    },
-    {
-      "seg": 5,
-      "text": "Tomorrow needs 100 g. About 20 g short."
-    },
-    {
-      "seg": 6,
-      "text": "Tomorrow's services may be affected."
-    },
-    {
-      "seg": 7,
-      "text": "Ask what to do."
-    },
-    {
-      "seg": 8,
-      "text": "BoloStock checks it. (Sped up)"
-    },
-    {
-      "seg": 9,
-      "text": "Check the shelf. The supplier takes about 3 days."
-    },
-    {
-      "seg": 10,
-      "text": "Check the shelf. The supplier takes about 3 days."
-    },
-    {
-      "seg": 11,
-      "text": "One more booking? 150 g needed. Nothing is booked."
-    }
-  ],
-  "narration": [
-    {
-      "id": "n1",
+    "n4": {
       "at": 0.4,
-      "text": "Tomorrow, two customers are booked. The salon looks ready."
+      "text": "BoloStock shows it back. Nothing is saved until she confirms."
     },
-    {
-      "id": "n2",
-      "at": 20.1,
-      "text": "One entry changes tomorrow's plan. The salon may now be twenty grams short."
+    "n5": {
+      "at": 0.6,
+      "text": "Bleach drops to eighty grams. Tomorrow is now about twenty grams short, and BoloStock flags it today."
     },
-    {
-      "id": "n3",
-      "at": 37.8,
-      "text": "BoloStock shows what's missing, why it matters, and what the owner can check today."
+    "n6": {
+      "at": 0.4,
+      "text": "It says what to check: the shelf first, then the supplier, who takes about three days."
     },
-    {
-      "id": "n4",
-      "at": 45.1,
-      "text": "Before saying yes to one more booking, check it first."
+    "n7": {
+      "at": 3.0,
+      "text": "Before taking one more booking, she can check that too. Nothing gets booked."
     },
-    {
-      "id": "n5",
-      "at": 49.3,
+    "n8": {
+      "at": 0.4,
       "text": "BoloStock. Know what tomorrow needs, before tomorrow begins."
     }
-  ],
-  "frame": {
-    "x": 160,
-    "y": 26,
-    "w": 1600,
-    "h": 900
-  }
+  },
+  "narration_tempo": 1.12
 }
