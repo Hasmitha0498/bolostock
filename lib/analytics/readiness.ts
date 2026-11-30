@@ -54,6 +54,19 @@ const qty = (v: Decimal | string, unit: string) => {
   return `${formatNumber(s)} ${unitLabel(unit, s)}`;
 };
 
+/**
+ * "100 g of bleach powder", but "40 foil sheets" rather than "40 sheets of foil sheets"
+ * when the product's name already ends with its unit.
+ */
+export function amountOf(v: Decimal | string, unit: string, productName: string) {
+  const s = dec(v).toDecimalPlaces(1).toString();
+  const name = productName.toLowerCase();
+  const label = unitLabel(unit, s).toLowerCase();
+  const singular = unitLabel(unit, "1").toLowerCase();
+  if (name.endsWith(label) || name.endsWith(singular)) return `${formatNumber(s)} ${name}`;
+  return `${qty(v, unit)} of ${name}`;
+}
+
 function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
@@ -160,7 +173,7 @@ export async function computeReadiness(
     headline = extra ? `${prefix}you may run short` : "Tomorrow's services may be affected";
     const first = short[0];
     summary =
-      `Your ${planText} ${totalAppointments === 1 ? "is" : "are"} expected to need ${qty(first.required, first.baseUnit)} of ${first.productName.toLowerCase()}. ` +
+      `Your ${planText} ${totalAppointments === 1 ? "is" : "are"} expected to need ${amountOf(first.required, first.baseUnit, first.productName)}. ` +
       `You have ${qty(first.available, first.baseUnit)} recorded. That's about ${qty(first.shortage, first.baseUnit)} short.` +
       (short.length > 1 ? ` ${short.slice(1).map((l) => `${l.productName} is about ${qty(l.shortage, l.baseUnit)} short`).join(". ")}.` : "");
     actions.push(`Check how much ${first.productName.toLowerCase()} is actually on the shelf.`);
@@ -178,7 +191,7 @@ export async function computeReadiness(
     actions.push(`Add what one ${missingEstimates[0].toLowerCase()} appointment usually uses.`);
   } else {
     headline = extra ? `${prefix}your recorded stock still appears to cover it` : "Your recorded stock appears to cover what tomorrow's services are estimated to need";
-    summary = `Your ${planText} ${totalAppointments === 1 ? "is" : "are"} expected to need ${lines.map((l) => `${qty(l.required, l.baseUnit)} of ${l.productName.toLowerCase()}`).join(", ")}. Recorded stock covers all of it. Only products with an estimate are checked.`;
+    summary = `Your ${planText} ${totalAppointments === 1 ? "is" : "are"} expected to need ${lines.map((l) => amountOf(l.required, l.baseUnit, l.productName)).join(", ")}. Recorded stock covers all of it. Only products with an estimate are checked.`;
   }
 
   const calculation: string[] = [];
