@@ -1,0 +1,91 @@
+# Runs on every push to main and every pull request (including the voice branch).
+# Nothing here needs secrets: voice provider keys are never used in CI.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, types, tests, end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: bolostock
+          POSTGRES_PASSWORD: bolostock
+          POSTGRES_DB: bolostock_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bolostock -d bolostock_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://bolostock:bolostock@localhost:5432/bolostock_test
+      DATABASE_URL: postgres://bolostock:bolostock@localhost:5432/bolostock_test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        run: npm run db:migrate
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        run: npm run typecheck
+      - name: Unit and integration tests
+        run: npm test
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Production build and end-to-end journeys
+        run: npm run test:e2e
+      - name: Keep Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+
+  docker:
+    name: Docker boots with no .env and no keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the stack
+        run: docker compose up --build -d
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:3000/api/voice/status >/dev/null && break
+            sleep 3
+          done
+          curl -fsS http://localhost:3000/api/voice/status
+      - name: Landing page, demo and readiness respond
+        run: |
+          curl -fsS -o /dev/null -w "landing %{http_code}\n" http://localhost:3000/
+          curl -fsS -o /dev/null -w "demo %{http_code}\n" -c jar.txt -b jar.txt http://localhost:3000/demo
+          curl -fsS -c jar.txt -b jar.txt http://localhost:3000/api/readiness | tee readiness.json
+          grep -q '"status"' readiness.json
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop
+        if: always()
+        run: docker compose down -v
