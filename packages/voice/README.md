@@ -1,8 +1,11 @@
 # packages/voice: BoloStock live voice
 
 Headless voice module owned by Satish. It turns a spoken sentence into one
-`VoiceInterpretationV1` object (the frozen contract in
-[`packages/contracts/voice.ts`](../contracts/voice.ts)).
+voice interpretation (the contract in [`packages/contracts/voice.ts`](../contracts/voice.ts)):
+schemaVersion `1.0` for stock entries and stock questions, and `1.1` only for tomorrow's readiness
+questions (`TOMORROW_READINESS`, `SERVICE_CAPACITY` with `serviceType` and `count`, `MATERIAL_SHORTAGE`,
+`RECOMMENDED_ACTION`). `serviceType` is normalised to the host's name ("lightning" and "lighting" become
+"Lightening"), and `count` is kept only when it was spoken ("one more" and "another" count as 1).
 
 **Voice proposes. BoloStock checks, confirms, saves and calculates.**
 This package never writes to the database, never calls `/api/transactions/commit`,
@@ -74,10 +77,10 @@ with the stable code in `issues[0].code`: `STT_FAILED`, `LLM_FAILED`, `PROVIDER_
 
 ```bash
 npm run check                                              # includes packages/voice/test (no keys, no network)
-npx tsx --env-file=.env.local packages/voice/scripts/eval.ts   # live: 15 fixtures + 8 rewordings through the real model
+npx tsx --env-file=.env.local packages/voice/scripts/eval.ts   # live: 21 fixtures + 14 rewordings through the real model
 ```
 
-The unit tests replay all 15 fixtures through the guards with a stubbed model, and cover a number that was never
+The unit tests replay all 21 fixtures through the guards with a stubbed model, and cover a number that was never
 spoken, a product id outside the catalogue, junk model output, empty audio, speech-to-text failure, webm rejection
 and missing keys.
 
@@ -88,8 +91,8 @@ and missing keys.
 | Gnani speech-to-text, 5 golden sentences (Gnani TTS voice, en-IN, 16 kHz WAV) | All numbers, units and service ids correct; one mishearing ("Moca" for "Mocha"), handled by the interpreter. 250 to 750 ms per clip |
 | Browser recorder through the real entry screen (Chromium fake microphone fed a WAV clip) | Tap to speak -> LISTENING -> Stop -> 16 kHz WAV uploaded to `/api/voice/interpret` -> Gnani transcript returned, status 200 |
 | Headless Chromium without microphone permission | Recorder reports `UNSUPPORTED_BROWSER`, the panel offers typed entry, nothing saved. A real Chrome denial (`NotAllowedError`) maps to `PERMISSION_DENIED` |
-| Interpreter with a stubbed model (all 15 fixtures through the guards) | 15/15, in `npm run check` |
-| Live interpreter eval (15 fixtures + 8 rewordings) | _pending a working OpenRouter key_ |
+| Interpreter with a stubbed model (all 21 fixtures through the guards, including the 6 from the demo video) | 21/21, in `npm run check` |
+| Live interpreter eval (21 fixtures + 14 rewordings) | _pending a working OpenRouter key_ |
 | Real microphone, 5 golden commands, different wording | _pending a working OpenRouter key_ |
 | No-key Docker (`docker compose up --build`, no `.env`) | Home 200; voice reports `VOICE_UNAVAILABLE`; nothing saved |
 
