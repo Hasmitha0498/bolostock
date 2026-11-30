@@ -7,7 +7,7 @@ import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, q } from "./insights";
 import { listActivity } from "./views";
-import { computeReadiness, type Readiness } from "./readiness";
+import { amountOf, computeReadiness, type Readiness } from "./readiness";
 
 export const questionSchema = z.object({
   kind: z.enum([
@@ -121,7 +121,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
         kind: input.kind,
         title: first ? "You may run short" : r.status === "NEEDS_CHECKING" ? "Needs checking" : "Looks possible",
         answer: first
-          ? `If you take ${label}, you'd need ${q(ZERO.plus(first.required), first.baseUnit)} of ${first.productName.toLowerCase()}. You have ${q(ZERO.plus(first.available), first.baseUnit)} recorded, so you'd be about ${q(ZERO.plus(first.shortage), first.baseUnit)} short. This is a what-if: nothing has been booked.`
+          ? `If you take ${label}, you'd need ${amountOf(first.required, first.baseUnit, first.productName)}. You have ${q(ZERO.plus(first.available), first.baseUnit)} recorded, so you'd be about ${q(ZERO.plus(first.shortage), first.baseUnit)} short. This is a what-if: nothing has been booked.`
           : r.status === "NEEDS_CHECKING"
             ? `We need to check one thing before we can tell: ${r.summary}`
             : `If you take ${label}, your recorded stock still appears to cover it. This is a what-if: nothing has been booked.`,

@@ -29,6 +29,8 @@ describe("tomorrow's readiness (canonical scenario)", () => {
     expect(r.services).toEqual([{ serviceType: S.serviceType, appointments: S.plannedAppointments, references: ["219", "220"], hasEstimates: true }]);
     expect(bleach(r)).toMatchObject({ required: String(E.before.required), available: String(E.before.available), shortage: "0", surplus: String(E.before.surplus) });
     expect(r.status).toBe("COVERED");
+    // Units already in the product's name are not repeated ("40 foil sheets", not "40 sheets of foil sheets").
+    expect(r.summary).toContain("100 g of bleach powder, 40 foil sheets, 200 ml of developer 20 vol");
     expect((await computeInsights(db(), session.id)).cards.some((c) => c.kind === "READINESS")).toBe(false);
   });
 
