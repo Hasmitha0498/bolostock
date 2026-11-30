@@ -45,8 +45,8 @@ The demo runs on **Saluna Studio**, a fictional salon. Every name and number in 
 | Part | Status |
 |---|---|
 | Website, ledger, readiness, insights, per-visitor demo | **Live** at https://bolostock.vercel.app |
-| Voice capture and speech understanding | **Live** at https://bolostock.vercel.app: the browser records the sentence, Gnani Prisma v3.0 turns speech into text (Indian English), and Gemini 3.7 Flash via OpenRouter turns it into a proposed entry (`packages/voice`). Tap the mic on *Make an entry* or *Ask BoloStock*. Without keys (for example a local Docker run) the app still works, says the voice key is not set, and people type the same entry, which gets exactly the same checks. |
-| Tested | 99 unit and integration tests, 8 end-to-end runs on desktop and mobile, and 13 recorded spoken sentences through the live site (see [v0.3.0](https://github.com/Hasmitha0498/bolostock/releases/tag/v0.3.0)). Indian English only; Hindi and Kannada are not supported yet. |
+| Voice capture and speech understanding | **Live** at https://bolostock.vercel.app: the browser records the sentence, Gnani Prisma v3.0 turns speech into text (Indian English), and Gemini 3.7 Flash via OpenRouter turns it into a proposed entry (`packages/voice`). Tap the mic on *Make an entry*; spoken questions ("Are we ready for tomorrow?") are answered there too. Without keys (for example a local Docker run) the app still works, says the voice key is not set, and people type the same entry, which gets exactly the same checks. |
+| Tested | 99 unit and integration tests, 10 end-to-end runs on desktop and mobile, and 13 recorded spoken sentences through the live site (see the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest)). Indian English only; Hindi and Kannada are not supported yet. |
 
 ## Try it in two minutes
 
