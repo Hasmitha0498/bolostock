@@ -128,8 +128,8 @@ Set `DATABASE_URL` (transaction pooler) and `MIGRATION_DATABASE_URL` (session po
 
 ## Demo video and pitch
 
-The demonstration video and pitch deck are separate submission deliverables and are not stored in this repository.
-The video link will be added here once the final cut with real voice is published.
+- **Pitch deck:** [BoloStock_Round2_Pitch_Deck.pdf](pitch-deck/BoloStock_Round2_Pitch_Deck.pdf) (13 pages).
+- **Demo video:** the link will be added here once the final cut with real voice is published.
 
 ## Licence
 
