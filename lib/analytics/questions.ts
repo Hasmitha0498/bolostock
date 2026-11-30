@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { DbLike } from "@/lib/db/client";
 import { ZERO, money, sum } from "@/lib/decimal";
 import { formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
-import { businessDayStart } from "@/lib/time";
+import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, q } from "./insights";
 import { listActivity } from "./views";
@@ -168,7 +168,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
 
     case "USAGE_COST": {
       const w = periodWindow(input.period, "THIS_WEEK", now);
-      const usage = await amountsByProductDay(db, sessionId, "CONSUME", w.from, now);
+      const usage = await amountsByProductDay(db, sessionId, "CONSUME", w.from, throughNow(now));
       const totals = catalog
         .map((p) => {
           const rows = usage.filter((u) => u.productId === p.id);
@@ -212,7 +212,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
 
     case "WASTE_SUMMARY": {
       const w = periodWindow(input.period, "LAST_30_DAYS", now);
-      const events = await wasteEvents(db, sessionId, w.from, now);
+      const events = await wasteEvents(db, sessionId, w.from, throughNow(now));
       if (events.length === 0) {
         return {
           supported: true,

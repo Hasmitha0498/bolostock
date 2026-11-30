@@ -89,17 +89,17 @@ export default async function LandingPage() {
             <a href="#results" className="hover:text-forest">What you get</a>
           </nav>
           <Link href="/demo" className="btn btn-primary min-h-11 px-4 text-sm sm:text-base" data-testid="header-demo">
-            Try the demo
+            Open the demo
           </Link>
         </div>
       </header>
 
       <main id="main">
         {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-16">
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:pb-24 lg:pt-16">
           <div>
-            <p className="label-caps text-forest-soft">Stock tracking for small businesses</p>
-            <h1 className="mt-3 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
+            <p className="label-caps text-forest-soft">Voice-first stock tracking for small businesses</p>
+            <h1 className="mt-3 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem] lg:text-[2.85rem] xl:text-[3rem]">
               Just say what you used.
               <span className="block text-forest">BoloStock does the rest.</span>
             </h1>
@@ -146,6 +146,9 @@ export default async function LandingPage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
             <Reveal>
               <p className="label-caps text-white/70">Why voice</p>
+              <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white/90">
+                <span lang="hi">Bolo</span> means &ldquo;speak&rdquo; in Hindi. That&apos;s the whole idea.
+              </p>
               <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">No new tool to learn. Just talk.</h2>
               <p className="mt-4 max-w-lg text-lg text-white/85">
                 Your team already knows how to say what they did. BoloStock understands the products, amounts and units in one sentence,

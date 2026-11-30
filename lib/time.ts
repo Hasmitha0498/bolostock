@@ -27,3 +27,8 @@ export function businessDateKey(at: Date): string {
 export function addMinutes(at: Date, minutes: number): Date {
   return new Date(at.getTime() + minutes * 60_000);
 }
+
+/** Exclusive end for "up to and including now" windows, so an entry saved at this instant counts. */
+export function throughNow(now: Date): Date {
+  return new Date(now.getTime() + 1);
+}

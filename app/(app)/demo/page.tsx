@@ -34,7 +34,11 @@ export default async function HomePage() {
         <p className="mt-1.5 text-lg text-muted-strong">Here&apos;s what needs your attention today.</p>
         <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-sage-strong bg-sage px-4 py-3 text-[0.95rem] text-charcoal sm:flex-row sm:items-center sm:justify-between">
           <p>
-            <span className="font-bold text-forest">Sample salon.</span> Try it: make an entry, check it, confirm, and watch stock and Things to do change.
+            <span className="font-bold text-forest">Sample salon.</span> Try it:{" "}
+            <Link href="/entry" className="font-semibold text-forest underline underline-offset-2">
+              make an entry
+            </Link>
+            , check it, confirm, and watch stock and Things to do change.
           </p>
           <Link href="/" className="shrink-0 font-semibold text-forest underline underline-offset-2">
             What is BoloStock?

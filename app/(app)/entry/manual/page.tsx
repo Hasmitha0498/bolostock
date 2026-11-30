@@ -14,7 +14,7 @@ export default async function ManualEntryPage(props: PageProps<"/entry/manual">)
   const example =
     ENTRY_EXAMPLES.find((e) => e.id === sp.example) ??
     (servicePrefill
-      ? { id: "used" as const, sentence: "", input: { intent: "CONSUME" as const, serviceReference: servicePrefill, lines: [] } }
+      ? { id: "used" as const, sentence: "", situation: "", input: { intent: "CONSUME" as const, serviceReference: servicePrefill, lines: [] } }
       : null);
   const session = await getCurrentSession();
   const db = getDb();

@@ -4,7 +4,8 @@ import * as s from "@/db/schema";
 import type { Db } from "@/lib/db/client";
 import { ZERO, money, toDb } from "@/lib/decimal";
 import { formatNumber, unitLabel } from "@/lib/format";
-import { computeReplenishment, type ReplenishmentInfo } from "@/lib/analytics/replenishment";
+import type { ReplenishmentInfo } from "@/lib/analytics/replenishment";
+import { computeInsights, moneyToLookAt } from "@/lib/analytics/insights";
 import { getBalances, getServiceCost, getTransactionValue, loadCatalog } from "./catalog";
 import { draftInputSchema, type AlertChange, type CommitResult, type DraftIssue } from "./types";
 import { validateInput } from "./prepare";
@@ -89,7 +90,8 @@ export async function commitDraft(
       const catalog = await loadCatalog(tx, sessionId);
       const productIds = [...new Set(write.lines.map((l) => l.productId))];
       const balancesBefore = await getBalances(tx, sessionId);
-      const alertsBefore = await computeReplenishment(tx, sessionId, now, { catalog, balances: balancesBefore });
+      const insightsBefore = await computeInsights(tx, sessionId, now);
+      const alertsBefore = insightsBefore.replenishment;
       const serviceCostBefore = write.serviceId ? await getServiceCost(tx, sessionId, write.serviceId) : null;
       const targetValueBefore = write.correctsTransactionId ? await getTransactionValue(tx, sessionId, write.correctsTransactionId) : null;
 
@@ -127,7 +129,11 @@ export async function commitDraft(
       );
 
       const balancesAfter = await getBalances(tx, sessionId);
-      const alertsAfter = await computeReplenishment(tx, sessionId, now, { catalog, balances: balancesAfter });
+      const insightsAfter = await computeInsights(tx, sessionId, now);
+      const alertsAfter = insightsAfter.replenishment;
+      const cardIdsBefore = new Set(insightsBefore.cards.map((c) => c.id));
+      const cardIdsAfter = new Set(insightsAfter.cards.map((c) => c.id));
+      const cardRef = (c: (typeof insightsAfter.cards)[number]) => ({ id: c.id, kind: c.kind, label: c.label, name: c.productName, headline: c.headline });
       const beforeSet = new Set(alertsBefore.filter((a) => a.orderSoon).map((a) => a.code));
       const afterSet = new Set(alertsAfter.filter((a) => a.orderSoon).map((a) => a.code));
 
@@ -163,6 +169,15 @@ export async function commitDraft(
                 costAfter: money(await getServiceCost(tx, sessionId, write.serviceId)).toString(),
               }
             : null,
+        outlook: {
+          thingsToDoBefore: insightsBefore.cards.length,
+          thingsToDoAfter: insightsAfter.cards.length,
+          moneyBefore: moneyToLookAt(insightsBefore.cards).total.toString(),
+          moneyAfter: moneyToLookAt(insightsAfter.cards).total.toString(),
+          // Order alerts are reported separately (newAlerts / resolvedAlerts).
+          added: insightsAfter.cards.filter((c) => c.kind !== "ORDER_SOON" && !cardIdsBefore.has(c.id)).map(cardRef),
+          cleared: insightsBefore.cards.filter((c) => c.kind !== "ORDER_SOON" && !cardIdsAfter.has(c.id)).map(cardRef),
+        },
         newAlerts: alertsAfter.filter((a) => a.orderSoon && !beforeSet.has(a.code)).map(alertFor),
         resolvedAlerts: alertsBefore
           .filter((a) => a.orderSoon && !afterSet.has(a.code))

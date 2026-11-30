@@ -61,6 +61,10 @@ describe("golden path through the real ledger", () => {
     expect(r1.changes.find((c) => c.code === "p_developer20")).toMatchObject({ before: "3000", after: "2940" });
     expect(r1.service).toMatchObject({ reference: "218", costBefore: "0", costAfter: "414" });
     expect(r1.newAlerts.map((a) => a.code)).toContain("p_mocha53");
+    // The business picture: service 218 is no longer unrecorded, one new order alert, money unchanged.
+    expect(r1.outlook).toMatchObject({ thingsToDoBefore: 4, thingsToDoAfter: 4, moneyBefore: "7900", moneyAfter: "7900" });
+    expect(r1.outlook!.cleared.map((c) => c.id)).toEqual(["missing-218"]);
+    expect(r1.outlook!.added).toEqual([]);
     expect((await orderSoon(session.id, "p_mocha53")).orderSoon).toBe(true);
 
     // Event 2: correction
@@ -118,6 +122,8 @@ describe("golden path through the real ledger", () => {
     expect(d.totalCost).toBe("100");
     const r = await commitDraft(db(), session.id, d.draftId, key());
     expect(r.changes[0]).toMatchObject({ before: "250", after: "200" });
+    // More logged waste means more money that needs a look.
+    expect(r.outlook).toMatchObject({ moneyBefore: "7900", moneyAfter: "8000" });
   });
 });
 

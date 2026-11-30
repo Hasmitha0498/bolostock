@@ -69,7 +69,7 @@ export function ReviewScreen({
     if (result) document.getElementById("saved-title")?.focus();
   }, [result]);
 
-  if (result) return <SuccessView result={result} />;
+  if (result) return <SuccessView result={result} draft={draft} />;
 
   const ready = draft.status === "READY" && !expired;
   const globalIssues = draft.issues.filter((i) => i.lineIndex === undefined);

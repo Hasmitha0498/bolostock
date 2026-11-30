@@ -24,6 +24,25 @@ export function MicPanel({ liveAvailable, unavailableMessage }: { liveAvailable:
   const busy = ["REQUESTING_PERMISSION", "UPLOADING", "PROCESSING", "READY_FOR_REVIEW", "NEEDS_CLARIFICATION"].includes(state.status);
   const listening = state.status === "LISTENING";
 
+  if (unavailable) {
+    return (
+      <section aria-labelledby="mic-title" className="flex items-start gap-4 rounded-[1.25rem] border border-line bg-surface p-5">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-oat text-muted-strong">
+          <MicOff className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 id="mic-title" className="font-bold">
+            {copy.title}
+          </h2>
+          <p className="mt-0.5 text-muted-strong">Voice entry is being connected. Until then, use an example above or type your entry.</p>
+          <Link href="/entry/manual" className="btn btn-secondary mt-3 min-h-11">
+            <Keyboard className="size-4" aria-hidden /> Type your entry
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="mic-title" className="space-y-4">
       <div className={`rounded-[1.5rem] p-6 text-center sm:p-8 ${unavailable ? "bg-[#2c5b52]" : "bg-forest"} text-white`}>

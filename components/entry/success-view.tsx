@@ -1,14 +1,64 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck, ShoppingBag } from "lucide-react";
-import type { CommitResult } from "@/lib/ledger/types";
+import { ArrowRight, CircleCheck, ClipboardList, Keyboard, Mic, PackageMinus, ShoppingBag } from "lucide-react";
+import type { CommitResult, ValidatedDraft } from "@/lib/ledger/types";
 import { formatQty, formatRupees } from "@/lib/format";
 import { CountTo } from "./count-to";
 
-/** Shown only after the server confirms the database transaction committed. */
-export function SuccessView({ result }: { result: CommitResult }) {
-  const count = result.changes.length;
+function joinList(items: string[]) {
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** One plain sentence describing the entry, for when there is no spoken transcript. */
+function describe(draft: ValidatedDraft): string {
+  const items = draft.lines
+    .filter((l) => l.product && l.enteredQuantity)
+    .map((l) => `${formatQty(l.enteredQuantity!, l.enteredUnit ?? l.product!.baseUnit)} of ${l.product!.shortName}`);
+  const who = draft.actor?.name;
+  const service = draft.service ? ` for service ${draft.service.reference}` : "";
+  switch (draft.intent) {
+    case "CONSUME":
+      return `${who ?? "The team"} used ${joinList(items)}${service}.`;
+    case "RECEIVE":
+      return `Received ${joinList(items)}.`;
+    case "WASTE":
+      return `Threw away ${joinList(items)}${draft.wasteReason ? `. Reason: ${draft.wasteReason.toLowerCase()}` : ""}.`;
+    case "CORRECT": {
+      const c = draft.correction;
+      return c?.product && c.previousQuantity && c.newQuantity && c.baseUnit
+        ? `Corrected ${c.product.shortName}${c.serviceReference ? ` on service ${c.serviceReference}` : ""} from ${formatQty(c.previousQuantity, c.baseUnit)} to ${formatQty(c.newQuantity, c.baseUnit)}.`
+        : "Corrected an earlier entry.";
+    }
+  }
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-5" data-testid="success-view">
+    <section className="relative pl-12" aria-labelledby={`step-${n}`}>
+      <span aria-hidden className="absolute left-0 top-0 flex size-8 items-center justify-center rounded-full bg-forest text-sm font-extrabold text-white">
+        {n}
+      </span>
+      <h2 id={`step-${n}`} className="label-caps pt-1.5 text-muted-strong">
+        {title}
+      </h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Shown only after the server confirms the database transaction committed.
+ * Tells the whole story in three steps: what was said, what changed, what it means for the business.
+ */
+export function SuccessView({ result, draft }: { result: CommitResult; draft?: ValidatedDraft | null }) {
+  const count = result.changes.length;
+  const o = result.outlook;
+  const spoken = draft?.source === "VOICE" && draft.transcript;
+  const sourceLabel = !draft ? null : draft.source === "VOICE" ? "By voice" : draft.source === "SIMULATOR" ? "Development simulator (not live speech)" : "Typed in";
+  const SourceIcon = draft?.source === "VOICE" ? Mic : Keyboard;
+  const moneyChanged = o && o.moneyBefore !== o.moneyAfter;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-7" data-testid="success-view">
       <header className="flex items-start gap-3">
         <CircleCheck className="mt-1 size-8 shrink-0 text-forest" aria-hidden />
         <div>
@@ -22,62 +72,126 @@ export function SuccessView({ result }: { result: CommitResult }) {
         </div>
       </header>
 
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {result.changes.map((c) => (
-          <li key={c.code} className="card p-5" data-testid={`impact-${c.code}`}>
-            <p className="label-caps text-muted-strong">{c.name}</p>
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-sm text-muted-strong">Before</p>
-                <p className="whitespace-nowrap text-2xl font-bold text-muted-strong">{formatQty(c.before, c.baseUnit)}</p>
-              </div>
-              <ArrowRight className="mb-2 size-6 shrink-0 text-muted" aria-hidden />
-              <div className="text-right">
-                <p className="text-sm text-muted-strong">Now</p>
-                <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none text-forest">
-                  <CountTo from={c.before} to={c.after} unit={c.baseUnit} testId={`after-${c.code}`} />
+      <div className="relative space-y-7 before:absolute before:bottom-4 before:left-4 before:top-8 before:w-0.5 before:bg-sage-strong">
+        {draft && (
+          <Step n={1} title={spoken ? "What was said" : "What was recorded"}>
+            <div className="card flex items-start gap-3 p-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sage text-forest">
+                <SourceIcon className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[1.05rem] font-semibold" data-testid="story-said">
+                  {spoken ? <>&ldquo;{draft.transcript}&rdquo;</> : describe(draft)}
                 </p>
+                {sourceLabel && <p className="mt-0.5 text-sm text-muted-strong">{sourceLabel}, checked and confirmed</p>}
               </div>
             </div>
-          </li>
-        ))}
-      </ul>
+          </Step>
+        )}
 
-      {result.service ? (
-        <div className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-sage p-5">
-          <span className="font-semibold text-charcoal">Products used for service {result.service.reference}</span>
-          <span className="text-2xl font-extrabold text-forest" data-testid="service-cost">
-            {formatRupees(result.service.costAfter)}
-          </span>
-        </div>
-      ) : result.transactionCost ? (
-        <div className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-sage p-5">
-          <span className="font-semibold text-charcoal">{result.intent === "RECEIVE" ? "Value of stock received" : result.intent === "WASTE" ? "Value of product wasted" : "Product cost of this entry"}</span>
-          <span className="text-2xl font-extrabold text-forest">{formatRupees(result.transactionCost)}</span>
-        </div>
-      ) : null}
+        <Step n={draft ? 2 : 1} title="What changed in stock">
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {result.changes.map((c) => (
+              <li key={c.code} className="card p-5" data-testid={`impact-${c.code}`}>
+                <p className="label-caps text-muted-strong">{c.name}</p>
+                <div className="mt-3 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-muted-strong">Before</p>
+                    <p className="whitespace-nowrap text-2xl font-bold text-muted-strong">{formatQty(c.before, c.baseUnit)}</p>
+                  </div>
+                  <ArrowRight className="mb-2 size-6 shrink-0 text-muted" aria-hidden />
+                  <div className="text-right">
+                    <p className="text-sm text-muted-strong">Now</p>
+                    <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none text-forest">
+                      <CountTo from={c.before} to={c.after} unit={c.baseUnit} testId={`after-${c.code}`} />
+                    </p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Step>
 
-      {result.newAlerts.map((a) => (
-        <div key={a.code} role="status" className="rounded-[1.25rem] border border-amber-line bg-amber p-5" data-testid={`new-alert-${a.code}`}>
-          <p className="label-caps flex items-center gap-2 text-amber-ink">
-            <ShoppingBag className="size-4" aria-hidden /> New: Time to order
-          </p>
-          <p className="mt-1.5 text-charcoal">{a.message}</p>
-          <Link href={`/stock/${a.code}#order`} className="btn btn-quiet -ml-3 mt-1">
-            See how much to order
-          </Link>
-        </div>
-      ))}
-      {result.resolvedAlerts.map((a) => (
-        <div key={a.code} role="status" className="rounded-[1.25rem] border border-sage-strong bg-sage p-5" data-testid={`resolved-alert-${a.code}`}>
-          <p className="label-caps text-forest">Order warning cleared</p>
-          <p className="mt-1.5 text-charcoal">{a.message}</p>
-        </div>
-      ))}
+        <Step n={draft ? 3 : 2} title="What it means for the business">
+          <div className="space-y-3">
+            {result.service ? (
+              <div className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-sage p-5">
+                <span className="font-semibold text-charcoal">Product cost of service {result.service.reference}</span>
+                <span className="text-2xl font-extrabold text-forest" data-testid="service-cost">
+                  {formatRupees(result.service.costAfter)}
+                </span>
+              </div>
+            ) : result.transactionCost ? (
+              <div className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-sage p-5">
+                <span className="font-semibold text-charcoal">
+                  {result.intent === "RECEIVE" ? "Value of stock received" : result.intent === "WASTE" ? "Value of product lost" : "Product cost of this entry"}
+                </span>
+                <span className="text-2xl font-extrabold text-forest">{formatRupees(result.transactionCost)}</span>
+              </div>
+            ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+            {result.newAlerts.map((a) => (
+              <div key={a.code} role="status" className="rounded-[1.25rem] border border-amber-line bg-amber p-5" data-testid={`new-alert-${a.code}`}>
+                <p className="label-caps flex items-center gap-2 text-amber-ink">
+                  <ShoppingBag className="size-4" aria-hidden /> New: Time to order
+                </p>
+                <p className="mt-1.5 text-charcoal">{a.message}</p>
+                <Link href={`/stock/${a.code}#order`} className="btn btn-quiet -ml-3 mt-1">
+                  See how much to order
+                </Link>
+              </div>
+            ))}
+            {o?.added.map((c) => (
+              <div key={c.id} role="status" className="rounded-[1.25rem] border border-coral-line bg-coral p-5" data-testid={`added-${c.id}`}>
+                <p className="label-caps flex items-center gap-2 text-coral-ink">
+                  <PackageMinus className="size-4" aria-hidden /> New: {c.label}
+                </p>
+                <p className="mt-1.5 text-charcoal">
+                  {c.name}: {c.headline}. It now shows in Things to do.
+                </p>
+              </div>
+            ))}
+            {result.resolvedAlerts.map((a) => (
+              <div key={a.code} role="status" className="rounded-[1.25rem] border border-sage-strong bg-sage p-5" data-testid={`resolved-alert-${a.code}`}>
+                <p className="label-caps text-forest">Order warning cleared</p>
+                <p className="mt-1.5 text-charcoal">{a.message}</p>
+              </div>
+            ))}
+            {o?.cleared.map((c) => (
+              <div key={c.id} role="status" className="rounded-[1.25rem] border border-sage-strong bg-sage p-5" data-testid={`cleared-${c.id}`}>
+                <p className="label-caps flex items-center gap-2 text-forest">
+                  <ClipboardList className="size-4" aria-hidden /> Cleared: {c.label}
+                </p>
+                <p className="mt-1.5 text-charcoal">{c.name} is now recorded, so its stock and cost are complete.</p>
+              </div>
+            ))}
+
+            {o && (
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="card p-4">
+                  <dt className="text-sm text-muted-strong">Things to do</dt>
+                  <dd className="mt-1 text-xl font-extrabold" data-testid="outlook-todo">
+                    {o.thingsToDoBefore === o.thingsToDoAfter ? o.thingsToDoAfter : `${o.thingsToDoBefore} → ${o.thingsToDoAfter}`}
+                  </dd>
+                </div>
+                <div className="card p-4">
+                  <dt className="text-sm text-muted-strong">Money that needs a look</dt>
+                  <dd className="mt-1 text-xl font-extrabold" data-testid="outlook-money">
+                    {moneyChanged ? `${formatRupees(o.moneyBefore)} → ${formatRupees(o.moneyAfter)}` : formatRupees(o.moneyAfter)}
+                  </dd>
+                </div>
+              </dl>
+            )}
+          </div>
+        </Step>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link href="/demo" className="btn btn-primary">
           See updated dashboard
+        </Link>
+        <Link href="/todo" className="btn btn-secondary">
+          Things to do
         </Link>
         <Link href={`/activity/${result.transactionId}`} className="btn btn-secondary">
           View entry

@@ -5,7 +5,7 @@ import type { DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
 import { formatDateTime, formatNumber, formatRupees, formatTime, relativeDayLabel, unitLabel } from "@/lib/format";
 import { getBalances, loadCatalog, type CatalogProduct } from "@/lib/ledger/catalog";
-import { businessDayStart } from "@/lib/time";
+import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, firstMovementByProduct, wasteEvents } from "./facts";
 import { MIN_USAGE_DAYS, USAGE_WINDOW_DAYS, computeReplenishment, type ReplenishmentInfo } from "./replenishment";
 
@@ -104,7 +104,7 @@ function orderSoonCard(r: ReplenishmentInfo): InsightCard {
 }
 
 async function wasteCards(db: DbLike, sessionId: string, catalog: CatalogProduct[], now: Date): Promise<InsightCard[]> {
-  const events = await wasteEvents(db, sessionId, businessDayStart(now, -(WASTE_CARD_DAYS - 1)), now);
+  const events = await wasteEvents(db, sessionId, businessDayStart(now, -(WASTE_CARD_DAYS - 1)), throughNow(now));
   const byProduct = new Map<string, typeof events>();
   for (const e of events) byProduct.set(e.productId, [...(byProduct.get(e.productId) ?? []), e]);
   return [...byProduct.entries()].map(([productId, list]) => {
@@ -150,7 +150,7 @@ async function excessCards(
   now: Date,
 ): Promise<InsightCard[]> {
   const from = businessDayStart(now, -EXCESS_LOOKBACK_DAYS);
-  const usage = await amountsByProductDay(db, sessionId, "CONSUME", from, now);
+  const usage = await amountsByProductDay(db, sessionId, "CONSUME", from, throughNow(now));
   const firstMoves = await firstMovementByProduct(db, sessionId);
   const cards: InsightCard[] = [];
   for (const r of replenishment) {
@@ -282,6 +282,13 @@ async function mismatchCards(db: DbLike, sessionId: string, catalog: CatalogProd
     });
   }
   return cards;
+}
+
+/** Rupees that need a look, from recorded values only: logged waste plus slow stock on the shelf. */
+export function moneyToLookAt(cards: InsightCard[]) {
+  const wasted = money(sum(cards.filter((c) => c.kind === "WASTE" && c.amount).map((c) => dec(c.amount!))));
+  const idle = money(sum(cards.filter((c) => c.kind === "EXCESS" && c.amount).map((c) => dec(c.amount!))));
+  return { wasted, idle, total: wasted.plus(idle) };
 }
 
 export type InsightsBundle = {

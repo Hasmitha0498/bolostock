@@ -6,9 +6,9 @@ import { BUSINESS } from "@/lib/demo/fixture";
 import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
 import { formatNumber, unitLabel } from "@/lib/format";
 import { getServiceCost } from "@/lib/ledger/catalog";
-import { businessDateKey, businessDayStart } from "@/lib/time";
+import { businessDateKey, businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
-import { computeInsights, EXCESS_LOOKBACK_DAYS, type InsightCard } from "./insights";
+import { computeInsights, EXCESS_LOOKBACK_DAYS, moneyToLookAt, type InsightCard } from "./insights";
 import { USAGE_WINDOW_DAYS, type ReplenishmentInfo } from "./replenishment";
 
 /* ------------------------------------------------------------------ activity */
@@ -285,13 +285,13 @@ export async function getProductDetail(db: DbLike, sessionId: string, code: stri
   const st = statusOf(r, bundle.cards);
 
   const todayFrom = businessDayStart(now, 0);
-  const todayUsage = sum((await amountsByProductDay(db, sessionId, "CONSUME", todayFrom, now)).filter((u) => u.productId === p.id).map((u) => u.quantity));
+  const todayUsage = sum((await amountsByProductDay(db, sessionId, "CONSUME", todayFrom, throughNow(now))).filter((u) => u.productId === p.id).map((u) => u.quantity));
   const usage30 = sum(
-    (await amountsByProductDay(db, sessionId, "CONSUME", businessDayStart(now, -EXCESS_LOOKBACK_DAYS), now))
+    (await amountsByProductDay(db, sessionId, "CONSUME", businessDayStart(now, -EXCESS_LOOKBACK_DAYS), throughNow(now)))
       .filter((u) => u.productId === p.id)
       .map((u) => u.quantity),
   );
-  const waste = (await wasteEvents(db, sessionId, businessDayStart(now, -90), now)).filter((w) => w.productId === p.id);
+  const waste = (await wasteEvents(db, sessionId, businessDayStart(now, -90), throughNow(now))).filter((w) => w.productId === p.id);
   const history = await listActivity(db, sessionId, { productId: p.id, limit: 40 });
 
   const avg = r.avgDaily;
@@ -352,7 +352,7 @@ function fmtQty(value: Decimal, unit: string) {
 export async function getDashboard(db: DbLike, sessionId: string, now = new Date()) {
   const bundle = await computeInsights(db, sessionId, now);
   const weekFrom = businessDayStart(now, -6);
-  const usage = await amountsByProductDay(db, sessionId, "CONSUME", weekFrom, now);
+  const usage = await amountsByProductDay(db, sessionId, "CONSUME", weekFrom, throughNow(now));
   const weekCost = money(sum(usage.map((u) => u.cost)));
 
   const byCategory = new Map<string, Decimal>();
@@ -385,8 +385,7 @@ export async function getDashboard(db: DbLike, sessionId: string, now = new Date
   });
 
   // Where money needs a look, from recorded values only: waste cost and stock sitting unused.
-  const wasted = money(sum(bundle.cards.filter((c) => c.kind === "WASTE" && c.amount).map((c) => dec(c.amount!))));
-  const idle = money(sum(bundle.cards.filter((c) => c.kind === "EXCESS" && c.amount).map((c) => dec(c.amount!))));
+  const { wasted, idle } = moneyToLookAt(bundle.cards);
   const runningOut = bundle.cards.filter((c) => c.kind === "ORDER_SOON").map((c) => c.productName);
   const unrecorded = bundle.cards.filter((c) => c.kind === "MISSING_ENTRY").map((c) => c.productName);
 

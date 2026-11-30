@@ -35,6 +35,9 @@ test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await expect(page.getByTestId("after-p_developer20")).toHaveText("2,940 ml");
   await expect(page.getByTestId("service-cost")).toHaveText("₹414");
   await expect(page.getByTestId("new-alert-p_mocha53")).toContainText("below its order level of 800 g");
+  await expect(page.getByTestId("story-said")).toContainText("Priya used 40 g of Mocha 5.3 and 60 ml of Developer 20 vol for service 218.");
+  await expect(page.getByTestId("cleared-missing-218")).toBeVisible();
+  await expect(page.getByTestId("outlook-todo")).toHaveText("4");
 
   await page.getByRole("link", { name: "See updated dashboard" }).click();
   // Mocha now needs ordering and service 218 is no longer missing an entry.

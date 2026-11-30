@@ -159,4 +159,13 @@ export type CommitResult = {
   service: { reference: string; costBefore: string; costAfter: string } | null;
   newAlerts: AlertChange[];
   resolvedAlerts: AlertChange[];
+  /** Business picture before and after this entry (optional on results saved by older versions). */
+  outlook?: {
+    thingsToDoBefore: number;
+    thingsToDoAfter: number;
+    moneyBefore: string;
+    moneyAfter: string;
+    added: Array<{ id: string; kind: string; label: string; name: string; headline: string }>;
+    cleared: Array<{ id: string; kind: string; label: string; name: string; headline: string }>;
+  };
 };
