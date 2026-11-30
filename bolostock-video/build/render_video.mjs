@@ -36,14 +36,14 @@ const present = TL.slots.filter((s) => s.present);
 // inputs: 0 = frames, 1 = mix, 2.. = real slot recordings overlaid full-frame in their time windows
 const ffArgs = ["-hide_banner", "-loglevel", "error", "-y", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-",
   "-i", path.join(ROOT, "build/out/mix.wav")];
-let filter = "[0:v]format=yuv420p[base0]"; let last = "base0";
+let filter = "[0:v]scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p[base0]"; let last = "base0";
 present.forEach((s, i) => {
   ffArgs.push("-itsoffset", String(s.start), "-i", path.join(ROOT, s.file));
   filter += `;[${i + 2}:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0xF7F7F2,fps=${FPS}[r${i}]`;
   filter += `;[${last}][r${i}]overlay=enable='between(t,${s.start},${s.end})':eof_action=pass[base${i + 1}]`; last = `base${i + 1}`;
 });
 ffArgs.push("-filter_complex", filter, "-map", `[${last}]`, "-map", "1:a",
-  "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", String(FPS),
+  "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-r", String(FPS),
   "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest", "-movflags", "+faststart", out);
 const ff = spawn(FF, ffArgs, { stdio: ["pipe", "inherit", "inherit"] });
 const t0 = Date.now();
