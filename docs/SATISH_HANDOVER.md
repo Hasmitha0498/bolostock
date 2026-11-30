@@ -1,0 +1,89 @@
+# Handover to Satish: build and integrate BoloStock voice
+
+**Deadline:** submission closes **30 Nov 2026, 11:59 PM IST**. Voice is the one missing piece.
+**Repo:** https://github.com/Hasmitha0498/bolostock (public) · **Live app:** https://bolostock.vercel.app
+
+## Where things stand
+
+Everything except speech is built, tested and live: the database (Supabase), the stock ledger,
+review and confirm, corrections, Things to do, Ask BoloStock, and the money summary on Home.
+On the live site the microphone says **"Voice isn't switched on yet"**, and people type entries instead.
+Your package flips that to real speech. **No screen, database or calculation needs to change.**
+
+## What you build (and only this)
+
+A headless module in `packages/voice/` that:
+
+1. Records audio in the browser (start, stop, cancel, clear states).
+2. Turns speech into text (Indian English, `en-IN`) on the **server**, with keys kept server side.
+3. Turns the text into one JSON object in the frozen contract `VoiceInterpretationV1`.
+
+It must **never** write to the database, calculate stock or cost, or make up a product or number
+that wasn't said. If unsure, return `NEEDS_CLARIFICATION` with `issues` and `alternatives`.
+
+Full brief, exports and recorder states: [`packages/voice/README.md`](../packages/voice/README.md).
+Contract (do not change without agreeing): [`packages/contracts/voice.ts`](../packages/contracts/voice.ts)
+and its runtime schema [`voice-schema.ts`](../packages/contracts/voice-schema.ts). Unknown fields are rejected.
+
+## Test data you can use straight away
+
+- `fixtures/voice/voice-context.sample.json`: the 10 products, aliases and allowed units, 4 people, service numbers. This is exactly what the server passes to `interpretAudio` / `interpretText` as `context`.
+- `fixtures/voice/voice-fixtures.json`: 15 transcripts with the expected JSON (5 golden + 10 edge cases).
+
+Must work by voice, in natural wording (not only these exact sentences):
+
+| Say | Your JSON must contain |
+|---|---|
+| "Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218." | `CONSUME`, 2 lines (`p_mocha53` 40 g, `p_developer20` 60 ml), `actorName: "Priya"`, `serviceReference: "218"` |
+| "We received two tubes of Mocha 5.3." | `RECEIVE`, `quantity: 2`, `unit: "tube"` (the app converts to 200 g; don't) |
+| "We threw away 50 ml of toner because it spilled." | `WASTE`, `wasteReason: "Spilled"` |
+| "On service 218, change developer from 60 to 50 ml." | `CORRECT`, `correction: { targetReference: "218", spokenProduct: "developer", oldQuantity: 60, newQuantity: 50, unit: "ml" }` |
+| "What should I order?" / "How much Mocha is left?" / "What did products cost this week?" / "What was wasted?" | `ASK` with `question.kind` `LOW_STOCK` / `CURRENT_STOCK` (+ `productId`) / `USAGE_COST` (+ `period`) / `WASTE_SUMMARY` |
+
+Things the app already does with your output (so you don't have to):
+- **Checks misheard numbers.** If "14" comes through as "40", the review screen says "That's about 3× more than usual… Is 40 g right?" Just pass the number you heard.
+- **Converts packs** (tubes, bottles, tins) using the catalogue.
+- **Fills the person from the service** if only the service number is said.
+- **Clears "Nothing recorded yet"** when a usage entry for that service is saved.
+
+## How it plugs in (2 lines, then deploy)
+
+1. Server, `lib/integrations/voice-engine.ts`:
+   ```ts
+   import * as satishVoice from "@/packages/voice/src";
+   export const voiceEngine: VoiceEngine | null = satishVoice;
+   ```
+2. Browser, `lib/integrations/voice-client.ts`:
+   ```ts
+   import { createVoiceRecorder } from "@/packages/voice/src";
+   export function createBrowserRecorder(options: VoiceRecorderOptions) { return createVoiceRecorder(options); }
+   ```
+   If you split client and server entry points, change these two imports accordingly.
+3. Provider key in Vercel (server only, never `NEXT_PUBLIC_`), then `npx vercel deploy --prod`.
+
+Flow after that: mic → your recorder emits `READY` with audio → app posts it to `POST /api/voice/interpret`
+→ your `interpretAudio()` → schema check → the same review screen → person confirms → saved.
+
+## Run it locally
+
+```bash
+npm install
+npm run db:local        # local PostgreSQL on :54329, leave running
+echo "DATABASE_URL=postgres://bolostock:bolostock@localhost:54329/bolostock" > .env.local
+npm run db:migrate
+npm run dev             # http://localhost:3000, the dev simulator replays the fixtures
+```
+
+## Done means
+
+- [ ] `npm run check` passes (lint, types, 36 tests including the voice contract tests)
+- [ ] All 5 golden commands work by **real microphone** on https://bolostock.vercel.app (HTTPS), with different wording too
+- [ ] Unknown or unclear speech returns `NEEDS_CLARIFICATION` or `UNSUPPORTED`, never a guess
+- [ ] Missing key, denied microphone, timeout and empty audio give stable error codes; the app still loads
+- [ ] No keys in the repo or in browser code
+- [ ] `packages/voice/README.md` updated: provider, env variable names, tested browsers and accents, known limits, cost per minute
+
+## How to send it
+
+Branch `voice`, pull request into `main`, touching only `packages/voice/`, the two plug-point files
+and `.env.example` (variable names only). Ask Hasmitha to add you as a collaborator if you can't push.
