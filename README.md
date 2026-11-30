@@ -133,4 +133,4 @@ The video link will be added here once the final cut with real voice is publishe
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved by the authors for now.
+MIT. See [LICENSE](LICENSE). The sample salon, its people and figures are fictional.

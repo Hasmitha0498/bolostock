@@ -57,5 +57,6 @@
   "description": "BoloStock: voice-first stock tracking for small businesses. Saluna Studio sample salon.",
   "engines": {
     "node": ">=20.9.0"
-  }
+  },
+  "license": "MIT"
 }
