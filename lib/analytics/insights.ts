@@ -175,8 +175,8 @@ async function excessCards(
         : `No use recorded in the past ${EXCESS_LOOKBACK_DAYS} days.`,
       why:
         lastsDays !== null
-          ? `At the recorded pace this would last about ${lastsDays} days${value ? `, with ${formatRupees(value.toString())} of product on the shelf` : ""}.`
-          : `${value ? `${formatRupees(value.toString())} of product is on the shelf. ` : ""}Recorded use may be missing, or the product may be slow to sell.`,
+          ? `At the recorded pace this would last about ${lastsDays} days${value ? `, with ${formatRupees(value.toString())} of product recorded in stock` : ""}.`
+          : `${value ? `${formatRupees(value.toString())} of product is recorded in stock. ` : ""}Recorded use may be missing, or the product may be slow to sell.`,
       todo: "Check upcoming services and expiry dates before ordering more.",
       figures: [
         { label: "Available", value: q(r.balance, p.baseUnit) },

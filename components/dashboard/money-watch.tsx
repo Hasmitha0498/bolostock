@@ -18,7 +18,7 @@ export function MoneyWatch({ data }: { data: Dashboard["moneyWatch"] }) {
   const total = wasted + idle;
   const rows = [
     wasted > 0 && { tone: "bg-coral-ink", text: `${formatRupees(data.wasted)} of product wasted this week` },
-    idle > 0 && { tone: "bg-forest-soft", text: `${formatRupees(data.idle)} sitting on the shelf (${list(data.idleProducts)})` },
+    idle > 0 && { tone: "bg-forest-soft", text: `${formatRupees(data.idle)} recorded in stock but slow to use (${list(data.idleProducts)})` },
     data.runningOut.length > 0 && {
       tone: "bg-[#b7791f]",
       text: `${list(data.runningOut)} ${data.runningOut.length === 1 ? "is" : "are"} about to run out, which can cost you services`,
@@ -37,7 +37,7 @@ export function MoneyWatch({ data }: { data: Dashboard["moneyWatch"] }) {
         {total > 0 ? `${formatRupees(total)} of product needs a look` : "A few things need a look"}
       </h2>
       {total > 0 && (
-        <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-sage" role="img" aria-label={`${formatRupees(data.wasted)} wasted, ${formatRupees(data.idle)} sitting on the shelf`}>
+        <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-sage" role="img" aria-label={`${formatRupees(data.wasted)} wasted, ${formatRupees(data.idle)} recorded in stock but slow to use`}>
           <div className="bg-coral-ink" style={{ width: `${(wasted / total) * 100}%`, minWidth: wasted > 0 ? 6 : 0 }} />
           <div className="bg-forest-soft" style={{ width: `${(idle / total) * 100}%` }} />
         </div>

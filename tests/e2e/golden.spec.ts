@@ -139,6 +139,38 @@ test("Landing page explains BoloStock and leads into the salon demo @mobile", as
   await expect(page.getByRole("heading", { name: "Are we ready for tomorrow?" })).toBeVisible();
 });
 
+test("Landing page: the product demo plays on click, the concept film stays secondary @mobile", async ({ page }) => {
+  await page.goto("/");
+  const demo = page.getByRole("heading", { name: "See BoloStock in action" });
+  const story = page.getByRole("heading", { name: "Why we built BoloStock" });
+  await expect(demo).toBeVisible();
+  // The product demo comes before the concept film on the page.
+  expect((await demo.boundingBox())!.y).toBeLessThan((await story.boundingBox())!.y);
+  // Nothing heavy loads until the visitor asks: no <video> and no YouTube iframe yet.
+  await expect(page.locator("video")).toHaveCount(0);
+  await expect(page.locator("iframe")).toHaveCount(0);
+
+  await page.getByTestId("product-demo-play").click();
+  const player = page.getByTestId("product-demo-player");
+  await expect(player).toHaveAttribute("src", "/media/bolostock-product-demo.mp4");
+  await expect(player.locator("track[kind=captions]")).toHaveAttribute("src", "/media/bolostock-product-demo.vtt");
+  const media = await page.request.get("/media/bolostock-product-demo.mp4", { headers: { Range: "bytes=0-1023" } });
+  expect([200, 206]).toContain(media.status());
+
+  await page.getByTestId("concept-film-play").click();
+  await expect(page.getByTestId("concept-film-player")).toHaveAttribute("src", /youtube-nocookie\.com\/embed\/c59tmuXOZ-Y/);
+  await expect(page.getByRole("link", { name: /Open on YouTube/ })).toHaveAttribute("href", "https://youtu.be/c59tmuXOZ-Y");
+
+  await page.getByTestId("see-it-demo").click();
+  await page.waitForURL(/\/demo$/);
+  // The submitted /demo link offers the same demo in place, without leaving or autoplaying.
+  await expect(page.getByTestId("product-demo-player")).toHaveCount(0);
+  await page.getByTestId("watch-demo").click();
+  await expect(page.getByTestId("product-demo-player")).toHaveAttribute("src", "/media/bolostock-product-demo.mp4");
+  await page.getByTestId("watch-demo").click();
+  await expect(page.getByTestId("product-demo-player")).toHaveCount(0);
+});
+
 test("Readiness: one entry reveals tomorrow's shortage, a what-if, and a receipt fixes it @mobile", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Are we ready for tomorrow?" })).toBeVisible();

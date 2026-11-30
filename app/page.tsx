@@ -29,6 +29,9 @@ import { Logo } from "@/components/layout/logo";
 import { HeroStory } from "@/components/landing/hero-story";
 import { Reveal } from "@/components/landing/reveal";
 import { ResultBand } from "@/components/landing/result-band";
+import { ConceptFilm } from "@/components/landing/concept-film";
+import { ProductDemoVideo } from "@/components/landing/product-demo-video";
+import { PRODUCT_DEMO } from "@/components/landing/videos";
 import { ShelfIllustration } from "@/components/landing/shelf-illustration";
 
 export const dynamic = "force-dynamic";
@@ -94,6 +97,7 @@ export default async function LandingPage() {
             <Logo compact />
           </Link>
           <nav aria-label="Page" className="hidden items-center gap-6 text-sm font-semibold text-muted-strong md:flex">
+            <a href="#see-it" className="hover:text-forest">See it in action</a>
             <a href="#problem" className="hover:text-forest">The problem</a>
             <a href="#how" className="hover:text-forest">How it works</a>
             <a href="#results" className="hover:text-forest">What you get</a>
@@ -132,6 +136,31 @@ export default async function LandingPage() {
         </section>
         </div>
 
+        {/* Product demo: the real app, recorded on the live site */}
+        <section id="see-it" aria-labelledby="see-it-title" className="scroll-mt-20 border-t border-line bg-surface">
+          <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:py-16">
+            <div className="flex flex-col gap-2 text-center">
+              <p className="label-caps text-forest-soft">Product demo · {PRODUCT_DEMO.seconds} seconds</p>
+              <h2 id="see-it-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                See BoloStock in action
+              </h2>
+              <p className="mx-auto max-w-xl text-lg text-muted-strong">One spoken stock update. One problem spotted before tomorrow.</p>
+            </div>
+            <div className="mt-8">
+              <ProductDemoVideo />
+            </div>
+            <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-muted-strong">
+              Recorded on the live site: a spoken entry is understood, checked, confirmed and saved, and tomorrow&apos;s plan updates.
+              Waiting time is sped up.
+            </p>
+            <div className="mt-6 flex justify-center">
+              <Link href="/demo" className="btn btn-primary px-6" data-testid="see-it-demo">
+                Try the live salon demo <ArrowRight className="size-5" aria-hidden />
+              </Link>
+            </div>
+          </div>
+        </section>
+
         <ResultBand />
 
         {/* Problem */}
@@ -163,6 +192,20 @@ export default async function LandingPage() {
                   </div>
                 </Reveal>
               ))}
+            </div>
+
+            {/* Concept film: the story behind the product (submitted on YouTube) */}
+            <div className="mt-14 grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]" aria-labelledby="story-title">
+              <div>
+                <p className="label-caps text-muted-strong">Concept film</p>
+                <h3 id="story-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  Why we built BoloStock
+                </h3>
+                <p className="mt-3 max-w-md text-lg text-muted-strong">
+                  The problem behind shared stock, and why we wanted a simpler way to manage it.
+                </p>
+              </div>
+              <ConceptFilm />
             </div>
           </div>
         </section>

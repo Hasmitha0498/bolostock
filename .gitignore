@@ -65,3 +65,12 @@ __pycache__/
 
 # local tool settings
 /.claude/
+
+# product demo video: generated captures, renders and recordings
+/video/product-demo/capture/
+/video/product-demo/work/
+/video/product-demo/overlays/
+/video/product-demo/output/
+/video/product-demo/narration/*
+!/video/product-demo/narration/README.md
+/video/product-demo/voice/*
