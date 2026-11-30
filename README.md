@@ -1,84 +1,103 @@
 # BoloStock
 
-**Are we ready for tomorrow? Say what you used, and BoloStock tells you whether your stock can cover the services you've booked.**
+**Say what you used. See whether your stock covers tomorrow's booked services, and what to do if it doesn't.**
 
-Knowing what's left is useful. Knowing whether you can serve tomorrow's customers is what changes how you run the business.
+[![CI](https://github.com/Hasmitha0498/bolostock/actions/workflows/ci.yml/badge.svg)](https://github.com/Hasmitha0498/bolostock/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-194D43.svg)](LICENSE)
+
+**Live demo:** https://bolostock.vercel.app · **Releases:** [GitHub releases](https://github.com/Hasmitha0498/bolostock/releases) ·
+Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and small business.
 
 *Bolo* means "speak" in Hindi.
 
-**Live demo:** https://bolostock.vercel.app · **Release:** [v0.2.0-beta.1](https://github.com/Hasmitha0498/bolostock/releases) · Built for Scaler × Wispr Flow: *India Runs on Voice* (Livelihoods and small business)
-
-![BoloStock landing page](docs/images/landing.jpg)
+![BoloStock Home: are we ready for tomorrow?](docs/images/dashboard.jpg)
 
 ## The problem
 
-In a salon, workshop or hotel, many people take small amounts from the same shelf all day.
-Nobody stops to fill in a stock form, so records drift, orders come too late or too big,
-waste goes unnoticed, and the owner finds out a product has run short when the customer is already in the chair.
+In a salon, workshop or hotel, many people take small amounts from the same shelf all day. Nobody stops to fill in a
+stock form, so the record drifts from the shelf. The owner finds out a product has run short when the customer is
+already in the chair, and the supplier needs three days.
 
-## What BoloStock does today
+Knowing what's left is useful. Knowing whether you can serve tomorrow's customers is what changes how you run the business.
 
-This beta proves the idea end to end with **Saluna Studio**, a fictional salon (all data is sample data):
+## What BoloStock does
 
-- **Are we ready for tomorrow?** Home compares what tomorrow's booked services need (appointments × the salon's own estimate per service) with recorded stock, and says *Looks covered* or *Needs attention*, with the gap in grams.
-- **Tomorrow's plan:** every product the plan needs, how the numbers were worked out, plain next steps (check the shelf, the supplier's lead time, review appointments), a **what-if** ("Can we take one more lightening appointment?") that books nothing, and simple editing of appointments and per-service estimates.
-- **Record stock in one sentence:** usage, deliveries and waste, several products at once. Packs convert from the catalogue (2 tubes × 100 g = 200 g).
-- **Check before saving:** every entry is shown back for confirmation, and unusual amounts are flagged ("6× more than usual, is 400 g right?").
-- **One trusted ledger:** PostgreSQL, atomic saves, no double saves on retry, corrections that keep the original.
-- **Know what to do:** time to order (from real usage and supplier lead time), money that needs a look (waste and slow stock in ₹), services with nothing recorded, product cost per service.
-- **Ask in plain words:** "Are we ready for tomorrow?", "Can we take one more lightening appointment?", "What should I order?". Answers come from the ledger, never invented.
+The demo runs on **Saluna Studio**, a fictional salon. Every name and number in it is sample data.
 
-**Voice status:** voice capture and speech understanding are being built by teammate Satish as a separate package.
-The app is fully wired for it (contract, adapter, UI states, tests). Until it is connected, the live demo says so honestly,
-and visitors type an entry or start from a ready example, which goes through exactly the same checks.
+| | |
+|---|---|
+| **Record in one sentence** | Usage, deliveries and waste, several products at once. Packs convert from the catalogue (1 tin × 500 g = 500 g). Unusual amounts are flagged before saving. |
+| **Check, then save** | Every entry is shown back. Nothing changes until a person confirms. Saves are atomic and never counted twice. Corrections keep the original. |
+| **Are we ready for tomorrow?** | Tomorrow's booked appointments × the salon's own estimate per service, compared with recorded stock: *Looks covered*, *Needs attention* or *Needs checking*. |
+| **What to do** | Check the shelf, the supplier's lead time, review the appointments. A what-if ("Can we take one more lightening appointment?") books nothing. |
+| **Run the shelf** | Time to order, money that needs a look (waste, slow stock), services with nothing recorded, product cost per service. |
+| **Ask in plain words** | "Are we ready for tomorrow?", "What should I order?". Answers come from the ledger, never invented. |
 
-![Home: are we ready for tomorrow?](docs/images/dashboard.jpg)
+### Status
 
-![Saved screen: one entry, and tomorrow's plan changes](docs/images/saved.jpg)
+| Part | Status |
+|---|---|
+| Website, ledger, readiness, insights, per-visitor demo | **Live** at https://bolostock.vercel.app |
+| Voice capture and speech understanding | **Not live yet.** Built by Satish in a separate package against a typed contract. Until it is connected, the app says so and people type the same entry, which gets exactly the same checks. |
 
-## Try the demo (2 minutes)
-
-The canonical scenario (`lib/demo/scenario.ts`), checked by tests and by the [readiness workbook](docs/BoloStock_Readiness_Check.xlsx):
+## Try it in two minutes
 
 | Step | Bleach recorded | Tomorrow needs | Result |
 |---|---|---|---|
 | Start | 120 g | 2 lightening × 50 g = 100 g | Looks covered, 20 g to spare |
 | "Priya used 40 grams of bleach powder for service 218." | 80 g | 100 g | Needs attention, about 20 g short |
-| What-if: one more lightening appointment | 80 g | 150 g | About 70 g short (nothing booked) |
-| "We received one tin of bleach powder." (1 × 500 g) | 580 g | 100 g | Looks covered again |
+| What-if: one more lightening appointment | 80 g | 150 g | About 70 g short, nothing booked |
+| "We received one tin of bleach powder." | 580 g | 100 g | Looks covered again |
 
-1. Open https://bolostock.vercel.app and choose **Open the salon demo**. Home asks *Are we ready for tomorrow?*: 2 lightening appointments, 100 g needed, 120 g recorded.
-2. **Make an entry** → tap *"Priya used 40 grams of bleach powder for service 218."* → **Check this entry** → **Confirm and save**. Bleach 120 g → **80 g**, service cost **₹112**, and the saved screen says **This also changes tomorrow's plan: about 20 g short**.
-3. **See tomorrow's plan**: the gap, how it was worked out, what to do, and **What if we add one more lightening?** (150 g needed, about 70 g short).
-4. **Make an entry** → *"We received one tin of bleach powder."* → **580 g**, tomorrow looks covered again.
-5. The earlier journey still works: *"Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218."* gives Mocha 830 g → 790 g, ₹414, and a correction from 60 to 50 ml gives ₹405 with the original kept.
-6. **Reset demo** restores the sample salon for you only.
+1. Open https://bolostock.vercel.app → **Open the salon demo**.
+2. **Make an entry** → tap *"Priya used 40 grams of bleach powder for service 218."* → **Check this entry** → **Confirm and save**.
+   Bleach goes from 120 g to 80 g, service 218 costs ₹112, and the saved screen says **This also changes tomorrow's plan**.
+3. **See tomorrow's plan**: the gap, how it was worked out, what to do, and **What if we add one more lightening?**
+4. **Make an entry** → *"We received one tin of bleach powder."* → 580 g, and tomorrow looks covered again.
+5. **Reset demo** restores the sample salon. It only affects your own copy.
 
-![Tomorrow's plan: what to do and a what-if](docs/images/plan.jpg)
+The same scenario is checked by the tests and by an Excel workbook with live formulas
+([docs/BoloStock_Readiness_Check.xlsx](docs/BoloStock_Readiness_Check.xlsx)).
 
-Every visitor gets an isolated copy of the salon. All numbers are calculated by the ledger, not animated between fixed states.
+![Saved screen: one entry, and tomorrow's plan changes](docs/images/saved.jpg)
 
-## Run locally
+## How it works
 
-Needs Node.js 20.9+ and npm.
+```
+Voice package (Satish)  →  host adapter  →  draft  →  person confirms  →  ledger (PostgreSQL)  →  readiness and insights
+ records, transcribes,      schema check,     validates,     nothing saved       atomic, idempotent,       tomorrow's needs vs stock,
+ proposes a typed entry     safe errors       prices         before this         corrections kept          order, waste, cost, answers
+```
+
+- **Voice proposes, the person confirms, the ledger decides.** The voice package returns a typed proposal
+  (`packages/contracts/voice.ts`). The website re-checks every product, unit, person and service.
+- **One source of truth.** Stock is the sum of ledger lines. Readiness, alerts, cost and answers are all read from it.
+- **Readiness is plain arithmetic.** Needed = booked appointments × estimate per appointment (set by the salon).
+  Short = needed − recorded, if positive. No model guesses a number. A booked service with no estimate shows *Needs checking*, never *covered*.
+- **Each visitor gets their own salon.** An HTTP-only cookie maps to an isolated copy of the sample data.
+
+## Run it locally
+
+Needs Node.js 20.9 or later.
 
 ```bash
 npm install
-npm run db:local          # throwaway PostgreSQL on :54329 (leave running), or use any PostgreSQL
-echo "DATABASE_URL=postgres://bolostock:bolostock@localhost:54329/bolostock" > .env.local
+npm run db:local          # throwaway PostgreSQL on :54329, leave it running
+cp .env.example .env.local   # then set DATABASE_URL=postgres://bolostock:bolostock@localhost:54329/bolostock
 npm run db:migrate
 npm run dev               # http://localhost:3000
 ```
 
-In development, a clearly labelled **development simulator** on Make an entry replays the voice contract fixtures. It is not speech recognition and is off in production.
+In development, a clearly labelled **development simulator** on *Make an entry* replays the voice test fixtures.
+It is not speech recognition, and it is off in production.
 
-### Docker
+### With Docker
 
 ```bash
-docker compose up --build   # http://localhost:3000
+docker compose up --build     # http://localhost:3000
 ```
 
-Starts PostgreSQL 17, applies migrations and serves the production build. No `.env` file or API keys needed.
+Starts PostgreSQL 17, applies migrations and serves the production build. No `.env` file or keys needed. CI checks this on every push.
 
 ### Environment variables
 
@@ -87,73 +106,65 @@ Starts PostgreSQL 17, applies migrations and serves the production build. No `.e
 | `DATABASE_URL` | Yes | PostgreSQL connection. Add `?sslmode=require` for managed hosts. |
 | `MIGRATION_DATABASE_URL` | No | Session connection for migrations (Supabase session pooler). Defaults to `DATABASE_URL`. |
 | `DATABASE_POOL_MAX` | No | Connections per server instance (default 5). |
-| `VOICE_SIMULATOR` | No | `on`/`off`. Default: on in development, off in production. |
+| `VOICE_SIMULATOR` | No | `on` or `off`. Default: on in development, off in production. |
 
-Voice provider keys belong to the voice package, are read on the server only and are never committed.
-
-### Database
-
-Drizzle ORM schema in `db/schema.ts`, SQL migrations in `db/migrations/` (`npm run db:migrate`, safe to run repeatedly).
-Sample data is **not** seeded globally: each visitor's session gets its own copy, derived from `lib/demo/fixture.ts`.
-Tomorrow's plan uses the `services` table (booked or cancelled appointments with a time and service type) and
-`service_material_requirements` (the salon's estimate of each product per appointment of a service type). These are planning
-estimates, not measurements, and the app says so.
-Starting balances are never stored; they come from an opening entry plus 30 days of sample history
-(Mocha 5.3: 1,320 g opening, 490 g used over 7 days, 830 g at demo start). Row-level security blocks Supabase's public REST API.
-
-## Architecture
-
-```
-Voice package (Satish)  →  lib/integrations/voice.ts  →  prepareDraft()  →  Review  →  commitDraft()  →  Ledger  →  Readiness + insights
-   records, transcribes,      schema check, catalogue      validates,        person      atomic,             PostgreSQL   tomorrow's needs vs stock,
-   returns a typed command    context, safe errors         prices, no save   confirms    idempotent                       order, waste, cost, answers
-```
-
-| Folder | What it holds |
-|---|---|
-| `app/` | Landing page (`/`), salon screens in `app/(app)/` (`/demo`, `/entry`, `/plan`, `/stock`, `/todo`, `/activity`, `/ask`) and API routes in `app/api/` |
-| `lib/ledger/` | Transaction engine: units, validation, atomic commit, corrections |
-| `lib/analytics/` | Tomorrow's readiness (`readiness.ts`), plan editing (`plan.ts`), order levels, Things to do, money summary, answers |
-| `lib/demo/` | Sample salon, canonical readiness scenario, per-visitor sessions, reset |
-| `lib/integrations/` | Voice adapter and the two plug points for the voice package |
-| `packages/contracts/` | Voice contract v1.0 (frozen) and v1.1 (readiness questions) with runtime schema |
-| `db/` | Schema and migrations |
-| `tests/` | Unit, integration (real PostgreSQL) and Playwright end-to-end tests |
-
-Stack: Next.js 16, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL (Supabase in production), Vercel.
+Voice provider keys belong to the voice package. They are read on the server only and never committed.
 
 ## Tests
 
 ```bash
-npm run check       # lint, types, 49 unit and integration tests (needs npm run db:local)
-npm run test:e2e    # production build + Playwright: golden path, correction and receipt, safety and isolation, landing page, readiness journey
+npm run check       # lint, types, unit and integration tests (needs npm run db:local)
+npm run test:e2e    # production build + Playwright on desktop and mobile
 ```
 
-The tests cover the readiness scenario (covered → 20 g short → what-if 70 g short → covered after a tin, cancelled appointments, missing estimates, what-ifs that change nothing), the PRD arithmetic, atomic multi-product saves, retries and double clicks, concurrent saves, session isolation,
-every voice fixture, and a fake voice engine (malformed output, unavailable, crashing and slow providers). They do not test real speech.
+They cover the readiness scenario (covered, 20 g short, the what-if, covered again after a tin, missing estimates,
+cancelled appointments), the original stock arithmetic, atomic multi-product saves, retries and double clicks,
+concurrent saves, session isolation, every voice fixture, and a fake voice engine (malformed, unavailable, crashing
+and slow providers). They do not test real speech.
 
-## Voice integration (for Satish)
+[CI](.github/workflows/ci.yml) runs all of them on every push and pull request, plus a Docker boot with no keys.
 
-The voice package lives in `packages/voice/` and must export `createVoiceRecorder`, `interpretAudio`, `interpretText`
-and `getVoiceAvailability` (optionally `speakText`), returning `VoiceInterpretationV1` (frozen) or `VoiceInterpretationV1_1`. Version 1.1 is a backward-compatible extension that only adds
-readiness question kinds (`TOMORROW_READINESS`, `SERVICE_CAPACITY` with `serviceType` and `count`, `MATERIAL_SHORTAGE`, `RECOMMENDED_ACTION`); every v1.0 message is still accepted.
-Connecting it takes two import lines: `lib/integrations/voice-engine.ts` (server) and `lib/integrations/voice-client.ts` (browser).
-The voice package never writes stock: the website validates, the person confirms, the ledger saves.
+## Project structure
 
-Full steps, test data and the acceptance checklist: [docs/SATISH_HANDOVER.md](docs/SATISH_HANDOVER.md) and [packages/voice/README.md](packages/voice/README.md).
+| Folder | What it holds |
+|---|---|
+| `app/` | Landing page (`/`), salon screens in `app/(app)/` (`/demo`, `/entry`, `/plan`, `/todo`, `/stock`, `/activity`, `/ask`), API routes in `app/api/` |
+| `components/` | Screens' building blocks, grouped by feature |
+| `lib/ledger/` | Transactions: units, validation, atomic commit, corrections |
+| `lib/analytics/` | Readiness, plan editing, order levels, Things to do, money summary, answers |
+| `lib/demo/` | Sample salon, the canonical readiness scenario, per-visitor sessions, reset |
+| `lib/integrations/` | Voice adapter and the two plug points for the voice package |
+| `packages/contracts/` | Voice contract (v1.0 frozen, v1.1 adds readiness questions) and its runtime schema |
+| `packages/voice/` | Satish's voice package |
+| `db/` | Drizzle schema and SQL migrations |
+| `fixtures/` | Voice test data, sample catalogue, readiness scenario and captured app results |
+| `tests/` | Unit, integration (real PostgreSQL) and Playwright tests |
+| `scripts/` | Local database, migrations, fixture export, workbook build |
+| `docs/` | Pitch deck, pitch scripts, readiness workbook, voice handover, screenshots |
+
+Stack: Next.js 16, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL (Supabase in production), Vercel.
+
+## Voice integration
+
+The voice package lives in `packages/voice/` and connects through two files:
+`lib/integrations/voice-engine.ts` (server) and `lib/integrations/voice-client.ts` (browser).
+Everything Satish needs, including a step-by-step checklist, is in [docs/SATISH_HANDOVER.md](docs/SATISH_HANDOVER.md).
 
 ## Deployment
 
-Production runs on Vercel (`vercel.json`: functions in Mumbai, build runs migrations) with Supabase PostgreSQL.
-Set `DATABASE_URL` (transaction pooler) and `MIGRATION_DATABASE_URL` (session pooler) in Vercel, then run `npx vercel deploy --prod`.
+Production runs on Vercel (functions in Mumbai; the build applies migrations) with Supabase PostgreSQL.
+Set `DATABASE_URL` (transaction pooler) and `MIGRATION_DATABASE_URL` (session pooler) in Vercel, then deploy from an
+up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deployed from the CLI, not on every push). Row-level security is on for every table, so Supabase's public REST API exposes nothing.
 
-## Demo video and pitch
+## Submission materials
 
-- **Pitch deck:** [BoloStock_Round2_Pitch_Deck.pdf](pitch-deck/BoloStock_Round2_Pitch_Deck.pdf).
-- **Pitch scripts (30 s, 60 s, 2 min):** [docs/pitch-scripts.md](docs/pitch-scripts.md).
-- **Readiness workbook:** [docs/BoloStock_Readiness_Check.xlsx](docs/BoloStock_Readiness_Check.xlsx). Excel formulas recompute the scenario and compare it with results captured from the app (`fixtures/readiness-app-results.json`). It does not connect to the live database. Rebuild with `python3 scripts/build-readiness-workbook.py` (needs `openpyxl` and `pycel`).
-- **Demo video (draft):** [BoloStock_Round2_v5.mp4](bolostock-video/output/BoloStock_Round2_v5.mp4). App screens in this cut were recorded with typed entries; the YouTube link will be added once the final cut with real voice is published.
+- **Pitch deck:** [docs/BoloStock_Pitch_Deck.pdf](docs/BoloStock_Pitch_Deck.pdf)
+- **Pitch scripts (30 s, 60 s, 2 min):** [docs/pitch-scripts.md](docs/pitch-scripts.md)
+- **Readiness workbook:** [docs/BoloStock_Readiness_Check.xlsx](docs/BoloStock_Readiness_Check.xlsx). Its formulas recompute the scenario and
+  compare it with results captured from the app. It does not connect to the live database. Rebuild: `python3 scripts/build-readiness-workbook.py`.
+- **Demo video:** submitted as a YouTube link.
 
-## Licence
+## Team and licence
 
-MIT. See [LICENSE](LICENSE). The sample salon, its people and figures are fictional.
+Hasmitha Rangaswamy (product, website, data) and Satish (voice). MIT licence, see [LICENSE](LICENSE).
+Saluna Studio, its people and its figures are fictional.
