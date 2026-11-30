@@ -108,13 +108,14 @@ const stateA = await retry("a_entry", () => run("a_entry", "bleach.wav", undefin
   await page.getByRole("link", { name: "Make an entry" }).first().click();
   await page.waitForURL(/\/entry$/);
   await page.getByRole("button", { name: "Tap to speak" }).waitFor({ timeout: 30_000 });
-  await page.waitForTimeout(1200);
+  mark("entry_ready");
+  await page.waitForTimeout(3000); // room for the narrator before Priya speaks
   const body = await speak(page, mark, clipSeconds, "bleach");
   if (body.data?.kind !== "DRAFT") throw new Error("expected a draft: " + JSON.stringify(body).slice(0, 300));
   console.log("heard:", body.data.interpretation.transcript);
   await page.waitForURL(/\/entry\/review\//);
   mark("review");
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(5000);
   await page.getByTestId("confirm-save").hover();
   await page.waitForTimeout(600);
   await page.getByTestId("confirm-save").click();
@@ -122,13 +123,15 @@ const stateA = await retry("a_entry", () => run("a_entry", "bleach.wav", undefin
   await page.getByTestId("readiness-changed-readiness-p_bleach").waitFor();
   mark("saved");
   await page.waitForTimeout(3500);
-  await page.getByTestId("readiness-changed-readiness-p_bleach").scrollIntoViewIfNeeded();
+  mark("scroll_start");
+  await page.getByTestId("readiness-changed-readiness-p_bleach").evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
+  await page.waitForTimeout(1400);
   mark("saved_warning");
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(4000);
   await page.getByRole("link", { name: "Home" }).first().click();
   await page.getByTestId("readiness-card").waitFor();
   mark("home_after");
-  await page.waitForTimeout(4500);
+  await page.waitForTimeout(5500);
 }));
 
 // Run B: "What should I do?" spoken on Make an entry
@@ -137,12 +140,15 @@ const stateB = await retry("b_ask", () => run("b_ask", "what-to-do.wav", stateA,
   await page.getByRole("button", { name: "Tap to speak" }).waitFor({ timeout: 30_000 });
   await page.waitForTimeout(800);
   await start();
-  await page.waitForTimeout(1000);
+  await page.waitForTimeout(1800);
   const body = await speak(page, mark, clipSeconds, "ask");
   if (body.data?.kind !== "ANSWER") throw new Error("expected an answer: " + JSON.stringify(body).slice(0, 300));
   console.log("heard:", body.data.interpretation.transcript, "| answer:", body.data.answer.title);
   await page.getByText(body.data.answer.title).first().waitFor();
   mark("answer");
+  await page.waitForTimeout(2500);
+  await page.getByText(body.data.answer.title).first().evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "start" }));
+  mark("answer_scrolled");
   await page.waitForTimeout(6000);
 }));
 
@@ -152,13 +158,13 @@ await run("c_whatif", null, stateB, async ({ page, start, mark }) => {
   await page.getByTestId("what-if").scrollIntoViewIfNeeded();
   await page.waitForTimeout(800);
   await start();
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2500);
   await page.getByTestId("what-if").click();
   mark("whatif_click");
   await page.getByTestId("what-if-result").waitFor();
   await page.getByTestId("what-if-result").scrollIntoViewIfNeeded();
   mark("whatif_result");
-  await page.waitForTimeout(4500);
+  await page.waitForTimeout(6000);
   const res = await page.request.get(`${BASE}/api/products`);
   const bleach = (await res.json()).data.products.find((p) => p.code === "p_bleach");
   console.log("bleach after what-if:", bleach.balance);

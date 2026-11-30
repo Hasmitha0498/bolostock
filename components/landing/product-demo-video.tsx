@@ -5,7 +5,7 @@ import { Play } from "lucide-react";
 import { PRODUCT_DEMO } from "./videos";
 
 /**
- * The 54-second product demo, recorded on the live site. Only the poster loads with the page;
+ * The one-minute product demo, recorded on the live site. Only the poster loads with the page;
  * the video loads and plays when the visitor presses the button (no autoplay with sound).
  */
 export function ProductDemoVideo({ startPlaying = false }: { startPlaying?: boolean }) {
@@ -40,7 +40,7 @@ export function ProductDemoVideo({ startPlaying = false }: { startPlaying?: bool
             type="button"
             onClick={() => setPlaying(true)}
             className="group absolute inset-0 size-full cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-forest/40"
-            aria-label={`Watch product demo, ${PRODUCT_DEMO.seconds} seconds`}
+            aria-label={`Watch product demo, ${PRODUCT_DEMO.spoken}`}
             data-testid="product-demo-play"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- static poster, sized by aspect-video */}
@@ -56,7 +56,7 @@ export function ProductDemoVideo({ startPlaying = false }: { startPlaying?: bool
             <span className="absolute inset-0 flex items-center justify-center bg-charcoal/0 transition-colors group-hover:bg-charcoal/10">
               <span className="flex items-center gap-2 rounded-full bg-forest px-3.5 py-2 text-sm font-bold text-white shadow-lg transition-transform group-hover:scale-105 sm:gap-3 sm:px-6 sm:py-3.5 sm:text-lg">
                 <Play className="size-4 fill-current sm:size-5" aria-hidden /> Watch product demo
-                <span className="font-semibold text-white/80">0:{String(PRODUCT_DEMO.seconds).padStart(2, "0")}</span>
+                <span className="font-semibold text-white/80">{PRODUCT_DEMO.clock}</span>
               </span>
             </span>
           </button>

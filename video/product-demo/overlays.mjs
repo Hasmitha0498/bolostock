@@ -23,11 +23,18 @@ async function render(name, html, transparent = true) {
 }
 
 // Headline bar: bottom centre, Deep Forest pill, white text.
-const headlines = [...new Set(T.headlines.map((h) => h.text))];
+const headlines = [...new Set(T.scenes.filter((x) => x.headline).map((x) => x.headline))];
 for (const [i, text] of headlines.entries()) {
   await render(`h${i}.png`, `<div style="position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center">
     <div style="background:#194D43;color:#fff;font-size:44px;font-weight:750;letter-spacing:-0.01em;padding:18px 42px;border-radius:999px">${text}</div></div>`);
 }
+// Opening card (opaque): sets the scene before the app appears.
+await render("intro.png", `<div style="height:1080px;display:flex;flex-direction:column;justify-content:center;padding:0 170px;background:#F7F7F2">
+  <div style="display:flex;align-items:center;gap:20px"><div style="width:78px;height:78px;border-radius:22px;background:#194D43;color:#fff;font-size:50px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
+  <div style="font-size:60px;font-weight:800;color:#194D43;letter-spacing:-0.02em">BoloStock</div></div>
+  <div style="margin-top:54px;font-size:112px;line-height:1.02;font-weight:800;color:#1D302A;letter-spacing:-0.035em">Are we ready<br>for tomorrow?</div>
+  <div style="margin-top:40px;font-size:40px;font-weight:600;color:#4F5D57">Saluna Studio, a sample salon. Two lightening clients are booked for tomorrow.</div></div>`, false);
+
 // End card (opaque).
 await render("end.png", `<div style="height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#F7F7F2">
   <div style="display:flex;align-items:center;gap:26px"><div style="width:120px;height:120px;border-radius:30px;background:#194D43;color:#fff;font-size:76px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
@@ -39,11 +46,11 @@ await render("end.png", `<div style="height:1080px;display:flex;flex-direction:c
 // Poster: the business insight, readable at thumbnail size.
 await render("poster.png", `<div style="height:1080px;background:#F7F7F2;padding:90px 110px;display:flex;flex-direction:column;justify-content:space-between">
   <div><div style="display:flex;align-items:center;gap:18px"><div style="width:72px;height:72px;border-radius:20px;background:#194D43;color:#fff;font-size:46px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
-  <div style="font-size:54px;font-weight:800;color:#194D43">BoloStock</div><div style="margin-left:18px;font-size:30px;font-weight:700;color:#194D43;background:#E3EEE8;padding:10px 22px;border-radius:999px">Product demo · 54 s</div></div>
+  <div style="font-size:54px;font-weight:800;color:#194D43">BoloStock</div><div style="margin-left:18px;font-size:30px;font-weight:700;color:#194D43;background:#E3EEE8;padding:10px 22px;border-radius:999px">Product demo · 1 min</div></div>
   <div style="margin-top:56px;font-size:92px;line-height:1.05;font-weight:800;color:#1D302A;letter-spacing:-0.03em">One spoken entry.<br>Tomorrow's problem, seen today.</div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px">
   ${[["2", "appointments tomorrow", "#fff", "#1D302A"], ["100 g", "bleach needed", "#fff", "#1D302A"], ["80 g", "recorded", "#fff", "#1D302A"], ["20 g", "short", "#F7E7CB", "#7A4B06"]]
     .map(([n, l, bg, c]) => `<div style="background:${bg};border:2px solid #E2E4DC;border-radius:32px;padding:38px 40px"><div style="font-size:96px;font-weight:800;color:${c};letter-spacing:-0.03em">${n}</div><div style="font-size:34px;font-weight:600;color:#4F5D57;margin-top:6px">${l}</div></div>`)
     .join("")}</div></div>`, false);
 await b.close();
-console.log("overlays:", headlines.length, "headlines, end card, poster");
+console.log("overlays:", headlines.length, "headlines, opening card, end card, poster");
