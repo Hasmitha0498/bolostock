@@ -1,102 +1,108 @@
-# packages/voice: Satish's voice package (handoff brief)
+# packages/voice: BoloStock live voice
 
-This folder is reserved for the **headless voice module** owned by Satish.
-The BoloStock website (database, ledger, screens, analytics) is already built and
-works without it. Live voice shows "not connected yet" until this package is plugged in.
-
-## The rule
+Headless voice module owned by Satish. It turns a spoken sentence into one
+`VoiceInterpretationV1` object (the frozen contract in
+[`packages/contracts/voice.ts`](../contracts/voice.ts)).
 
 **Voice proposes. BoloStock checks, confirms, saves and calculates.**
 This package never writes to the database, never calls `/api/transactions/commit`,
-never stores stock quantities, prices, costs or alerts, and never answers stock
-questions with numbers of its own.
+never stores stock, prices, costs or alerts, and never answers stock questions with numbers of its own.
 
-## What to build
+## How it works
 
 ```
-packages/voice/
-  src/index.ts          # public exports below
-  src/recorder.ts       # browser microphone capture
-  src/interpreter.ts    # transcript -> VoiceInterpretationV1
-  src/providers/...     # speech-to-text provider(s), server side
-  src/errors.ts         # stable error codes
-  test/...
-  README.md
-  .env.example.voice    # variable NAMES only, never real keys
+browser                                   server (/api/voice/interpret)
+-------                                   ------------------------------
+mic -> AudioWorklet -> 16 kHz mono WAV -> Gnani Prisma v3.0 speech-to-text (en-IN)
+                                          -> transcript
+                                          -> OpenRouter language model (strict JSON schema)
+                                          -> deterministic guards
+                                          -> contract schema check -> host prepareDraft() -> review screen
 ```
 
-### Required exports (`src/index.ts`)
+- **Recorder** (`src/recorder.ts`, browser): asks for the microphone only on tap, captures with an
+  AudioWorklet, downsamples to 16 kHz mono 16-bit WAV (about 32 KB per second, so 30 s is under 1 MB).
+  WAV is used because Gnani's REST endpoint does not accept the webm that Chrome records, so the
+  host's `preferredMimeTypes` option is ignored. Emits `IDLE`, `REQUESTING_PERMISSION`, `LISTENING`,
+  `PROCESSING`, `READY` (with `audio` and `mimeType: "audio/wav"`), `ERROR` (with `errorCode`) and `CANCELLED`.
+  Stops automatically at `maxDurationMs` (30 s) or `maxBytes`. Releases the microphone on stop, cancel and
+  dispose. Recordings shorter than 0.3 s or silent are rejected with `NO_AUDIO`.
+- **Speech-to-text** (`src/providers/gnani.ts`, server): `POST https://api.vachana.ai/stt/v3`, model
+  `prisma-v3.0`, `language_code=en-IN`. 9 s timeout, one retry on a 5xx. The audio is sent once and never stored.
+- **Interpreter** (`src/interpreter.ts`, `src/prompt.ts`, server): one OpenRouter call with a strict JSON schema
+  and the catalogue context (product ids, names, aliases, units, team names). No prices, balances or history are sent.
+- **Guards** (`src/guards.ts`): applied to every model answer before it leaves the package.
+  - A `productId` must exist in the catalogue context, otherwise it becomes `null`.
+  - `alternatives` are filtered to catalogue ids; an ambiguous match returns `NEEDS_CLARIFICATION` with `PRODUCT_AMBIGUOUS`.
+  - Every quantity must have been spoken (digits or words, see `src/numbers.ts`), otherwise it is dropped with `QUANTITY_UNCLEAR`. The model cannot invent a number.
+  - Units are normalised (`grams` -> `g`, `tubes` -> `tube`) but never converted. Packs stay packs.
+  - Unknown people, unknown service numbers and odd units are passed through as said: the host checks them against live data.
+  - Any model failure or unreadable answer becomes `UNSUPPORTED`, never a guess.
 
-```ts
-import type {
-  VoiceRecorderController, VoiceRecorderOptions, VoiceAvailability,
-  InterpretAudioArgs, InterpretTextArgs, VoiceInterpretationV1,
-} from "../../contracts/voice";
+## Exports
 
-export function createVoiceRecorder(options: VoiceRecorderOptions): VoiceRecorderController;   // browser
-export function interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretationV1>;       // server
-export function interpretText(args: InterpretTextArgs): Promise<VoiceInterpretationV1>;         // server
-export function getVoiceAvailability(): VoiceAvailability | Promise<VoiceAvailability>;          // server
-export function speakText?(text: string, options?: Record<string, unknown>): Promise<void>;      // optional
-```
+| Entry point | Exports | Used by |
+|---|---|---|
+| `src/client.ts` (browser, no keys) | `createVoiceRecorder`, `isRecordingSupported`, `VOICE_ERROR` | `lib/integrations/voice-client.ts` |
+| `src/server.ts` (imports `server-only`) | `interpretAudio`, `interpretText`, `getVoiceAvailability`, `engine` | `lib/integrations/voice-engine.ts` |
+| `src/index.ts` | types and `VOICE_ERROR` only | anyone |
 
-Please keep browser code (`createVoiceRecorder`) and server code (`interpretAudio`,
-`interpretText`, provider keys) in separate modules, so no key can reach a browser bundle.
-If that needs two entry points (for example `src/client.ts` and `src/server.ts`), say so
-and we change the two import lines below.
+`speakText` (text-to-speech) is not implemented: it is optional in the contract and not in the demo.
 
-### Recorder events
+## Environment variables (server only, never `NEXT_PUBLIC_`)
 
-`subscribe(listener)` must emit `{ state }` with these states, driven by what is really happening:
-`IDLE`, `REQUESTING_PERMISSION`, `LISTENING`, `UPLOADING`, `PROCESSING`,
-`READY` (with `audio: Blob` and `mimeType`), `ERROR` (with `errorCode`), `CANCELLED`.
+| Variable | Required | Meaning |
+|---|---|---|
+| `GNANI_API_KEY` | yes | Gnani Vachana API key (speech-to-text) |
+| `OPENROUTER_API_KEY` | yes | OpenRouter key (sentence understanding) |
+| `VOICE_LLM_MODEL` | no | Defaults to `google/gemini-3.7-flash` (Google endpoints only, no fallback) |
+| `VOICE_STT_KEYWORDS` | no | `1` sends product names to Gnani as keywords. Off by default: keyword boosting caused mishearings in an earlier project |
 
-Error codes the website already explains in plain English:
-`PERMISSION_DENIED`, `NO_AUDIO`, `UNSUPPORTED_BROWSER`, `PROVIDER_TIMEOUT`.
-Unavailability reasons: `PROVIDER_NOT_CONFIGURED` (missing key) and any other stable code.
+Without both keys, `getVoiceAvailability()` returns `{ available: false, reason: "PROVIDER_NOT_CONFIGURED" }`,
+the app boots normally and the microphone explains that voice isn't switched on. See `.env.example.voice`.
 
-## The frozen contract
+## Error codes
 
-- Types: [`packages/contracts/voice.ts`](../contracts/voice.ts) (`VoiceInterpretationV1`, `VoiceContextV1`, recorder types)
-- Runtime schema: [`packages/contracts/voice-schema.ts`](../contracts/voice-schema.ts). The host rejects any unknown field.
-- Do not change either file without agreement from both owners.
+Recorder `ERROR` events: `PERMISSION_DENIED`, `NO_AUDIO`, `UNSUPPORTED_BROWSER` (also on http pages: the microphone needs HTTPS or localhost), `AUDIO_TOO_LARGE`.
 
-Contract rules (PRD section 10): keep the transcript; never invent a product or number
-that wasn't said; set `productId` only for a safe catalogue match, otherwise `null` plus
-`alternatives`; return `NEEDS_CLARIFICATION` or `UNSUPPORTED` with `issues` instead of guessing;
-receipts in packs come back as `quantity: 2, unit: "tube"`. The host converts tubes to grams
-from the catalogue. Never hardcode pack sizes.
+Server failures are returned as an `UNSUPPORTED` interpretation (so the host shows "try again" and saves nothing),
+with the stable code in `issues[0].code`: `STT_FAILED`, `LLM_FAILED`, `PROVIDER_TIMEOUT`, `NO_AUDIO`,
+`UNSUPPORTED_AUDIO_FORMAT`, `EMPTY_TRANSCRIPT`, `MALFORMED_INTERPRETATION`. Missing keys throw
+`PROVIDER_NOT_CONFIGURED`, but the host checks availability first and answers `VOICE_UNAVAILABLE`.
 
-## Test data you can use without the website
-
-- `fixtures/voice/voice-context.sample.json`: the catalogue context (ten products, aliases, allowed units, four people, service references) exactly as the host will pass it.
-- `fixtures/voice/voice-fixtures.json`: 15 transcripts with the expected `VoiceInterpretationV1` and what the host will do with each (golden commands plus edge cases).
-- Regenerate both with `npm run voice:fixtures`.
-
-At least one live audio test with different natural wording is expected before handoff.
-Target: Indian-accented English (`en-IN`), Chrome on desktop and Android, over HTTPS.
-
-## How the website connects this package (two lines)
-
-1. Server: `lib/integrations/voice-engine.ts`
-   ```ts
-   import * as satishVoice from "@/packages/voice/src";
-   export const voiceEngine: VoiceEngine | null = satishVoice;
-   ```
-2. Browser: `lib/integrations/voice-client.ts`
-   ```ts
-   import { createVoiceRecorder } from "@/packages/voice/src";
-   export function createBrowserRecorder(options) { return createVoiceRecorder(options); }
-   ```
-
-Then `/api/voice/status` reports `LIVE`, the microphone on **Make an entry** becomes active,
-recorded audio is posted to `POST /api/voice/interpret` (multipart `audio`), the host validates
-your JSON against the schema and calls the same `prepareDraft()` used by every input,
-and the person reviews and confirms. Nothing else in the app changes.
-
-## Verify after merging
+## Tests
 
 ```bash
-npm run check          # lint, types, unit and integration tests (contract tests included)
-npm run test:e2e       # browser journeys
+npm run check                                              # includes packages/voice/test (no keys, no network)
+npx tsx --env-file=.env.local packages/voice/scripts/eval.ts   # live: 15 fixtures + 8 rewordings through the real model
 ```
+
+The unit tests replay all 15 fixtures through the guards with a stubbed model, and cover a number that was never
+spoken, a product id outside the catalogue, junk model output, empty audio, speech-to-text failure, webm rejection
+and missing keys.
+
+## Measured results (30 Nov 2026)
+
+| Check | Result |
+|---|---|
+| Gnani speech-to-text, 5 golden sentences (Gnani TTS voice, en-IN, 16 kHz WAV) | All numbers, units and service ids correct; one mishearing ("Moca" for "Mocha"), handled by the interpreter. 250 to 750 ms per clip |
+| Live interpreter eval (15 fixtures + 8 rewordings) | _to be filled after the live run_ |
+| Real microphone, 5 golden commands, different wording | _to be filled_ |
+| No-key Docker (`docker compose up --build`, no `.env`) | Home 200; voice reports `VOICE_UNAVAILABLE`; nothing saved |
+
+Tested browser: Chrome desktop (macOS). Target accent: Indian English. Hindi, Kannada and Hinglish are **not**
+tested and not advertised.
+
+## Cost
+
+- Gnani Prisma speech-to-text: Rs 20 per hour of audio, about **Rs 0.33 per minute**. A 5 to 10 second entry costs about Rs 0.03 to 0.06.
+- Language model: one short call per entry (about 1.5k input tokens of instructions and catalogue, about 150 output tokens).
+- At 40 entries a day of about 10 s each (about 200 minutes a month per salon), speech-to-text is about **Rs 67 a month** per salon, plus the language model calls.
+
+## Known limits
+
+- Indian-accented English only. Code-mixed Hindi/Kannada sentences are not tested.
+- Needs HTTPS (or localhost) for the microphone. Safari and Firefox are not yet tested.
+- Background noise and very fast speech can still produce a wrong number; the host's review screen and the
+  "about 3x more than usual" check are the safety net, and nothing saves without confirmation.
+- Gnani REST limit: 60 requests a minute per key.
