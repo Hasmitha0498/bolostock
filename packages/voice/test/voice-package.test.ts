@@ -58,6 +58,13 @@ describe("spoken numbers", () => {
     expect(wasSpoken(60, "Priya used forty grams")).toBe(false);
   });
 
+  it("keeps two numbers apart when 'and' does not follow hundred or thousand", () => {
+    const text = "priya used forty grams of mocha five point three and sixty ml of developer";
+    expect(wasSpoken(60, text)).toBe(true);
+    expect(wasSpoken(63, text)).toBe(false);
+    expect(wasSpoken(250, "two hundred and fifty ml")).toBe(true);
+  });
+
   it("normalises unit words", () => {
     expect(normaliseUnit("Grams")).toBe("g");
     expect(normaliseUnit("millilitres")).toBe("ml");

@@ -54,7 +54,9 @@ export function spokenNumbers(transcript: string): Set<number> {
   };
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
-    if (isNumberWord(w) || (w === "and" && run.length && i + 1 < words.length && isNumberWord(words[i + 1]))) {
+    // "and" joins only after a scale ("two hundred and fifty"); "three and sixty" is two numbers.
+    const joinsScale = w === "and" && run.length > 0 && run[run.length - 1] in SCALES && i + 1 < words.length && isNumberWord(words[i + 1]);
+    if (isNumberWord(w) || joinsScale) {
       if (w !== "and") run.push(w);
     } else {
       flush();
