@@ -5,7 +5,7 @@
 [![CI](https://github.com/Hasmitha0498/bolostock/actions/workflows/ci.yml/badge.svg)](https://github.com/Hasmitha0498/bolostock/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-194D43.svg)](LICENSE)
 
-**Live demo:** https://bolostock.vercel.app · **Releases:** [GitHub releases](https://github.com/Hasmitha0498/bolostock/releases) ·
+**Live demo:** https://bolostock.vercel.app · **Demo video:** https://youtu.be/c59tmuXOZ-Y · **Releases:** [GitHub releases](https://github.com/Hasmitha0498/bolostock/releases) ·
 Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and small business.
 
 *Bolo* means "speak" in Hindi.
@@ -162,7 +162,7 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
 - **Pitch scripts (30 s, 60 s, 2 min):** [docs/pitch-scripts.md](docs/pitch-scripts.md)
 - **Readiness workbook:** [docs/BoloStock_Readiness_Check.xlsx](docs/BoloStock_Readiness_Check.xlsx). Its formulas recompute the scenario and
   compare it with results captured from the app. It does not connect to the live database. Rebuild: `python3 scripts/build-readiness-workbook.py`.
-- **Demo video:** submitted as a YouTube link.
+- **Demo video:** https://youtu.be/c59tmuXOZ-Y
 
 ## Team and licence
 
