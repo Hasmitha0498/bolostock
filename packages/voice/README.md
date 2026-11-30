@@ -86,8 +86,11 @@ and missing keys.
 | Check | Result |
 |---|---|
 | Gnani speech-to-text, 5 golden sentences (Gnani TTS voice, en-IN, 16 kHz WAV) | All numbers, units and service ids correct; one mishearing ("Moca" for "Mocha"), handled by the interpreter. 250 to 750 ms per clip |
-| Live interpreter eval (15 fixtures + 8 rewordings) | _to be filled after the live run_ |
-| Real microphone, 5 golden commands, different wording | _to be filled_ |
+| Browser recorder through the real entry screen (Chromium fake microphone fed a WAV clip) | Tap to speak -> LISTENING -> Stop -> 16 kHz WAV uploaded to `/api/voice/interpret` -> Gnani transcript returned, status 200 |
+| Headless Chromium without microphone permission | Recorder reports `UNSUPPORTED_BROWSER`, the panel offers typed entry, nothing saved. A real Chrome denial (`NotAllowedError`) maps to `PERMISSION_DENIED` |
+| Interpreter with a stubbed model (all 15 fixtures through the guards) | 15/15, in `npm run check` |
+| Live interpreter eval (15 fixtures + 8 rewordings) | _pending a working OpenRouter key_ |
+| Real microphone, 5 golden commands, different wording | _pending a working OpenRouter key_ |
 | No-key Docker (`docker compose up --build`, no `.env`) | Home 200; voice reports `VOICE_UNAVAILABLE`; nothing saved |
 
 Tested browser: Chrome desktop (macOS). Target accent: Indian English. Hindi, Kannada and Hinglish are **not**
