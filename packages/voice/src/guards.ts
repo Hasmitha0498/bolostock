@@ -13,6 +13,18 @@ type Issue = VoiceInterpretationV1["issues"][number];
 type V1Kind = VoiceQuestionKind;
 
 const STOCK_INTENTS = new Set(["CONSUME", "RECEIVE", "WASTE"]);
+
+/**
+ * Words that say what happened to the stock. A stock entry needs one of them:
+ * "one tin of bleach powder" alone could be a use, a delivery or a spill, so the
+ * package asks instead of guessing (the host would otherwise get a confident wrong action).
+ */
+const ACTION_WORDS =
+  /\b(us(e|ed|es|ing)|took|take|taken|applied|apply|mixed|mix|put|consumed|finished|for (service|client|customer|booking)|service \d|receiv(e|ed)|got|get|deliver(ed|y)?|came|arrived|bought|restock(ed)?|purchased|added|new (tin|tube|bottle|stock)|spill(ed|t)?|threw|thrown|throw|wasted?|expired|dropped|broke|broken|lost|leaked|damaged|spoiled|discarded)\b/i;
+
+export function hasActionWord(transcript: string): boolean {
+  return ACTION_WORDS.test(transcript);
+}
 /** Question kinds added in contract v1.1 (tomorrow's readiness). They require schemaVersion "1.1". */
 export const V1_1_KINDS: ReadonlySet<string> = new Set(["TOMORROW_READINESS", "SERVICE_CAPACITY", "MATERIAL_SHORTAGE", "RECOMMENDED_ACTION"]);
 
@@ -61,6 +73,16 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
   const issues: Issue[] = [...input.issues];
   const transcript = input.transcript;
   let blocking = input.status === "NEEDS_CLARIFICATION";
+
+  if (STOCK_INTENTS.has(input.intent) && !hasActionWord(input.transcript)) {
+    return {
+      ...base(input),
+      status: "UNSUPPORTED",
+      intent: "UNKNOWN",
+      lines: [],
+      issues: [{ code: "ACTION_MISSING", message: "Say what happened: used, received or thrown away." }],
+    };
+  }
 
   if (input.intent === "UNKNOWN" || input.status === "UNSUPPORTED") {
     return {

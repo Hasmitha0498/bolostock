@@ -116,25 +116,39 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
     if (!isRecordingSupported()) return fail(VOICE_ERROR.UNSUPPORTED_BROWSER);
     emit({ state: "REQUESTING_PERMISSION" });
 
+    // Prepare the audio graph while the permission prompt is open, so recording
+    // starts as soon as the microphone is granted and the first word is not lost.
+    // Creating the AudioContext inside the tap also keeps it from starting suspended.
+    let context: AudioContext;
+    let workletReady: Promise<void>;
+    try {
+      context = new AudioContext();
+      workletUrl ??= URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
+      workletReady = context.audioWorklet.addModule(workletUrl);
+      workletReady.catch(() => undefined);
+    } catch {
+      if (mine === attempt) fail(VOICE_ERROR.UNSUPPORTED_BROWSER);
+      return;
+    }
+
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch (error) {
+      await context.close().catch(() => undefined);
       if (mine === attempt) fail(permissionCode(error));
       return;
     }
     if (mine !== attempt || disposed) {
       stream.getTracks().forEach((t) => t.stop());
+      await context.close().catch(() => undefined);
       return;
     }
 
-    let context: AudioContext | null = null;
     try {
-      context = new AudioContext();
-      workletUrl ??= URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
-      await context.audioWorklet.addModule(workletUrl);
+      await workletReady;
       const source = context.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(context, "bolo-pcm-capture");
       // A silent sink keeps the worklet in the rendering graph without playing the mic back.
@@ -165,7 +179,7 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
       emit({ state: "LISTENING" });
     } catch {
       stream.getTracks().forEach((t) => t.stop());
-      await context?.close().catch(() => undefined);
+      await context.close().catch(() => undefined);
       if (mine === attempt && !disposed) fail(VOICE_ERROR.UNSUPPORTED_BROWSER);
     }
   }

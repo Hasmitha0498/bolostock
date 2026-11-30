@@ -17,7 +17,7 @@ const EXTENSIONS: Record<string, string> = {
   "audio/flac": "flac", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/m4a": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac",
 };
 
-export type SttOptions = { apiKey: string; locale: string; mimeType: string; requestId: string; keywords?: string[] };
+export type SttOptions = { apiKey: string; locale: string; mimeType: string; requestId: string; keywords?: string[]; /** Epoch ms by which the call must finish. */ deadline?: number };
 export type SttFn = (audio: Uint8Array, options: SttOptions) => Promise<string>;
 
 export const gnaniTranscribe: SttFn = async (audio, options) => {
@@ -27,6 +27,8 @@ export const gnaniTranscribe: SttFn = async (audio, options) => {
 
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
+    const left = options.deadline ? options.deadline - Date.now() : ATTEMPT_TIMEOUT_MS;
+    if (left < 500) throw new VoicePackageError(VOICE_ERROR.PROVIDER_TIMEOUT, "Speech-to-text took too long.");
     const form = new FormData();
     form.append("audio_file", new Blob([audio as BlobPart], { type: mime }), `audio.${extension}`);
     form.append("model", GNANI_STT_MODEL);
@@ -37,7 +39,7 @@ export const gnaniTranscribe: SttFn = async (audio, options) => {
         method: "POST",
         headers: { "X-API-Key-ID": options.apiKey, "X-API-Request-ID": `bolo_${options.requestId.slice(0, 40)}` },
         body: form,
-        signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+        signal: AbortSignal.timeout(Math.min(ATTEMPT_TIMEOUT_MS, left)),
       });
       if (res.status >= 500 && attempt === 1) {
         lastError = new Error(`stt http ${res.status}`);

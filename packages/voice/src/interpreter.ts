@@ -25,7 +25,7 @@ type LlmProposal = {
   issues: Array<{ code: string; field: string | null; message: string }>;
 };
 
-export type InterpretDeps = { llm: LlmFn; apiKey: string; model: string };
+export type InterpretDeps = { llm: LlmFn; apiKey: string; model: string; /** Epoch ms by which the model call must finish. */ deadline?: number };
 
 export function unsupported(base: { requestId: string; transcript: string; locale: string }, code: string, message: string): VoiceInterpretationV1 {
   return { schemaVersion: "1.0", ...base, status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code, message }] };
@@ -71,7 +71,7 @@ export async function interpretTranscript(
 
   let raw: unknown;
   try {
-    raw = await deps.llm({ apiKey: deps.apiKey, model: deps.model, system: SYSTEM_PROMPT, user: userPrompt(transcript, args.context), schema: LLM_SCHEMA });
+    raw = await deps.llm({ apiKey: deps.apiKey, model: deps.model, system: SYSTEM_PROMPT, user: userPrompt(transcript, args.context), schema: LLM_SCHEMA, deadline: deps.deadline });
   } catch (error) {
     const code = error instanceof VoicePackageError ? error.code : VOICE_ERROR.LLM_FAILED;
     return unsupported(base, code, "We couldn't understand that. Please try again.");

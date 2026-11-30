@@ -18,7 +18,7 @@ export const HEDGE_AFTER_MS = 4_000;
 export const MAX_ATTEMPTS = 3;
 export const TOTAL_TIMEOUT_MS = 15_000;
 
-export type LlmRequest = { apiKey: string; model: string; system: string; user: string; schema: Record<string, unknown> };
+export type LlmRequest = { apiKey: string; model: string; system: string; user: string; schema: Record<string, unknown>; /** Epoch ms by which the call must finish. */ deadline?: number };
 export type LlmFn = (request: LlmRequest) => Promise<unknown>;
 
 type ChatResponse = {
@@ -111,7 +111,9 @@ export function hedged<T>(run: (signal: AbortSignal) => Promise<T>, opts = { hed
   });
 }
 
-export const openRouterJson: LlmFn = async ({ apiKey, model, system, user, schema }) => {
+export const openRouterJson: LlmFn = async ({ apiKey, model, system, user, schema, deadline }) => {
+  const totalTimeoutMs = Math.min(TOTAL_TIMEOUT_MS, deadline ? deadline - Date.now() : TOTAL_TIMEOUT_MS);
+  if (totalTimeoutMs < 1_000) throw new VoicePackageError(VOICE_ERROR.PROVIDER_TIMEOUT, "Understanding the sentence took too long.");
   const body = JSON.stringify({
     model,
     messages: [
@@ -124,5 +126,5 @@ export const openRouterJson: LlmFn = async ({ apiKey, model, system, user, schem
     response_format: { type: "json_schema", json_schema: { name: "voice_interpretation", strict: true, schema } },
     provider: { only: ["google-vertex", "google-ai-studio"], allow_fallbacks: false, require_parameters: true },
   });
-  return hedged((signal) => attempt(apiKey, body, signal));
+  return hedged((signal) => attempt(apiKey, body, signal), { hedgeAfterMs: HEDGE_AFTER_MS, maxAttempts: MAX_ATTEMPTS, totalTimeoutMs });
 };

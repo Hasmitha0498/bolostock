@@ -3,12 +3,12 @@ import fixtures from "../../../fixtures/voice/voice-fixtures.json";
 import sampleContext from "../../../fixtures/voice/voice-context.sample.json";
 import type { VoiceContextV1, VoiceInterpretation } from "../../contracts/voice";
 import { parseAnyVoiceInterpretation } from "../../contracts/voice-schema";
-import { applyGuards, normaliseUnit } from "../src/guards";
+import { applyGuards, hasActionWord, normaliseUnit } from "../src/guards";
 import { interpretTranscript } from "../src/interpreter";
 import { spokenNumbers, wasSpoken } from "../src/numbers";
 import { gnaniTranscribe } from "../src/providers/gnani";
 import { hedged, openRouterJson } from "../src/providers/openrouter";
-import { getVoiceAvailability, interpretAudio, interpretText, providers } from "../src/server";
+import { REQUEST_BUDGET_MS, getVoiceAvailability, interpretAudio, interpretText, providers } from "../src/server";
 import { downsample, encodeWav, floatToPcm16, isWav } from "../src/wav";
 import { compareInterpretation } from "./compare";
 
@@ -268,5 +268,74 @@ describe("OpenRouter hedged requests", () => {
     await expect(openRouterJson({ apiKey: "k", model: "m", system: "s", user: "u", schema: {} })).rejects.toMatchObject({ code: "LLM_FAILED" });
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     fetchSpy.mockRestore();
+  });
+});
+
+describe("request time budget", () => {
+  const saved = { ...process.env };
+  const original = { ...providers };
+  afterEach(() => {
+    process.env = { ...saved };
+    Object.assign(providers, original);
+    vi.useRealTimers();
+  });
+
+  it("gives the language model only the time speech-to-text left, inside the host's 20 s", async () => {
+    process.env.GNANI_API_KEY = "g";
+    process.env.OPENROUTER_API_KEY = "o";
+    const golden = cases.find((c) => c.id === "consume-bleach-218")!.expected;
+    let sttDeadline = 0;
+    let llmDeadline = 0;
+    const started = Date.now();
+    providers.stt = vi.fn(async (_audio, options) => {
+      sttDeadline = options.deadline ?? 0;
+      await new Promise((r) => setTimeout(r, 300));
+      return golden.transcript;
+    });
+    providers.llm = vi.fn(async (request) => {
+      llmDeadline = request.deadline ?? 0;
+      return asLlmProposal(golden);
+    });
+    const wav = encodeWav(floatToPcm16(new Float32Array(1600).fill(0.2)));
+    await interpretAudio({ audio: wav, mimeType: "audio/wav", locale: "en-IN", context, requestId: "r" });
+    expect(sttDeadline - started).toBeLessThanOrEqual(REQUEST_BUDGET_MS + 50);
+    expect(REQUEST_BUDGET_MS).toBeLessThan(20_000);
+    // One shared deadline: the model's time already excludes the 300 ms spent on speech-to-text.
+    expect(llmDeadline).toBe(sttDeadline);
+  });
+
+  it("fails fast with PROVIDER_TIMEOUT when the budget is already spent", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(openRouterJson({ apiKey: "k", model: "m", system: "s", user: "u", schema: {}, deadline: Date.now() + 200 })).rejects.toMatchObject({ code: "PROVIDER_TIMEOUT" });
+    await expect(
+      gnaniTranscribe(new Uint8Array(100), { apiKey: "k", locale: "en-IN", mimeType: "audio/wav", requestId: "r", deadline: Date.now() + 100 }),
+    ).rejects.toMatchObject({ code: "PROVIDER_TIMEOUT" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+  });
+});
+
+describe("no action word", () => {
+  it("does not guess used/received/wasted from a clipped sentence", async () => {
+    // Seen live: the first words were cut off and the model guessed "used" for a delivery.
+    const got = await run("1 tin of bleach powder.", {
+      intent: "CONSUME",
+      status: "READY",
+      lines: [{ spokenProduct: "bleach powder", productId: "p_bleach", quantity: 1, unit: "tin", alternatives: [] }],
+      actorName: null,
+      serviceReference: null,
+      wasteReason: null,
+      correction: null,
+      question: null,
+      issues: [],
+    });
+    expect(got).toMatchObject({ status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code: "ACTION_MISSING" }] });
+  });
+
+  it("accepts everyday action words", () => {
+    for (const s of ["Priya took 40 g bleach for 218", "got a tin of bleach", "Meera spilled 50 ml toner", "40 grams of mocha for service 218", "a new tin of bleach came in"]) {
+      expect(hasActionWord(s), s).toBe(true);
+    }
+    expect(hasActionWord("one tin of bleach powder")).toBe(false);
   });
 });

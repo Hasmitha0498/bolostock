@@ -16,6 +16,12 @@ export { VOICE_ERROR, VoicePackageError } from "./errors";
 export const providers: { stt: SttFn; llm: LlmFn } = { stt: gnaniTranscribe, llm: openRouterJson };
 
 const LOCALES = ["en-IN"];
+/**
+ * Whole-request budget. The host aborts /api/voice/interpret at 20 s, so speech-to-text
+ * and the language model together must answer first; the model gets whatever time
+ * speech-to-text leaves.
+ */
+export const REQUEST_BUDGET_MS = 18_000;
 
 export function getVoiceAvailability(): VoiceAvailability {
   const config = readConfig();
@@ -41,11 +47,12 @@ async function toBytes(audio: InterpretAudioArgs["audio"]): Promise<Uint8Array> 
 
 export async function interpretText(args: InterpretTextArgs): Promise<VoiceInterpretation> {
   const config = requireKeys();
-  return interpretTranscript(args, { llm: providers.llm, apiKey: config.openRouterKey, model: config.llmModel });
+  return interpretTranscript(args, { llm: providers.llm, apiKey: config.openRouterKey, model: config.llmModel, deadline: Date.now() + REQUEST_BUDGET_MS });
 }
 
 export async function interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretation> {
   const config = requireKeys();
+  const deadline = Date.now() + REQUEST_BUDGET_MS;
   const audio = await toBytes(args.audio);
   if (audio.byteLength <= 44) return unsupported({ requestId: args.requestId, transcript: "", locale: args.locale }, VOICE_ERROR.NO_AUDIO, "The recording was empty. Please try again.");
   const keywords = config.sttKeywords ? args.context.products.flatMap((p) => p.aliases).slice(0, 50) : undefined;
@@ -58,6 +65,7 @@ export async function interpretAudio(args: InterpretAudioArgs): Promise<VoiceInt
       mimeType: args.mimeType,
       requestId: args.requestId,
       keywords,
+      deadline,
     });
   } catch (error) {
     // Reported as an UNSUPPORTED interpretation with a stable issue code, so the
@@ -66,7 +74,7 @@ export async function interpretAudio(args: InterpretAudioArgs): Promise<VoiceInt
     return unsupported(empty, code, "We couldn't hear that clearly. Please try again.");
   }
   if (!transcript) return unsupported(empty, VOICE_ERROR.NO_AUDIO, "We didn't hear any words. Please try again.");
-  return interpretTranscript({ ...args, transcript }, { llm: providers.llm, apiKey: config.openRouterKey, model: config.llmModel });
+  return interpretTranscript({ ...args, transcript }, { llm: providers.llm, apiKey: config.openRouterKey, model: config.llmModel, deadline });
 }
 
 /** Type check: this module satisfies the host's engine surface. */
