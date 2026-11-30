@@ -92,7 +92,7 @@ and missing keys.
 | Browser recorder through the real entry screen (Chromium fake microphone fed a WAV clip) | Tap to speak -> LISTENING -> Stop -> 16 kHz WAV uploaded to `/api/voice/interpret` -> Gnani transcript returned, status 200 |
 | Headless Chromium without microphone permission | Recorder reports `UNSUPPORTED_BROWSER`, the panel offers typed entry, nothing saved. A real Chrome denial (`NotAllowedError`) maps to `PERMISSION_DENIED` |
 | Interpreter with a stubbed model (all 21 fixtures through the guards, including the 6 from the demo video) | 21/21, in `npm run check` |
-| Live interpreter eval (21 fixtures + 14 rewordings) | _pending a working OpenRouter key_ |
+| Live interpreter eval (21 fixtures + 14 rewordings) | 35/35, 33/35, 33/35 on three consecutive runs with `google/gemini-3.7-flash` (OpenRouter, served by Google AI Studio). Every answer that came back was correct; the 4 misses were `PROVIDER_TIMEOUT` at the 15 s cap (all three hedged copies still queued). Per call over 105 calls: p50 2.8 s, p90 5.1 s, max 15 s (the cap) |
 | Real microphone, 5 golden commands, different wording | _pending a working OpenRouter key_ |
 | No-key Docker (`docker compose up --build`, no `.env`) | Home 200; voice reports `VOICE_UNAVAILABLE`; nothing saved |
 
