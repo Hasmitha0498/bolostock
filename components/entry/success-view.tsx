@@ -76,7 +76,7 @@ export function SuccessView({ result }: { result: CommitResult }) {
       ))}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Link href="/" className="btn btn-primary">
+        <Link href="/demo" className="btn btn-primary">
           See updated dashboard
         </Link>
         <Link href={`/activity/${result.transactionId}`} className="btn btn-secondary">

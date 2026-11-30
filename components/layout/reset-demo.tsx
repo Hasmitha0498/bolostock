@@ -22,7 +22,7 @@ export function ResetDemoButton({ compact = false }: { compact?: boolean }) {
     dialogRef.current?.close();
     // A full reload so every screen and cached view starts from the fresh sample salon.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional hard reload after reset
-    window.location.assign("/");
+    window.location.assign("/demo");
   }
 
   return (

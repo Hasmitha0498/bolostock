@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { balanceOf, confirm, simulate } from "./helpers";
 
 test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/demo");
   await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
   await expect(page.getByText("Sample salon").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByTestId("things-to-check")).toHaveText("4");
@@ -113,11 +113,25 @@ test("E2E 3: safety and isolation", async ({ page, browser }) => {
   expect(await balanceOf(page.request, "p_toner")).toBe("250");
 
   // Reset affects only the current visitor.
-  await page.goto("/");
+  await page.goto("/demo");
   await page.getByRole("button", { name: "Reset demo" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Reset demo" }).click();
   await expect(page.getByTestId("things-to-check")).toHaveText("4");
   expect(await balanceOf(page.request, "p_mocha53")).toBe("830");
   expect(await balanceOf(otherPage.request, "p_toner")).toBe("200");
   await other.close();
+});
+
+test("Landing page explains BoloStock and leads into the salon demo @mobile", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Just say what you used.");
+  await expect(page.getByRole("heading", { name: "Shared stock leaks money quietly." })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "No new tool to learn. Just talk." })).toBeAttached();
+  const snapshot = page.getByTestId("landing-snapshot");
+  await snapshot.scrollIntoViewIfNeeded();
+  await expect(snapshot).toContainText("₹7,900");
+  await expect(snapshot).toBeVisible();
+  await page.getByTestId("hero-demo").click();
+  await page.waitForURL(/\/demo$/);
+  await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
 });

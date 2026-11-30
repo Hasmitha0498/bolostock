@@ -24,7 +24,7 @@ adapter. Until then the app says plainly that live voice is not connected and ev
 docker compose up --build
 ```
 
-Open http://localhost:3000. Compose starts PostgreSQL 17, applies migrations, and serves the
+Open http://localhost:3000 for the overview, then **Open the salon demo** (`/demo`). Compose starts PostgreSQL 17, applies migrations, and serves the
 production build. Each browser gets its own copy of the sample salon. Optional:
 `VOICE_SIMULATOR=on docker compose up --build` shows the labelled development simulator.
 
@@ -88,7 +88,7 @@ See `.env.example`. No secrets are committed. Docker Compose uses development-on
 
 ## The demo journey (golden path)
 
-1. Open `/`. Saluna Studio, 10 products, **3 things to check** (Bleach powder to order, Toner waste, Argan serum may be too much).
+1. Open `/` for the one-page story (problem, why voice, how it works, what you get), then **Open the salon demo** (`/demo`): Saluna Studio, 10 products, **3 things to check** (Bleach powder to order, Toner waste, Argan serum may be too much).
 2. **Make an entry** (`/entry`). Live quantities: Mocha 5.3 830 g, Developer 20 vol 3,000 ml, Bleach 120 g, Toner 250 ml.
 3. Speak (after voice integration) or, in development, press **Used for service 218** in the dev simulator:
    *"Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218."*
@@ -107,7 +107,7 @@ Any other valid quantity works the same way; nothing is animated between fixed n
 One Next.js 16 (App Router, TypeScript strict) app owns screens, API routes and business logic.
 
 ```
-app/                     screens (/, /entry, /entry/review/[draftId], /entry/manual, /stock, /stock/[id],
+app/                     landing page (/) and, in app/(app)/, the salon screens (/demo, /entry, /entry/review/[draftId], /entry/manual, /stock, /stock/[id],
                          /todo, /activity, /activity/[id], /ask) and API routes (app/api/...)
 proxy.ts                 gives each browser an opaque session cookie
 components/              layout, entry (state machine, review, success), insights, charts, inventory

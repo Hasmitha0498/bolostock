@@ -14,7 +14,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <button type="button" className="btn btn-primary" onClick={reset}>
           Try again
         </button>
-        <Link href="/" className="btn btn-secondary">
+        <Link href="/demo" className="btn btn-secondary">
           Go home
         </Link>
       </div>

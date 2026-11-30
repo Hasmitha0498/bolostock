@@ -1,168 +1,337 @@
 import Link from "next/link";
-import { ArrowRight, MessageCircleQuestion, Mic } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeIndianRupee,
+  ClipboardList,
+  Ear,
+  Hammer,
+  Hotel,
+  MessageCircleQuestion,
+  Mic,
+  PencilLine,
+  Receipt,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkle,
+  TrafficCone,
+  Users,
+  UtensilsCrossed,
+  X,
+  Check,
+} from "lucide-react";
 import { getDashboard } from "@/lib/analytics/views";
 import { getDb } from "@/lib/db/client";
 import { getCurrentSession } from "@/lib/demo/current";
-import { formatDateKey, formatRupees } from "@/lib/format";
-import { InsightCardView } from "@/components/insights/insight-card";
-import { ActivityRow } from "@/components/inventory/activity-row";
-import { StockHealth } from "@/components/charts/stock-health";
-import { SpendChart } from "@/components/charts/spend-chart";
-import { EmptyState, SectionTitle } from "@/components/shared/ui";
-import { MoneyWatch } from "@/components/dashboard/money-watch";
+import { getVoiceStatus } from "@/lib/integrations/voice";
+import { formatRupees } from "@/lib/format";
+import { Logo } from "@/components/layout/logo";
+import { HeroStory } from "@/components/landing/hero-story";
+import { Reveal } from "@/components/landing/reveal";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: { absolute: "BoloStock: Say it. Track it. Know what to do next." } };
 
-const QUESTIONS = [
-  { label: "What should I order?", href: "/ask?q=LOW_STOCK" },
-  { label: "How much Mocha 5.3 is left?", href: "/ask?q=CURRENT_STOCK&product=p_mocha53" },
-  { label: "Which products cost the most this week?", href: "/ask?q=USAGE_COST&period=THIS_WEEK" },
-  { label: "What was wasted recently?", href: "/ask?q=WASTE_SUMMARY" },
+async function liveSnapshot() {
+  try {
+    const session = await getCurrentSession();
+    const d = await getDashboard(getDb(), session.id);
+    return { products: d.productsTracked, todo: d.thingsToCheck, money: d.moneyWatch.total };
+  } catch {
+    return null;
+  }
+}
+
+const PROBLEMS = [
+  { icon: Users, title: "Many hands, one shelf", text: "Several people dip into the same colour, developer and serum all day long." },
+  { icon: PencilLine, title: "Nobody stops to write it down", text: "Forms and stock apps take too long in the middle of a service, so entries get skipped." },
+  { icon: BadgeIndianRupee, title: "So money leaks quietly", text: "Orders come too late or too big, waste goes unnoticed, and nobody knows what a service really costs." },
 ];
 
-export default async function HomePage() {
-  const session = await getCurrentSession();
-  const d = await getDashboard(getDb(), session.id);
-  const attention = d.stockHealth.filter((i) => i.status === "ORDER_SOON");
-  const health = [...attention, ...d.stockHealth.filter((i) => i.status !== "ORDER_SOON")].slice(0, Math.max(5, attention.length));
+const STEPS = [
+  { n: "1", title: "Say it", text: "“Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”" },
+  { n: "2", title: "Check it", text: "BoloStock shows the products, amounts and cost it understood. Nothing is saved until you confirm." },
+  { n: "3", title: "It's recorded", text: "Stock, product cost and history update straight away. Mocha 5.3 goes from 830 g to 790 g." },
+  { n: "4", title: "Know what to do", text: "Mocha is now below its order level, so it shows up as Time to order, with how much to buy." },
+];
+
+const GAINS = [
+  { icon: ShoppingBag, title: "Order before you run out", text: "Based on how fast you really use each product and how long your supplier takes." },
+  { icon: BadgeIndianRupee, title: "See where money leaks", text: "Waste and slow-moving stock, in rupees, from your own records." },
+  { icon: Receipt, title: "Know what each service costs", text: "Product cost for every service, worked out automatically." },
+  { icon: ClipboardList, title: "Catch missed entries", text: "A service with nothing recorded gets flagged while it's still fresh." },
+  { icon: Ear, title: "Catch misheard numbers", text: "If an amount is far from normal, BoloStock asks you to check before saving." },
+  { icon: MessageCircleQuestion, title: "Ask in plain words", text: "“What should I order?” “How much Mocha is left?” Answers come from your records." },
+];
+
+const INDUSTRIES = [
+  { icon: Sparkle, label: "Salons and spas" },
+  { icon: Hammer, label: "Workshops and garages" },
+  { icon: Hotel, label: "Hotels and housekeeping" },
+  { icon: TrafficCone, label: "Construction sites" },
+  { icon: UtensilsCrossed, label: "Cafés and kitchens" },
+];
+
+export default async function LandingPage() {
+  const [snapshot, voice] = [await liveSnapshot(), await getVoiceStatus()];
+  const voiceLive = voice.live.available;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Welcome to Saluna Studio</h1>
-        <p className="mt-1.5 text-lg text-muted-strong">Here&apos;s what needs your attention today.</p>
-        <p className="mt-1 text-sm text-muted-strong">Saluna Studio is a sample salon, so you can try everything safely.</p>
+    <div className="min-h-dvh bg-oat text-charcoal">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-oat/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <Link href="/" aria-label="BoloStock">
+            <Logo compact />
+          </Link>
+          <nav aria-label="Page" className="hidden items-center gap-6 text-sm font-semibold text-muted-strong md:flex">
+            <a href="#problem" className="hover:text-forest">The problem</a>
+            <a href="#how" className="hover:text-forest">How it works</a>
+            <a href="#results" className="hover:text-forest">What you get</a>
+          </nav>
+          <Link href="/demo" className="btn btn-primary min-h-11 px-4 text-sm sm:text-base" data-testid="header-demo">
+            Try the demo
+          </Link>
+        </div>
       </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="space-y-6">
-          {/* Main action */}
-          <section aria-labelledby="hero-title" className="rounded-[1.5rem] bg-forest p-6 text-white sm:p-7">
-            <p className="label-caps text-white/75">Say it. Track it. Know what to do next.</p>
-            <h2 id="hero-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">
-              Your stock, made simple.
-            </h2>
-            <p className="mt-2 max-w-md text-[1.02rem] text-white/90">
-              Tell us what came in, what was used, or what was wasted. We&apos;ll keep the records and show you where your money is going.
+      <main id="main">
+        {/* Hero */}
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-16">
+          <div>
+            <p className="label-caps text-forest-soft">Stock tracking for small businesses</p>
+            <h1 className="mt-3 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[3.4rem]">
+              Just say what you used.
+              <span className="block text-forest">BoloStock does the rest.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-strong sm:text-xl">
+              Small businesses lose money on stock nobody writes down. BoloStock turns one spoken sentence into an accurate record,
+              then tells you what to order, what&apos;s being wasted and where your money is going.
             </p>
-            <Link href="/entry" className="btn mt-5 w-full bg-white text-lg text-forest hover:bg-sage sm:w-auto sm:px-7">
-              <Mic className="size-5" aria-hidden /> Make an entry
-            </Link>
-          </section>
-
-          {/* Overview numbers */}
-          <section aria-label="Overview" className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Link href="/stock" className="card min-w-0 p-3 hover:border-forest sm:p-4">
-              <p className="text-3xl font-extrabold text-forest">{d.productsTracked}</p>
-              <p className="mt-1 text-sm font-semibold text-muted-strong">Products tracked</p>
-            </Link>
-            <Link href="/todo" className="card min-w-0 p-3 hover:border-forest sm:p-4">
-              <p className={`text-3xl font-extrabold ${d.thingsToCheck > 0 ? "text-amber-ink" : "text-forest"}`} data-testid="things-to-check">{d.thingsToCheck}</p>
-              <p className="mt-1 text-sm font-semibold text-muted-strong">Things to do</p>
-            </Link>
-            <Link href="/ask?q=USAGE_COST&period=THIS_WEEK" className="card min-w-0 p-3 hover:border-forest sm:p-4">
-              <p className="text-xl font-extrabold text-forest sm:text-3xl" data-testid="week-cost">{formatRupees(d.week.cost)}</p>
-              <p className="mt-1 text-sm font-semibold text-muted-strong">Product cost, last 7 days</p>
-            </Link>
-          </section>
-
-          <MoneyWatch data={d.moneyWatch} />
-
-          {/* Priority insight */}
-          <section aria-labelledby="priority-title">
-            <SectionTitle
-              id="priority-title"
-              action={
-                d.thingsToCheck > 1 ? (
-                  <Link href="/todo" className="btn-quiet btn">
-                    See all {d.thingsToCheck}
-                  </Link>
-                ) : null
-              }
-            >
-              What needs attention
-            </SectionTitle>
-            {d.priority ? (
-              <InsightCardView card={d.priority} compact />
-            ) : (
-              <EmptyState title="Nothing needs your attention right now.">Every product is above its order level and no waste was recorded this week.</EmptyState>
-            )}
-          </section>
-
-          <section aria-labelledby="health-title" className="card p-5 sm:p-6">
-            <SectionTitle
-              id="health-title"
-              action={
-                <Link href="/stock" className="btn-quiet btn">
-                  All stock
-                </Link>
-              }
-            >
-              Stock levels
-            </SectionTitle>
-            <StockHealth items={health} />
-          </section>
-        </div>
-
-        <div className="space-y-6">
-          <section aria-labelledby="activity-title" className="card p-3 sm:p-4">
-            <div className="px-2 pt-2">
-              <SectionTitle
-                id="activity-title"
-                action={
-                  <Link href="/activity" className="btn-quiet btn">
-                    See all activity
-                  </Link>
-                }
-              >
-                Recent activity
-              </SectionTitle>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link href="/demo" className="btn btn-primary px-6 text-lg" data-testid="hero-demo">
+                Open the salon demo <ArrowRight className="size-5" aria-hidden />
+              </Link>
+              <a href="#how" className="btn btn-secondary px-6 text-lg">
+                See how it works
+              </a>
             </div>
-            {d.recentActivity.length ? (
-              <ul className="divide-y divide-line">
-                {d.recentActivity.map((item) => (
-                  <ActivityRow key={item.id} item={item} showDate />
-                ))}
-              </ul>
-            ) : (
-              <p className="p-3 text-muted-strong">No entries yet.</p>
-            )}
-          </section>
+            <p className="mt-3 text-sm text-muted-strong">No sign-up. A sample salon is ready for you.</p>
+          </div>
+          <HeroStory />
+        </section>
 
-          {/* On phones Ask is in the bottom bar, so this card is desktop only to keep Home short. */}
-          <section aria-labelledby="ask-title" className="hidden rounded-[1.25rem] border border-sage-strong bg-sage p-5 sm:p-6 lg:block">
-            <h2 id="ask-title" className="flex items-center gap-2 text-lg font-bold text-forest">
-              <MessageCircleQuestion className="size-5" aria-hidden /> Ask BoloStock
-            </h2>
-            <p className="mt-1 text-charcoal">Get a quick answer from your own stock records.</p>
-            <ul className="mt-4 space-y-2">
-              {QUESTIONS.map((q) => (
-                <li key={q.href}>
-                  <Link href={q.href} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-surface px-4 py-2 font-semibold text-charcoal hover:bg-oat">
-                    &ldquo;{q.label}&rdquo;
-                    <ArrowRight className="size-4 shrink-0 text-forest" aria-hidden />
-                  </Link>
+        {/* Problem */}
+        <section id="problem" className="scroll-mt-20 border-y border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <Reveal>
+              <p className="label-caps text-coral-ink">The problem</p>
+              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Shared stock leaks money quietly.</h2>
+            </Reveal>
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {PROBLEMS.map((p, i) => (
+                <Reveal key={p.title} delay={i * 120}>
+                  <div className="h-full rounded-[1.25rem] border border-line bg-oat p-6">
+                    <p.icon className="size-7 text-coral-ink" aria-hidden />
+                    <h3 className="mt-4 text-lg font-bold">{p.title}</h3>
+                    <p className="mt-1.5 text-muted-strong">{p.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Why voice */}
+        <section className="bg-forest text-white">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
+            <Reveal>
+              <p className="label-caps text-white/70">Why voice</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">No new tool to learn. Just talk.</h2>
+              <p className="mt-4 max-w-lg text-lg text-white/85">
+                Your team already knows how to say what they did. BoloStock understands the products, amounts and units in one sentence,
+                and turns it into a clean record, even with busy hands in the middle of a service.
+              </p>
+            </Reveal>
+            <Reveal delay={150}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-[1.25rem] bg-white/10 p-5">
+                  <p className="font-bold text-white/80">The usual way</p>
+                  <ul className="mt-3 space-y-2.5 text-white/80">
+                    {["Open an app", "Find each product", "Type amounts and units", "Repeat for every item", "Skip it when busy"].map((t) => (
+                      <li key={t} className="flex gap-2">
+                        <X className="mt-0.5 size-5 shrink-0 text-white/60" aria-hidden /> {t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="rounded-[1.25rem] bg-white p-5 text-charcoal">
+                  <p className="font-bold text-forest">With BoloStock</p>
+                  <ul className="mt-3 space-y-2.5">
+                    {["Tap and say one sentence", "Several products at once", "Packs converted for you: 2 tubes = 200 g", "Check, confirm, done", "Anyone on the team can do it"].map((t) => (
+                      <li key={t} className="flex gap-2">
+                        <Check className="mt-0.5 size-5 shrink-0 text-forest" aria-hidden /> {t}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <Reveal>
+              <p className="label-caps text-forest-soft">How it works</p>
+              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">From one sentence to a better decision</h2>
+            </Reveal>
+            <ol className="relative mt-10 grid gap-6 md:grid-cols-4">
+              <span aria-hidden className="absolute left-6 right-6 top-6 hidden h-0.5 bg-sage-strong md:block" />
+              {STEPS.map((s, i) => (
+                <Reveal key={s.n} delay={i * 120}>
+                  <li className="relative">
+                    <span className="relative z-10 flex size-12 items-center justify-center rounded-full bg-forest text-lg font-extrabold text-white">{s.n}</span>
+                    <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
+                    <p className="mt-1.5 text-muted-strong">{s.text}</p>
+                  </li>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* What you get */}
+        <section id="results" className="scroll-mt-20 border-y border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <Reveal>
+              <p className="label-caps text-forest-soft">What you get</p>
+              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Every entry becomes a money decision</h2>
+              <p className="mt-3 max-w-2xl text-lg text-muted-strong">
+                The more your team says, the clearer the picture gets. Each alert explains what happened, why it matters and what to do.
+              </p>
+            </Reveal>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {GAINS.map((g, i) => (
+                <Reveal key={g.title} delay={(i % 3) * 100}>
+                  <div className="h-full rounded-[1.25rem] border border-line p-6">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-sage text-forest">
+                      <g.icon className="size-6" aria-hidden />
+                    </span>
+                    <h3 className="mt-4 text-lg font-bold">{g.title}</h3>
+                    <p className="mt-1.5 text-muted-strong">{g.text}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Demo */}
+        <section id="demo" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <div className="grid gap-10 rounded-[2rem] bg-sage p-6 sm:p-10 lg:grid-cols-[1fr_1fr]">
+              <Reveal>
+                <p className="label-caps text-forest">Live demo</p>
+                <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">See it working in a salon</h2>
+                <p className="mt-3 text-lg text-charcoal">
+                  Saluna Studio is a sample salon with 10 products, 4 stylists and 30 days of history. What you do there is real: real records and
+                  real calculations, in your own copy that nobody else sees.
+                </p>
+                {snapshot && (
+                  <dl className="mt-6 grid grid-cols-3 gap-3" data-testid="landing-snapshot">
+                    <div className="rounded-2xl bg-surface p-4">
+                      <dt className="text-sm text-muted-strong">Products</dt>
+                      <dd className="text-2xl font-extrabold text-forest">{snapshot.products}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-surface p-4">
+                      <dt className="text-sm text-muted-strong">Things to do</dt>
+                      <dd className="text-2xl font-extrabold text-amber-ink">{snapshot.todo}</dd>
+                    </div>
+                    <div className="rounded-2xl bg-surface p-4">
+                      <dt className="text-sm text-muted-strong">Needs a look</dt>
+                      <dd className="text-2xl font-extrabold text-forest">{formatRupees(snapshot.money)}</dd>
+                    </div>
+                  </dl>
+                )}
+              </Reveal>
+              <Reveal delay={150}>
+                <h3 className="text-lg font-bold">Try this in 2 minutes</h3>
+                <ol className="mt-4 space-y-3">
+                  {[
+                    "Open the salon and see what needs attention.",
+                    voiceLive ? "Tap Make an entry and say: “Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”" : "Tap Make an entry, then tap the example “Priya used 40 grams of Mocha 5.3…”.",
+                    "Check what BoloStock understood and confirm. Watch Mocha go from 830 g to 790 g.",
+                    "Open Things to do or Ask: “What should I order?”",
+                  ].map((t, i) => (
+                    <li key={t} className="flex gap-3 rounded-2xl bg-surface p-4">
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white">{i + 1}</span>
+                      <span>{t}</span>
+                    </li>
+                  ))}
+                </ol>
+                <Link href="/demo" className="btn btn-primary mt-6 w-full text-lg sm:w-auto sm:px-8" data-testid="demo-cta">
+                  <Mic className="size-5" aria-hidden /> Open the salon demo
+                </Link>
+                {!voiceLive && (
+                  <p className="mt-3 text-sm text-muted-strong">
+                    Voice input is being switched on. Until then, tap an example and the entry is filled in for you, with the same checks.
+                  </p>
+                )}
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* Trust */}
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              { icon: ShieldCheck, title: "You stay in control", text: "Voice suggests the entry. A person checks and confirms it." },
+              { icon: Receipt, title: "Numbers you can check", text: "Tap any alert to see exactly how it was worked out." },
+              { icon: PencilLine, title: "Easy to fix", text: "Corrections keep the original in your history." },
+            ].map((t) => (
+              <div key={t.title} className="flex gap-4 rounded-[1.25rem] border border-line bg-surface p-5">
+                <t.icon className="size-6 shrink-0 text-forest" aria-hidden />
+                <div>
+                  <h3 className="font-bold">{t.title}</h3>
+                  <p className="mt-1 text-muted-strong">{t.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Beyond salons */}
+        <section className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-14 text-center sm:px-6">
+            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Salon today. Any shared shelf tomorrow.</h2>
+            <p className="mx-auto mt-2 max-w-xl text-muted-strong">Wherever several people use the same supplies, the same sentence works.</p>
+            <ul className="mt-6 flex flex-wrap justify-center gap-2.5">
+              {INDUSTRIES.map((x) => (
+                <li key={x.label} className="flex items-center gap-2 rounded-full border border-line bg-oat px-4 py-2 font-semibold">
+                  <x.icon className="size-4 text-forest" aria-hidden /> {x.label}
                 </li>
               ))}
             </ul>
-          </section>
+            <Link href="/demo" className="btn btn-primary mt-8 px-8 text-lg">
+              Open the salon demo <ArrowRight className="size-5" aria-hidden />
+            </Link>
+          </div>
+        </section>
+      </main>
 
-          <section aria-labelledby="spend-title" className="card p-5 sm:p-6">
-            <SectionTitle id="spend-title">Where your product money went</SectionTitle>
-            <p className="-mt-2 mb-4 text-sm text-muted-strong">
-              Recorded use from {formatDateKey(d.week.from)} to {formatDateKey(d.week.to)}
-            </p>
-            {d.spendByCategory.length ? (
-              <SpendChart
-                data={d.spendByCategory}
-                summary={`${d.week.topCategory!.category} was the largest recorded product cost in the last 7 days (${formatRupees(d.week.topCategory!.cost)} of ${formatRupees(d.week.cost)}).`}
-              />
-            ) : (
-              <p className="text-muted-strong">We don&apos;t have enough information yet. No product use was recorded in the last 7 days.</p>
-            )}
-          </section>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted-strong sm:flex-row sm:justify-between sm:px-6">
+          <p>BoloStock · Built for Scaler × Wispr Flow: India Runs on Voice</p>
+          <p>
+            Saluna Studio and all its figures are sample data ·{" "}
+            <a className="underline" href="https://github.com/Hasmitha0498/bolostock">
+              Source code
+            </a>
+          </p>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

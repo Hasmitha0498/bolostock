@@ -7,7 +7,7 @@ import { ResetDemoButton } from "./reset-demo";
 import { Logo } from "./logo";
 
 const NAV = [
-  { href: "/", label: "Home", icon: House, match: (p: string) => p === "/" },
+  { href: "/demo", label: "Home", icon: House, match: (p: string) => p === "/demo" },
   { href: "/stock", label: "My stock", icon: Package, match: (p: string) => p.startsWith("/stock") },
   { href: "/todo", label: "Things to do", icon: ListChecks, match: (p: string) => p.startsWith("/todo") },
 ];
@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Desktop sidebar */}
       <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-72 lg:shrink-0 lg:flex-col lg:border-r lg:border-line lg:bg-surface lg:px-5 lg:py-6">
-        <Link href="/" className="flex items-center gap-3 rounded-xl" aria-label="BoloStock home">
+        <Link href="/" className="flex items-center gap-3 rounded-xl" aria-label="About BoloStock">
           <Logo />
         </Link>
         <div className="mt-6 rounded-2xl bg-oat p-4">
@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile header */}
         <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-oat/95 px-4 py-3 backdrop-blur lg:hidden">
-          <Link href="/" aria-label="BoloStock home" className="shrink-0 rounded-xl">
+          <Link href="/" aria-label="About BoloStock" className="shrink-0 rounded-xl">
             <Logo compact />
           </Link>
           <div className="flex min-w-0 items-center gap-2">
