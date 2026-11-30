@@ -15,6 +15,7 @@ Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and sma
 | **Try the live app** | https://bolostock.vercel.app/demo (sample salon, no sign-up) |
 | **Product demo, 54 s** | The real app, recorded on the live site: one spoken entry, a confirmed save, and tomorrow's 20 g shortage. Plays on the [landing page](https://bolostock.vercel.app/#see-it); MP4 and subtitles in the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest). |
 | **Concept film** | https://youtu.be/c59tmuXOZ-Y: why we built BoloStock (the submitted film). |
+| **Submitted version** | The code as submitted on 30 Nov 2026 is tagged [`submission`](https://github.com/Hasmitha0498/bolostock/tree/submission). Since then: live voice (Gnani and Gemini via OpenRouter), the product demo, and small fixes. |
 
 ![BoloStock Home: are we ready for tomorrow?](docs/images/dashboard.jpg)
 
