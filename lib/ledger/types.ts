@@ -165,7 +165,7 @@ export type CommitResult = {
     thingsToDoAfter: number;
     moneyBefore: string;
     moneyAfter: string;
-    added: Array<{ id: string; kind: string; label: string; name: string; headline: string }>;
-    cleared: Array<{ id: string; kind: string; label: string; name: string; headline: string }>;
+    added: Array<{ id: string; kind: string; label: string; name: string; headline: string; what?: string }>;
+    cleared: Array<{ id: string; kind: string; label: string; name: string; headline: string; what?: string }>;
   };
 };

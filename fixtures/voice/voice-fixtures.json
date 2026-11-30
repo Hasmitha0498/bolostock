@@ -1,5 +1,125 @@
 [
   {
+    "id": "consume-bleach-218",
+    "group": "golden",
+    "expectHost": "READY draft. Bleach 120 g → 80 g after confirmation; tomorrow's 2 lightening appointments need 100 g, so about 20 g short.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Priya used 40 grams of bleach powder for service 218.",
+      "status": "READY",
+      "intent": "CONSUME",
+      "lines": [
+        {
+          "spokenProduct": "bleach powder",
+          "productId": "p_bleach",
+          "quantity": 40,
+          "unit": "g"
+        }
+      ],
+      "actorName": "Priya",
+      "serviceReference": "218",
+      "requestId": "req-consume-bleach-218"
+    }
+  },
+  {
+    "id": "receive-bleach-tin",
+    "group": "golden",
+    "expectHost": "READY draft showing 1 tin × 500 g = 500 g. After the bleach entry: 80 g → 580 g, tomorrow covered again.",
+    "expected": {
+      "schemaVersion": "1.0",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "We received one tin of bleach powder.",
+      "status": "READY",
+      "intent": "RECEIVE",
+      "lines": [
+        {
+          "spokenProduct": "bleach powder",
+          "productId": "p_bleach",
+          "quantity": 1,
+          "unit": "tin"
+        }
+      ],
+      "requestId": "req-receive-bleach-tin"
+    }
+  },
+  {
+    "id": "ask-ready-tomorrow",
+    "group": "golden",
+    "expectHost": "Read-only answer from tomorrow's booked services and the ledger (v1.1).",
+    "expected": {
+      "schemaVersion": "1.1",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Are we ready for tomorrow?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "TOMORROW_READINESS"
+      },
+      "requestId": "req-ask-ready-tomorrow"
+    }
+  },
+  {
+    "id": "ask-one-more",
+    "group": "golden",
+    "expectHost": "What-if only: after the bleach entry, 150 g needed, 80 g recorded, about 70 g short. Nothing is booked (v1.1).",
+    "expected": {
+      "schemaVersion": "1.1",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Can we take one more lightening appointment tomorrow?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "SERVICE_CAPACITY",
+        "serviceType": "Lightening",
+        "count": 1
+      },
+      "requestId": "req-ask-one-more"
+    }
+  },
+  {
+    "id": "ask-short",
+    "group": "golden",
+    "expectHost": "Lists tomorrow's shortages from the ledger (v1.1).",
+    "expected": {
+      "schemaVersion": "1.1",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "What are we short of for tomorrow?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "MATERIAL_SHORTAGE"
+      },
+      "requestId": "req-ask-short"
+    }
+  },
+  {
+    "id": "ask-what-to-do",
+    "group": "golden",
+    "expectHost": "Plain next steps, from the readiness check or the top Things to do card (v1.1).",
+    "expected": {
+      "schemaVersion": "1.1",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "What should I do?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "RECOMMENDED_ACTION"
+      },
+      "requestId": "req-ask-what-to-do"
+    }
+  },
+  {
     "id": "consume-service-218",
     "group": "golden",
     "expectHost": "READY draft, two lines, product cost ₹414. Mocha 830 g → 790 g after confirmation.",

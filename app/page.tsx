@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  CalendarClock,
   BadgeIndianRupee,
   ClipboardList,
   Ear,
@@ -31,7 +32,7 @@ import { ResultBand } from "@/components/landing/result-band";
 import { ShelfIllustration } from "@/components/landing/shelf-illustration";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { absolute: "BoloStock: Say it. Track it. Know what to do next." } };
+export const metadata = { title: { absolute: "BoloStock: know what you can deliver before tomorrow begins" } };
 
 async function liveSnapshot() {
   try {
@@ -50,19 +51,20 @@ const PROBLEMS = [
 ];
 
 const STEPS = [
-  { n: "1", title: "Say it", text: "“Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”" },
-  { n: "2", title: "Check it", text: "BoloStock shows the products, amounts and cost it understood. Nothing is saved until you confirm." },
-  { n: "3", title: "It's recorded", text: "Stock, product cost and history update straight away. Mocha 5.3 goes from 830 g to 790 g." },
-  { n: "4", title: "Know what to do", text: "Mocha is now below its order level, so it shows up as Time to order, with how much to buy." },
+  { n: "1", title: "Say it", text: "“Priya used 40 grams of bleach powder for service 218.”" },
+  { n: "2", title: "Check it", text: "BoloStock shows what it understood. Nothing is saved until you confirm." },
+  { n: "3", title: "It's recorded", text: "Bleach powder goes from 120 g to 80 g, with its cost added to service 218." },
+  { n: "4", title: "See tomorrow", text: "Two lightening appointments need about 100 g. You're about 20 g short, so you know what to check today." },
 ];
 
 const GAINS = [
+  { icon: CalendarClock, title: "See tomorrow's problem today", text: "Booked services are checked against recorded stock, so a shortage shows up before the customer arrives." },
   { icon: ShoppingBag, title: "Order before you run out", text: "Based on how fast you really use each product and how long your supplier takes." },
+  { icon: MessageCircleQuestion, title: "Ask before you say yes", text: "“Can we take one more appointment?” A what-if answer, without booking anything." },
   { icon: BadgeIndianRupee, title: "See where money leaks", text: "Waste and slow-moving stock, in rupees, from your own records." },
   { icon: Receipt, title: "Know what each service costs", text: "Product cost for every service, worked out automatically." },
   { icon: ClipboardList, title: "Catch missed entries", text: "A service with nothing recorded gets flagged while it's still fresh." },
   { icon: Ear, title: "Catch misheard numbers", text: "If an amount is far from normal, BoloStock asks you to check before saving." },
-  { icon: MessageCircleQuestion, title: "Ask in plain words", text: "“What should I order?” “How much Mocha is left?” Answers come from your records." },
 ];
 
 const INDUSTRIES = [
@@ -103,12 +105,12 @@ export default async function LandingPage() {
           <div>
             <p className="label-caps text-forest-soft">Voice-first stock tracking for small businesses</p>
             <h1 className="mt-3 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem] lg:text-[2.85rem] xl:text-[3rem]">
-              Just say what you used.
-              <span className="block text-forest">BoloStock does the rest.</span>
+              Know what you can deliver
+              <span className="block text-forest">before tomorrow begins.</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-strong sm:text-xl">
-              Small businesses lose money on stock nobody writes down. BoloStock turns one spoken sentence into an accurate record,
-              then tells you what to order, what&apos;s being wasted and where your money is going.
+              Tell BoloStock what was used, in one sentence. It keeps the stock record and checks it against tomorrow&apos;s bookings,
+              so you see a shortage while there is still time to act.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link href="/demo" className="btn btn-primary px-6 text-lg" data-testid="hero-demo">
@@ -227,7 +229,7 @@ export default async function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
             <Reveal>
               <p className="label-caps text-forest-soft">What you get</p>
-              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Every entry becomes a money decision</h2>
+              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Every entry feeds tomorrow&apos;s decisions</h2>
               <p className="mt-3 max-w-2xl text-lg text-muted-strong">
                 The more your team says, the clearer the picture gets. Each alert explains what happened, why it matters and what to do.
               </p>
@@ -281,9 +283,9 @@ export default async function LandingPage() {
                 <ol className="mt-4 space-y-3">
                   {[
                     "Open the salon and see what needs attention.",
-                    voiceLive ? "Tap Make an entry and say: “Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.”" : "Tap Make an entry, then tap the example “Priya used 40 grams of Mocha 5.3…”.",
-                    "Check what BoloStock understood and confirm. Watch Mocha go from 830 g to 790 g.",
-                    "Open Things to do or Ask: “What should I order?”",
+                    voiceLive ? "Tap Make an entry and say: “Priya used 40 grams of bleach powder for service 218.”" : "Tap Make an entry, then tap the example “Priya used 40 grams of bleach powder…”.",
+                    "Check it and confirm. Bleach goes from 120 g to 80 g, and tomorrow's plan now shows about 20 g short.",
+                    "Open Tomorrow's plan and try “What if we add one more?”",
                   ].map((t, i) => (
                     <li key={t} className="flex gap-3 rounded-2xl bg-surface p-4">
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white">{i + 1}</span>

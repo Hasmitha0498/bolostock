@@ -53,7 +53,7 @@ export function HeroStory() {
           </span>
           <div className="min-w-0">
             <p className="text-[0.98rem] font-semibold leading-snug">
-              &ldquo;Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.&rdquo;
+              &ldquo;Priya used 40 grams of bleach powder for service 218.&rdquo;
             </p>
             <div aria-hidden className={`mt-2 flex h-4 items-center gap-[3px] transition-opacity duration-500 ${shown === 1 ? "opacity-100" : "opacity-40"}`}>
               {[0.5, 0.9, 0.6, 1, 0.7, 0.4, 0.85, 0.55, 0.95, 0.5, 0.75, 0.45, 0.8, 0.6].map((h, i) => (
@@ -72,16 +72,16 @@ export function HeroStory() {
           <p className="text-sm font-bold text-forest">Is this correct?</p>
           <div className="mt-2 space-y-1.5 text-[0.95rem]">
             <div className="flex justify-between">
-              <span>Mocha 5.3</span>
+              <span>Bleach powder</span>
               <strong>40 g</strong>
             </div>
             <div className="flex justify-between">
-              <span>Developer 20 vol</span>
-              <strong>60 ml</strong>
+              <span>Service</span>
+              <strong>218, Priya</strong>
             </div>
             <div className="flex justify-between border-t border-line pt-1.5">
               <span>Product cost</span>
-              <strong className="text-forest">₹414</strong>
+              <strong className="text-forest">₹112</strong>
             </div>
           </div>
         </div>
@@ -92,16 +92,16 @@ export function HeroStory() {
             <CircleCheck className="size-5" aria-hidden /> Saved
           </span>
           <span className="text-[0.95rem]">
-            Mocha 5.3 <span className="text-muted-strong">830 g</span> → <strong className="text-lg text-forest">790 g</strong>
+            Bleach <span className="text-muted-strong">120 g</span> → <strong className="text-lg text-forest">80 g</strong>
           </span>
         </div>
 
         {/* 4. Action */}
         <div className={`mt-3 rounded-2xl border border-amber-line bg-amber p-4 ${step(4)}`}>
           <p className="label-caps flex items-center gap-2 text-amber-ink">
-            <ShoppingBag className="size-4" aria-hidden /> Time to order
+            <ShoppingBag className="size-4" aria-hidden /> Tomorrow&apos;s services may be affected
           </p>
-          <p className="mt-1 text-[0.95rem]">Mocha 5.3 is below its order level. Suggested: 10 tubes.</p>
+          <p className="mt-1 text-[0.95rem]">2 lightening appointments need about 100 g. You have 80 g. About 20 g short.</p>
         </div>
       </div>
     </div>

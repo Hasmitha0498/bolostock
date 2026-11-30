@@ -17,6 +17,24 @@ describe("voice contract v1", () => {
     expect(parseVoiceInterpretation({ ...fx("consume-service-218"), lines: [{ spokenProduct: "x", productId: null, quantity: "40", unit: "g" }] }).ok).toBe(false);
   });
 
+  it("accepts v1.1 readiness questions and keeps v1.0 valid", () => {
+    expect(parseVoiceInterpretation({ ...fx("ask-one-more") }).ok).toBe(true);
+    expect(parseVoiceInterpretation({ ...fx("ask-what-to-order") }).ok).toBe(true);
+    // New question kinds need schemaVersion 1.1; a v1.0 message can't use them.
+    expect(parseVoiceInterpretation({ ...fx("ask-one-more"), schemaVersion: "1.0" }).ok).toBe(false);
+    expect(parseVoiceInterpretation({ ...fx("ask-one-more"), question: { kind: "SERVICE_CAPACITY", count: 1.5 } }).ok).toBe(false);
+  });
+
+  it("answers v1.1 readiness questions read-only", async () => {
+    const { session } = await newSession();
+    const used = await handleInterpretation(db(), session.id, fx("consume-bleach-218"), "SIMULATOR");
+    if (used.kind !== "DRAFT") throw new Error("expected draft");
+    await commitDraft(db(), session.id, used.draft.draftId, key());
+    const r = await handleInterpretation(db(), session.id, fx("ask-one-more"), "SIMULATOR");
+    expect(r.kind === "ANSWER" && r.answer.answer).toContain("you'd be about 70 g short");
+    expect(await balance(session.id, "p_bleach")).toBe("80");
+  });
+
   it("reports live voice as unavailable until the package is connected", async () => {
     const status = await getVoiceStatus();
     expect(status.live.available).toBe(false);

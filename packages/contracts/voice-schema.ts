@@ -1,10 +1,10 @@
 /**
- * Runtime validation for the frozen VoiceInterpretationV1 contract.
+ * Runtime validation for the voice contract: frozen v1.0 plus the backward-compatible v1.1 extension.
  * Mirrors `./voice.ts` exactly. `.strict()` rejects unknown properties so that
  * no unexpected field can silently control a stock action (contract rule 1).
  */
 import { z } from "zod";
-import type { VoiceContextV1, VoiceInterpretationV1 } from "./voice";
+import type { VoiceContextV1, VoiceInterpretation, VoiceInterpretationV1, VoiceInterpretationV1_1 } from "./voice";
 
 const nullableString = z.string().max(500).nullable();
 const finiteNumber = z.number().finite();
@@ -63,6 +63,35 @@ export const voiceInterpretationV1Schema = z
   })
   .strict();
 
+/** v1.1: the same as v1.0, plus readiness question kinds and optional serviceType/count. */
+export const voiceInterpretationV1_1Schema = voiceInterpretationV1Schema
+  .extend({
+    schemaVersion: z.literal("1.1"),
+    question: z
+      .object({
+        kind: z.enum([
+          "LOW_STOCK",
+          "CURRENT_STOCK",
+          "USAGE_COST",
+          "WASTE_SUMMARY",
+          "RECENT_ACTIVITY",
+          "TOMORROW_READINESS",
+          "SERVICE_CAPACITY",
+          "MATERIAL_SHORTAGE",
+          "RECOMMENDED_ACTION",
+        ]),
+        productId: z.string().max(100).nullable().optional(),
+        period: z.enum(["TODAY", "THIS_WEEK", "LAST_30_DAYS"]).nullable().optional(),
+        serviceType: z.string().max(80).nullable().optional(),
+        count: z.number().int().min(1).max(20).nullable().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export const voiceInterpretationSchema = z.union([voiceInterpretationV1Schema, voiceInterpretationV1_1Schema]);
+
 export const voiceContextV1Schema = z
   .object({
     schemaVersion: z.literal("1.0"),
@@ -80,15 +109,19 @@ export const voiceContextV1Schema = z
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 const interpretationMatches: Equals<z.infer<typeof voiceInterpretationV1Schema>, VoiceInterpretationV1> = true;
 const contextMatches: Equals<z.infer<typeof voiceContextV1Schema>, VoiceContextV1> = true;
+// v1.1 is declared as v1.0 with changes, so check it both ways (same shape) rather than identical spelling.
+type SameShape<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+const interpretationV1_1Matches: SameShape<z.infer<typeof voiceInterpretationV1_1Schema>, VoiceInterpretationV1_1> = true;
+void interpretationV1_1Matches;
 void interpretationMatches;
 void contextMatches;
 
 export type ParsedInterpretation =
-  | { ok: true; value: VoiceInterpretationV1 }
+  | { ok: true; value: VoiceInterpretation }
   | { ok: false; issues: Array<{ path: string; message: string }> };
 
 export function parseVoiceInterpretation(input: unknown): ParsedInterpretation {
-  const result = voiceInterpretationV1Schema.safeParse(input);
+  const result = voiceInterpretationSchema.safeParse(input);
   if (result.success) return { ok: true, value: result.data };
   return {
     ok: false,

@@ -391,6 +391,7 @@ export async function getDashboard(db: DbLike, sessionId: string, now = new Date
 
   return {
     business: { name: BUSINESS.name, sampleLabel: BUSINESS.sampleLabel },
+    readiness: bundle.readiness,
     moneyWatch: {
       total: wasted.plus(idle).toString(),
       wasted: wasted.toString(),

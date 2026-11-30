@@ -7,11 +7,25 @@ import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, q } from "./insights";
 import { listActivity } from "./views";
+import { computeReadiness, type Readiness } from "./readiness";
 
 export const questionSchema = z.object({
-  kind: z.enum(["LOW_STOCK", "CURRENT_STOCK", "USAGE_COST", "WASTE_SUMMARY", "RECENT_ACTIVITY"]),
+  kind: z.enum([
+    "LOW_STOCK",
+    "CURRENT_STOCK",
+    "USAGE_COST",
+    "WASTE_SUMMARY",
+    "RECENT_ACTIVITY",
+    // v1.1: tomorrow's readiness
+    "TOMORROW_READINESS",
+    "SERVICE_CAPACITY",
+    "MATERIAL_SHORTAGE",
+    "RECOMMENDED_ACTION",
+  ]),
   productId: z.string().max(100).nullable().optional(),
   period: z.enum(["TODAY", "THIS_WEEK", "LAST_30_DAYS"]).nullable().optional(),
+  serviceType: z.string().max(80).nullable().optional(),
+  count: z.number().int().min(1).max(20).nullable().optional(),
 });
 export type QuestionInput = z.infer<typeof questionSchema>;
 
@@ -37,6 +51,10 @@ export type UnsupportedAnswer = {
 };
 
 export const SUPPORTED_EXAMPLES = [
+  "Are we ready for tomorrow?",
+  "Can we take one more lightening appointment?",
+  "What are we short of?",
+  "What should I do?",
   "What should I order?",
   "How much Mocha 5.3 is left?",
   "Which products cost the most this week?",
@@ -68,7 +86,98 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
   const bundle = await computeInsights(db, sessionId, now);
   const { catalog, replenishment, cards } = bundle;
 
+  const readinessEvidence = (r: Readiness): Evidence[] =>
+    r.lines.map((l) => ({
+      label: l.productName,
+      value: Number(l.shortage) > 0 ? `About ${q(ZERO.plus(l.shortage), l.baseUnit)} short` : `${q(ZERO.plus(l.surplus), l.baseUnit)} to spare`,
+      detail: `${q(ZERO.plus(l.required), l.baseUnit)} needed, ${q(ZERO.plus(l.available), l.baseUnit)} recorded`,
+      href: `/stock/${l.productCode}`,
+      tone: Number(l.shortage) > 0 ? "amber" : "sage",
+    }));
+
   switch (input.kind) {
+    case "TOMORROW_READINESS": {
+      const r = bundle.readiness;
+      return {
+        supported: true,
+        kind: input.kind,
+        title: r.status === "COVERED" ? "Looks covered" : r.status === "AT_RISK" ? "Needs attention" : r.status === "NEEDS_CHECKING" ? "Needs checking" : "Nothing planned",
+        answer: `${r.headline}. ${r.summary}`,
+        periodLabel: "tomorrow",
+        evidence: readinessEvidence(r),
+        explanation: r.calculation,
+        followUp: { label: "See tomorrow's plan", href: "/plan" },
+      };
+    }
+
+    case "SERVICE_CAPACITY": {
+      const serviceType = input.serviceType?.trim() || bundle.readiness.services[0]?.serviceType || "Lightening";
+      const count = input.count ?? 1;
+      const r = await computeReadiness(db, sessionId, now, { extra: { serviceType, count } });
+      const first = r.lines.find((l) => Number(l.shortage) > 0);
+      const label = `${count} more ${serviceType.toLowerCase()} ${count === 1 ? "appointment" : "appointments"}`;
+      return {
+        supported: true,
+        kind: input.kind,
+        title: first ? "You may run short" : r.status === "NEEDS_CHECKING" ? "Needs checking" : "Looks possible",
+        answer: first
+          ? `If you take ${label}, you'd need ${q(ZERO.plus(first.required), first.baseUnit)} of ${first.productName.toLowerCase()}. You have ${q(ZERO.plus(first.available), first.baseUnit)} recorded, so you'd be about ${q(ZERO.plus(first.shortage), first.baseUnit)} short. This is a what-if: nothing has been booked.`
+          : r.status === "NEEDS_CHECKING"
+            ? `We need to check one thing before we can tell: ${r.summary}`
+            : `If you take ${label}, your recorded stock still appears to cover it. This is a what-if: nothing has been booked.`,
+        periodLabel: "tomorrow",
+        evidence: readinessEvidence(r),
+        explanation: r.calculation,
+        followUp: { label: "See tomorrow's plan", href: "/plan" },
+      };
+    }
+
+    case "MATERIAL_SHORTAGE": {
+      const r = bundle.readiness;
+      const short = r.lines.filter((l) => Number(l.shortage) > 0);
+      return {
+        supported: true,
+        kind: input.kind,
+        title: short.length ? "Short for tomorrow" : "Nothing looks short",
+        answer: short.length
+          ? `For tomorrow's planned services: ${short.map((l) => `${l.productName} is about ${q(ZERO.plus(l.shortage), l.baseUnit)} short`).join(". ")}.`
+          : r.status === "NEEDS_CHECKING"
+            ? `We need to check one thing before we can tell. ${r.summary}`
+            : "Nothing looks short for tomorrow's planned services, based on your recorded stock.",
+        periodLabel: "tomorrow",
+        evidence: readinessEvidence(r),
+        explanation: r.calculation,
+        followUp: { label: "See tomorrow's plan", href: "/plan" },
+      };
+    }
+
+    case "RECOMMENDED_ACTION": {
+      const r = bundle.readiness;
+      if (r.status === "AT_RISK" || r.status === "NEEDS_CHECKING") {
+        return {
+          supported: true,
+          kind: input.kind,
+          title: "What to do next",
+          answer: `${r.summary} Here's what to do:`,
+          periodLabel: null,
+          evidence: r.actions.map((a, i) => ({ label: `Step ${i + 1}`, value: a, tone: "plain" as const })),
+          explanation: r.calculation,
+          followUp: { label: "See tomorrow's plan", href: "/plan" },
+        };
+      }
+      const top = cards[0];
+      return {
+        supported: true,
+        kind: input.kind,
+        title: "What to do next",
+        answer: top ? `Tomorrow looks covered. The next thing worth checking: ${top.productName}. ${top.todo}` : "Tomorrow looks covered and nothing else needs your attention right now.",
+        periodLabel: null,
+        evidence: top ? [{ label: top.label, value: top.productName, detail: top.headline, href: top.action.href, tone: "plain" as const }] : [],
+        explanation: top?.calculation ?? [],
+        followUp: { label: "See what to do", href: "/todo" },
+      };
+    }
+
     case "LOW_STOCK": {
       // Same order as the Things to do cards: most urgent first.
       const orderCards = cards.filter((c) => c.kind === "ORDER_SOON");

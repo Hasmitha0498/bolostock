@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MessageCircleQuestion, Mic } from "lucide-react";
+import { ArrowRight, MessageCircleQuestion } from "lucide-react";
 import { getDashboard } from "@/lib/analytics/views";
 import { getDb } from "@/lib/db/client";
 import { getCurrentSession } from "@/lib/demo/current";
@@ -10,15 +10,16 @@ import { StockHealth } from "@/components/charts/stock-health";
 import { SpendChart } from "@/components/charts/spend-chart";
 import { EmptyState, SectionTitle } from "@/components/shared/ui";
 import { MoneyWatch } from "@/components/dashboard/money-watch";
+import { ReadinessCard } from "@/components/dashboard/readiness-card";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Saluna Studio" };
 
 const QUESTIONS = [
+  { label: "Are we ready for tomorrow?", href: "/ask?q=TOMORROW_READINESS" },
+  { label: "Can we take one more lightening appointment?", href: "/ask?q=SERVICE_CAPACITY" },
   { label: "What should I order?", href: "/ask?q=LOW_STOCK" },
   { label: "How much Mocha 5.3 is left?", href: "/ask?q=CURRENT_STOCK&product=p_mocha53" },
-  { label: "Which products cost the most this week?", href: "/ask?q=USAGE_COST&period=THIS_WEEK" },
-  { label: "What was wasted recently?", href: "/ask?q=WASTE_SUMMARY" },
 ];
 
 export default async function HomePage() {
@@ -30,15 +31,16 @@ export default async function HomePage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Welcome to Saluna Studio</h1>
-        <p className="mt-1.5 text-lg text-muted-strong">Here&apos;s what needs your attention today.</p>
+        <p className="label-caps text-muted-strong">Saluna Studio · Sample salon</p>
+        <h1 className="mt-1 text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Are we ready for tomorrow?</h1>
+        <p className="mt-1.5 text-lg text-muted-strong">Here&apos;s what your planned services need, and what your stock can cover.</p>
         <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-sage-strong bg-sage px-4 py-3 text-[0.95rem] text-charcoal sm:flex-row sm:items-center sm:justify-between">
           <p>
-            <span className="font-bold text-forest">Sample salon.</span> Try it:{" "}
+            <span className="font-bold text-forest">Try it:</span>{" "}
             <Link href="/entry" className="font-semibold text-forest underline underline-offset-2">
               make an entry
-            </Link>
-            , check it, confirm, and watch stock and Things to do change.
+            </Link>{" "}
+            like &ldquo;Priya used 40 grams of bleach powder for service 218&rdquo;, confirm it, and watch tomorrow&apos;s plan change.
           </p>
           <Link href="/" className="shrink-0 font-semibold text-forest underline underline-offset-2">
             What is BoloStock?
@@ -48,28 +50,7 @@ export default async function HomePage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="space-y-6">
-          {/* Main action */}
-          <section aria-labelledby="hero-title" className="relative overflow-hidden rounded-[1.5rem] bg-forest p-6 text-white sm:p-7">
-            <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-forest-soft/60 blur-2xl" />
-            <div aria-hidden className="pointer-events-none absolute -bottom-24 right-24 size-48 rounded-full bg-amber/20 blur-3xl" />
-            <div aria-hidden className="pointer-events-none absolute bottom-6 right-6 hidden h-10 items-center gap-[4px] opacity-40 sm:flex">
-              {[0.4, 0.8, 0.55, 1, 0.65, 0.35, 0.9, 0.5, 0.75, 0.45].map((h, i) => (
-                <span key={i} className="w-[4px] rounded-full bg-white" style={{ height: `${h * 100}%` }} />
-              ))}
-            </div>
-            <div className="relative">
-            <p className="label-caps text-white/75">Say it. Track it. Know what to do next.</p>
-            <h2 id="hero-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">
-              Your stock, made simple.
-            </h2>
-            <p className="mt-2 max-w-md text-[1.02rem] text-white/90">
-              Tell us what came in, what was used, or what was wasted. We&apos;ll keep the records and show you where your money is going.
-            </p>
-            <Link href="/entry" className="btn mt-5 w-full bg-white text-lg text-forest hover:bg-sage sm:w-auto sm:px-7">
-              <Mic className="size-5" aria-hidden /> Make an entry
-            </Link>
-            </div>
-          </section>
+          <ReadinessCard readiness={d.readiness} />
 
           {/* Overview numbers */}
           <section aria-label="Overview" className="grid grid-cols-3 gap-2 sm:gap-3">

@@ -8,6 +8,7 @@ import { getBalances, loadCatalog, type CatalogProduct } from "@/lib/ledger/cata
 import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, firstMovementByProduct, wasteEvents } from "./facts";
 import { MIN_USAGE_DAYS, USAGE_WINDOW_DAYS, computeReplenishment, type ReplenishmentInfo } from "./replenishment";
+import { computeReadiness, type Readiness } from "./readiness";
 
 export const EXCESS_LOOKBACK_DAYS = 30;
 export const EXCESS_MULTIPLIER = 4;
@@ -15,7 +16,7 @@ export const WASTE_CARD_DAYS = 7;
 /** Started services from today and yesterday are checked for missing usage entries. */
 export const MISSING_ENTRY_DAYS = 2;
 
-export type InsightKind = "ORDER_SOON" | "MISSING_ENTRY" | "WASTE" | "EXCESS" | "MISMATCH";
+export type InsightKind = "READINESS" | "ORDER_SOON" | "MISSING_ENTRY" | "WASTE" | "EXCESS" | "MISMATCH";
 
 export type InsightCard = {
   id: string;
@@ -205,6 +206,7 @@ async function missingEntryCards(db: DbLike, sessionId: string, now: Date): Prom
     FROM services s
     LEFT JOIN employees e ON e.id = s.employee_id
     WHERE s.session_id = ${sessionId}
+      AND s.status = 'BOOKED'
       AND s.scheduled_at >= ${businessDayStart(now, -(MISSING_ENTRY_DAYS - 1)).toISOString()}
       AND s.scheduled_at <= ${now.toISOString()}
       AND NOT EXISTS (
@@ -291,9 +293,57 @@ export function moneyToLookAt(cards: InsightCard[]) {
   return { wasted, idle, total: wasted.plus(idle) };
 }
 
+/** The first-priority card: tomorrow's booked services and the materials they are expected to need. */
+function readinessCard(r: Readiness): InsightCard | null {
+  if (r.status !== "AT_RISK" && r.status !== "NEEDS_CHECKING") return null;
+  const short = r.lines.filter((l) => Number(l.shortage) > 0);
+  const first = short[0];
+  const appointments = r.services.reduce((n, x) => n + x.appointments, 0);
+  if (r.status === "AT_RISK" && first) {
+    return {
+      id: `readiness-${first.productCode}`,
+      kind: "READINESS",
+      label: "Tomorrow's services may be affected",
+      productCode: first.productCode,
+      productName: `Check ${first.productName.toLowerCase()} for tomorrow`,
+      headline: `About ${q(dec(first.shortage), first.baseUnit)} short`,
+      what: r.summary,
+      why: "If it runs out mid-service, a booked customer may have to wait or be rescheduled.",
+      todo: r.actions.join(" "),
+      figures: [
+        { label: "Appointments", value: String(appointments) },
+        { label: "Needed", value: q(dec(first.required), first.baseUnit) },
+        { label: "Recorded", value: q(dec(first.available), first.baseUnit) },
+        { label: "Short", value: q(dec(first.shortage), first.baseUnit) },
+      ],
+      calculation: r.calculation,
+      action: { label: "See tomorrow's plan", href: "/plan" },
+      links: [{ label: `See ${first.productName}`, href: `/stock/${first.productCode}` }],
+      amount: null,
+    };
+  }
+  return {
+    id: "readiness-check",
+    kind: "READINESS",
+    label: "Tomorrow's plan",
+    productCode: "",
+    productName: "Check tomorrow's plan details",
+    headline: `${appointments} ${appointments === 1 ? "appointment" : "appointments"} booked`,
+    what: r.summary,
+    why: "Without these details we can't tell whether tomorrow's stock is enough.",
+    todo: r.actions.join(" "),
+    figures: [{ label: "Appointments", value: String(appointments) }],
+    calculation: r.calculation,
+    action: { label: "See tomorrow's plan", href: "/plan" },
+    links: [],
+    amount: null,
+  };
+}
+
 export type InsightsBundle = {
   cards: InsightCard[];
   replenishment: ReplenishmentInfo[];
+  readiness: Readiness;
   catalog: CatalogProduct[];
   balances: Map<string, Decimal>;
 };
@@ -313,9 +363,11 @@ export async function computeInsights(db: DbLike, sessionId: string, now = new D
       return ac.comparedTo(bc);
     })
     .map(orderSoonCard);
+  const readiness = await computeReadiness(db, sessionId, now);
+  const ready = readinessCard(readiness);
   const missing = await missingEntryCards(db, sessionId, now);
   const waste = await wasteCards(db, sessionId, catalog, now);
   const mismatch = await mismatchCards(db, sessionId, catalog, balances);
   const excess = await excessCards(db, sessionId, catalog, replenishment, now);
-  return { cards: [...order, ...missing, ...waste, ...mismatch, ...excess], replenishment, catalog, balances };
+  return { cards: [...(ready ? [ready] : []), ...order, ...missing, ...waste, ...mismatch, ...excess], replenishment, catalog, balances, readiness };
 }

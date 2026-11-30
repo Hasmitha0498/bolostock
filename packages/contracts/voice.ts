@@ -74,6 +74,38 @@ export type VoiceQuestionKind = NonNullable<VoiceInterpretationV1["question"]>["
 export type VoiceQuestionPeriod = NonNullable<NonNullable<VoiceInterpretationV1["question"]>["period"]>;
 
 /* ------------------------------------------------------------------------ */
+/* v1.1 (backward-compatible extension, 30 Nov 2026)                          */
+/* Adds tomorrow's readiness questions. Everything else is identical to v1.0, */
+/* and every v1.0 message is still accepted unchanged.                        */
+/*   - question.kind may also be TOMORROW_READINESS, SERVICE_CAPACITY,        */
+/*     MATERIAL_SHORTAGE or RECOMMENDED_ACTION                                */
+/*   - question.serviceType (e.g. "Lightening") and question.count (whole     */
+/*     number of extra appointments) are optional, for SERVICE_CAPACITY       */
+/* Readiness questions are read-only: they never change stock or bookings.    */
+/* ------------------------------------------------------------------------ */
+
+export type VoiceQuestionKindV1_1 =
+  | VoiceQuestionKind
+  | "TOMORROW_READINESS"
+  | "SERVICE_CAPACITY"
+  | "MATERIAL_SHORTAGE"
+  | "RECOMMENDED_ACTION";
+
+export type VoiceInterpretationV1_1 = Omit<VoiceInterpretationV1, "schemaVersion" | "question"> & {
+  schemaVersion: "1.1";
+  question?: {
+    kind: VoiceQuestionKindV1_1;
+    productId?: string | null;
+    period?: VoiceQuestionPeriod | null;
+    serviceType?: string | null;
+    count?: number | null;
+  };
+};
+
+/** Any interpretation the host accepts: v1.0 or v1.1. */
+export type VoiceInterpretation = VoiceInterpretationV1 | VoiceInterpretationV1_1;
+
+/* ------------------------------------------------------------------------ */
 /* Catalogue context the host gives the voice package (PRD section 11).      */
 /* A read-only recognition subset. Never a source of business truth.         */
 /* ------------------------------------------------------------------------ */
@@ -156,8 +188,8 @@ export type InterpretTextArgs = {
 
 /** Server-side engine surface the host calls from `/api/voice/interpret`. */
 export type VoiceEngine = {
-  interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretationV1>;
-  interpretText(args: InterpretTextArgs): Promise<VoiceInterpretationV1>;
+  interpretAudio(args: InterpretAudioArgs): Promise<VoiceInterpretation>;
+  interpretText(args: InterpretTextArgs): Promise<VoiceInterpretation>;
   getVoiceAvailability(): VoiceAvailability | Promise<VoiceAvailability>;
   speakText?(text: string, options?: Record<string, unknown>): Promise<void>;
 };

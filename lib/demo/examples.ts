@@ -4,9 +4,10 @@
  * confirmed by the person before anything is saved.
  */
 import type { DraftInput } from "@/lib/ledger/types";
+import { READINESS_SCENARIO as S } from "./scenario";
 
 export type EntryExample = {
-  id: "used" | "received" | "wasted";
+  id: "used-bleach" | "received-bleach" | "used" | "received" | "wasted";
   sentence: string;
   /** The everyday situation this example shows, in one short line. */
   situation: string;
@@ -14,6 +15,23 @@ export type EntryExample = {
 };
 
 export const ENTRY_EXAMPLES: EntryExample[] = [
+  {
+    id: "used-bleach",
+    sentence: S.heroSentence,
+    situation: "End of the day: watch tomorrow's plan change",
+    input: {
+      intent: "CONSUME",
+      actorId: "e_priya",
+      serviceReference: "218",
+      lines: [{ productId: S.productCode, quantity: String(S.consumedTodayGrams), unit: "g" }],
+    },
+  },
+  {
+    id: "received-bleach",
+    sentence: "We received one tin of bleach powder.",
+    situation: "A delivery arrives: tomorrow is covered again",
+    input: { intent: "RECEIVE", lines: [{ productId: S.productCode, quantity: "1", unit: "tin" }] },
+  },
   {
     id: "used",
     sentence: "Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.",
@@ -27,12 +45,6 @@ export const ENTRY_EXAMPLES: EntryExample[] = [
         { productId: "p_developer20", quantity: "60", unit: "ml" },
       ],
     },
-  },
-  {
-    id: "received",
-    sentence: "We received two tubes of Mocha 5.3.",
-    situation: "A delivery arrives: packs turned into grams for you",
-    input: { intent: "RECEIVE", lines: [{ productId: "p_mocha53", quantity: "2", unit: "tube" }] },
   },
   {
     id: "wasted",

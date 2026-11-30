@@ -133,7 +133,7 @@ export async function commitDraft(
       const alertsAfter = insightsAfter.replenishment;
       const cardIdsBefore = new Set(insightsBefore.cards.map((c) => c.id));
       const cardIdsAfter = new Set(insightsAfter.cards.map((c) => c.id));
-      const cardRef = (c: (typeof insightsAfter.cards)[number]) => ({ id: c.id, kind: c.kind, label: c.label, name: c.productName, headline: c.headline });
+      const cardRef = (c: (typeof insightsAfter.cards)[number]) => ({ id: c.id, kind: c.kind, label: c.label, name: c.productName, headline: c.headline, what: c.what });
       const beforeSet = new Set(alertsBefore.filter((a) => a.orderSoon).map((a) => a.code));
       const afterSet = new Set(alertsAfter.filter((a) => a.orderSoon).map((a) => a.code));
 

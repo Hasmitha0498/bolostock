@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck, ClipboardList, Keyboard, Mic, PackageMinus, ShoppingBag } from "lucide-react";
+import { ArrowRight, CalendarClock, CircleCheck, ClipboardList, Keyboard, Mic, PackageMinus, ShoppingBag } from "lucide-react";
 import type { CommitResult, ValidatedDraft } from "@/lib/ledger/types";
 import { formatQty, formatRupees } from "@/lib/format";
 import { CountTo } from "./count-to";
@@ -130,6 +130,33 @@ export function SuccessView({ result, draft }: { result: CommitResult; draft?: V
               </div>
             ) : null}
 
+            {o?.added
+              .filter((c) => c.kind === "READINESS")
+              .map((c) => (
+                <div key={c.id} role="status" className="rounded-[1.25rem] border-2 border-amber-line bg-amber p-5" data-testid={`readiness-changed-${c.id}`}>
+                  <p className="label-caps flex items-center gap-2 text-amber-ink">
+                    <CalendarClock className="size-4" aria-hidden /> This also changes tomorrow&apos;s plan
+                  </p>
+                  <p className="mt-1.5 text-lg font-bold text-charcoal">{c.label}</p>
+                  <p className="mt-1 text-charcoal">{c.what}</p>
+                  <Link href="/plan" className="btn btn-primary mt-3">
+                    See tomorrow&apos;s plan <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                </div>
+              ))}
+            {o?.cleared
+              .filter((c) => c.kind === "READINESS")
+              .map((c) => (
+                <div key={c.id} role="status" className="rounded-[1.25rem] border border-sage-strong bg-sage p-5" data-testid={`readiness-cleared-${c.id}`}>
+                  <p className="label-caps flex items-center gap-2 text-forest">
+                    <CalendarClock className="size-4" aria-hidden /> This also changes tomorrow&apos;s plan
+                  </p>
+                  <p className="mt-1.5 font-bold text-charcoal">Tomorrow&apos;s planned services look covered again.</p>
+                  <Link href="/plan" className="btn btn-quiet -ml-3 mt-1">
+                    See tomorrow&apos;s plan
+                  </Link>
+                </div>
+              ))}
             {result.newAlerts.map((a) => (
               <div key={a.code} role="status" className="rounded-[1.25rem] border border-amber-line bg-amber p-5" data-testid={`new-alert-${a.code}`}>
                 <p className="label-caps flex items-center gap-2 text-amber-ink">
@@ -141,7 +168,7 @@ export function SuccessView({ result, draft }: { result: CommitResult; draft?: V
                 </Link>
               </div>
             ))}
-            {o?.added.map((c) => (
+            {o?.added.filter((c) => c.kind !== "READINESS").map((c) => (
               <div key={c.id} role="status" className="rounded-[1.25rem] border border-coral-line bg-coral p-5" data-testid={`added-${c.id}`}>
                 <p className="label-caps flex items-center gap-2 text-coral-ink">
                   <PackageMinus className="size-4" aria-hidden /> New: {c.label}
@@ -157,7 +184,7 @@ export function SuccessView({ result, draft }: { result: CommitResult; draft?: V
                 <p className="mt-1.5 text-charcoal">{a.message}</p>
               </div>
             ))}
-            {o?.cleared.map((c) => (
+            {o?.cleared.filter((c) => c.kind !== "READINESS").map((c) => (
               <div key={c.id} role="status" className="rounded-[1.25rem] border border-sage-strong bg-sage p-5" data-testid={`cleared-${c.id}`}>
                 <p className="label-caps flex items-center gap-2 text-forest">
                   <ClipboardList className="size-4" aria-hidden /> Cleared: {c.label}

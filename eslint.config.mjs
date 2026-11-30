@@ -17,6 +17,9 @@ const eslintConfig = defineConfig([
     ".data/**",
     "test-results/**",
     "playwright-report/**",
+    // Teammates' working folders (video and deck), not part of the app
+    "bolostock-video/**",
+    "pitch-deck/**",
   ]),
 ]);
 

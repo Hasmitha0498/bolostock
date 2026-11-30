@@ -4,7 +4,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { addMinutes, businessDayStart } from "@/lib/time";
-import { EMPLOYEES, PRODUCTS, SUPPLIERS, buildSeedPlan } from "./fixture";
+import { EMPLOYEES, PRODUCTS, SERVICE_REQUIREMENTS, SUPPLIERS, buildSeedPlan } from "./fixture";
 
 /**
  * Copies the Saluna Studio baseline into one demo session.
@@ -64,6 +64,10 @@ export async function seedSession(db: DbLike, sessionId: string, now: Date): Pro
     })),
   );
 
+  await db.insert(s.serviceMaterialRequirements).values(
+    SERVICE_REQUIREMENTS.map((r) => ({ sessionId, serviceType: r.serviceType, productId: productIds.get(r.product)!, quantity: r.quantity, updatedAt: now })),
+  );
+
   const txRows: (typeof s.inventoryTransactions.$inferInsert)[] = [];
   const lineRows: (typeof s.inventoryLines.$inferInsert)[] = [];
   for (const t of plan.transactions) {
@@ -109,6 +113,7 @@ export async function clearSessionData(db: DbLike, sessionId: string): Promise<v
     .delete(s.inventoryTransactions)
     .where(and(eq(s.inventoryTransactions.sessionId, sessionId), isNotNull(s.inventoryTransactions.correctsTransactionId)));
   await db.delete(s.inventoryTransactions).where(eq(s.inventoryTransactions.sessionId, sessionId));
+  await db.delete(s.serviceMaterialRequirements).where(eq(s.serviceMaterialRequirements.sessionId, sessionId));
   await db.delete(s.services).where(eq(s.services.sessionId, sessionId));
   await db.delete(s.products).where(eq(s.products.sessionId, sessionId));
   await db.delete(s.employees).where(eq(s.employees.sessionId, sessionId));

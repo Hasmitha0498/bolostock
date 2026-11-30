@@ -6,20 +6,87 @@
  *   3. The clearly labelled development simulator replays them through the
  *      real validation and ledger. They are never shown as live recognition.
  */
-import type { VoiceInterpretationV1 } from "@/packages/contracts/voice";
+import type { VoiceInterpretation } from "@/packages/contracts/voice";
+import { READINESS_SCENARIO as S } from "@/lib/demo/scenario";
+
+type WithoutRequestId<T> = T extends unknown ? Omit<T, "requestId"> : never;
 
 export type VoiceFixture = {
   id: string;
   label: string;
   group: "golden" | "edge";
-  interpretation: Omit<VoiceInterpretationV1, "requestId">;
+  interpretation: WithoutRequestId<VoiceInterpretation>;
   /** What the host should do with it. */
   expectHost: string;
 };
 
-const base = { schemaVersion: "1.0" as const, locale: "en-IN", issues: [] as VoiceInterpretationV1["issues"] };
+const base = { schemaVersion: "1.0" as const, locale: "en-IN", issues: [] as VoiceInterpretation["issues"] };
+const v11 = { ...base, schemaVersion: "1.1" as const };
 
 export const VOICE_FIXTURES: VoiceFixture[] = [
+  {
+    id: "consume-bleach-218",
+    label: "Used bleach for service 218",
+    group: "golden",
+    interpretation: {
+      ...base,
+      transcript: S.heroSentence,
+      status: "READY",
+      intent: "CONSUME",
+      lines: [{ spokenProduct: "bleach powder", productId: S.productCode, quantity: S.consumedTodayGrams, unit: "g" }],
+      actorName: "Priya",
+      serviceReference: "218",
+    },
+    expectHost: "READY draft. Bleach 120 g → 80 g after confirmation; tomorrow's 2 lightening appointments need 100 g, so about 20 g short.",
+  },
+  {
+    id: "receive-bleach-tin",
+    label: "Received a tin of bleach",
+    group: "golden",
+    interpretation: {
+      ...base,
+      transcript: "We received one tin of bleach powder.",
+      status: "READY",
+      intent: "RECEIVE",
+      lines: [{ spokenProduct: "bleach powder", productId: S.productCode, quantity: 1, unit: "tin" }],
+    },
+    expectHost: "READY draft showing 1 tin × 500 g = 500 g. After the bleach entry: 80 g → 580 g, tomorrow covered again.",
+  },
+  {
+    id: "ask-ready-tomorrow",
+    label: "Are we ready for tomorrow?",
+    group: "golden",
+    interpretation: { ...v11, transcript: "Are we ready for tomorrow?", status: "READY", intent: "ASK", lines: [], question: { kind: "TOMORROW_READINESS" } },
+    expectHost: "Read-only answer from tomorrow's booked services and the ledger (v1.1).",
+  },
+  {
+    id: "ask-one-more",
+    label: "Can we take one more lightening appointment?",
+    group: "golden",
+    interpretation: {
+      ...v11,
+      transcript: "Can we take one more lightening appointment tomorrow?",
+      status: "READY",
+      intent: "ASK",
+      lines: [],
+      question: { kind: "SERVICE_CAPACITY", serviceType: S.serviceType, count: S.extraAppointmentCount },
+    },
+    expectHost: "What-if only: after the bleach entry, 150 g needed, 80 g recorded, about 70 g short. Nothing is booked (v1.1).",
+  },
+  {
+    id: "ask-short",
+    label: "What are we short of?",
+    group: "golden",
+    interpretation: { ...v11, transcript: "What are we short of for tomorrow?", status: "READY", intent: "ASK", lines: [], question: { kind: "MATERIAL_SHORTAGE" } },
+    expectHost: "Lists tomorrow's shortages from the ledger (v1.1).",
+  },
+  {
+    id: "ask-what-to-do",
+    label: "What should I do?",
+    group: "golden",
+    interpretation: { ...v11, transcript: "What should I do?", status: "READY", intent: "ASK", lines: [], question: { kind: "RECOMMENDED_ACTION" } },
+    expectHost: "Plain next steps, from the readiness check or the top Things to do card (v1.1).",
+  },
   {
     id: "consume-service-218",
     label: "Used for service 218",

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { History, House, ListChecks, MessageCircleQuestion, Mic, Package } from "lucide-react";
+import { CalendarClock, History, House, ListChecks, MessageCircleQuestion, Mic, Package } from "lucide-react";
 import { ResetDemoButton } from "./reset-demo";
 import { Logo } from "./logo";
 
@@ -13,6 +13,7 @@ const NAV = [
 ];
 
 const SECONDARY = [
+  { href: "/plan", label: "Tomorrow's plan", icon: CalendarClock, match: (p: string) => p.startsWith("/plan") },
   { href: "/activity", label: "Activity", icon: History, match: (p: string) => p.startsWith("/activity") },
   { href: "/ask", label: "Ask BoloStock", icon: MessageCircleQuestion, match: (p: string) => p.startsWith("/ask") },
 ];
@@ -91,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ))}
             <BottomLink {...NAV[1]} active={NAV[1].match(pathname)} />
             <BottomLink {...NAV[2]} active={NAV[2].match(pathname)} />
-            <BottomLink {...SECONDARY[1]} label="Ask" active={SECONDARY[1].match(pathname)} />
+            <BottomLink {...SECONDARY[2]} label="Ask" active={SECONDARY[2].match(pathname)} />
             <li className="flex justify-center py-2">
               <Link
                 href="/entry"

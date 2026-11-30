@@ -132,8 +132,38 @@ export const services = pgTable(
     employeeId: uuid("employee_id").references(() => employees.id, { onDelete: "set null" }),
     serviceType: text("service_type"),
     scheduledAt: ts("scheduled_at"),
+    /** BOOKED appointments count towards planned work; CANCELLED ones don't. */
+    status: text("status").notNull().default("BOOKED"),
   },
-  (t) => [uniqueIndex("services_session_reference_uq").on(t.sessionId, t.reference)],
+  (t) => [
+    uniqueIndex("services_session_reference_uq").on(t.sessionId, t.reference),
+    check("services_status_ck", sql`${t.status} IN ('BOOKED', 'CANCELLED')`),
+    index("services_session_scheduled_idx").on(t.sessionId, t.scheduledAt),
+  ],
+);
+
+/**
+ * Salon-defined planning estimate: how much of a product one appointment of a
+ * service type is expected to use, in the product's base unit. Not a measurement.
+ */
+export const serviceMaterialRequirements = pgTable(
+  "service_material_requirements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => demoSessions.id, { onDelete: "cascade" }),
+    serviceType: text("service_type").notNull(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    quantity: qty("quantity").notNull(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("service_requirements_session_type_product_uq").on(t.sessionId, t.serviceType, t.productId),
+    check("service_requirements_quantity_ck", sql`${t.quantity} > 0`),
+  ],
 );
 
 export const inventoryTransactions = pgTable(

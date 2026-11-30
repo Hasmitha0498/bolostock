@@ -9,7 +9,10 @@
  * Pure module: no database access, so the arithmetic can be unit tested.
  */
 
-export const SEED_VERSION = 1;
+import { READINESS_SCENARIO } from "./scenario";
+
+/** Bump when the sample data changes: existing visitor sessions are re-seeded on their next visit. */
+export const SEED_VERSION = 2;
 
 export const BUSINESS = {
   name: "Saluna Studio",
@@ -106,7 +109,7 @@ export const PRODUCTS: ProductSeed[] = [
     leadDays: 3,
     minStock: "200",
     safetyStock: "100",
-    startingBalance: "120",
+    startingBalance: String(READINESS_SCENARIO.openingStockGrams),
   },
   {
     code: "p_toner",
@@ -272,6 +275,20 @@ const CARE_SERVICE_PRODUCTS = ["p_keratin", "p_shampoo", "p_conditioner", "p_gel
 const COLOUR_STYLISTS = ["e_priya", "e_ananya", "e_meera"];
 const CARE_STYLISTS = ["e_rahul", "e_meera", "e_ananya"];
 
+/**
+ * Salon-defined planning estimates per appointment, in each product's base unit.
+ * Lightening's bleach figure comes from the canonical readiness scenario.
+ */
+export const SERVICE_REQUIREMENTS: Array<{ serviceType: string; product: string; quantity: string }> = [
+  { serviceType: READINESS_SCENARIO.serviceType, product: READINESS_SCENARIO.productCode, quantity: String(READINESS_SCENARIO.requiredGramsPerAppointment) },
+  { serviceType: READINESS_SCENARIO.serviceType, product: "p_developer20", quantity: "100" },
+  { serviceType: READINESS_SCENARIO.serviceType, product: "p_foil", quantity: "20" },
+  { serviceType: "Colour service", product: "p_mocha53", quantity: "60" },
+  { serviceType: "Colour service", product: "p_developer20", quantity: "90" },
+  { serviceType: "Hair care and styling", product: "p_keratin", quantity: "80" },
+  { serviceType: "Hair care and styling", product: "p_gel", quantity: "30" },
+];
+
 export type SeedLine = {
   product: string;
   enteredQuantity: string;
@@ -378,6 +395,18 @@ export function buildSeedPlan(): SeedPlan {
 
   // Today's booked service for Priya. No usage recorded yet.
   services.push({ reference: "218", employee: "e_priya", serviceType: "Colour service", dayOffset: 0, minuteOfDay: 10 * 60 });
+
+  // Tomorrow's plan: the lightening appointments from the canonical readiness scenario.
+  const tomorrowStylists = ["e_ananya", "e_meera", "e_priya", "e_rahul"];
+  for (let i = 0; i < READINESS_SCENARIO.plannedAppointments; i++) {
+    services.push({
+      reference: String(219 + i),
+      employee: tomorrowStylists[i % tomorrowStylists.length],
+      serviceType: READINESS_SCENARIO.serviceType,
+      dayOffset: 1,
+      minuteOfDay: 11 * 60 + i * 4 * 60,
+    });
+  }
 
   for (const r of RECEIPTS) {
     history.push({

@@ -8,7 +8,11 @@ import { AnswerView } from "./answer-view";
 type Kind = QuestionInput["kind"];
 type Period = NonNullable<QuestionInput["period"]>;
 
-const QUESTIONS: Array<{ kind: Kind; label: string; period?: Period; productId?: string }> = [
+const QUESTIONS: Array<{ kind: Kind; label: string; period?: Period; productId?: string; serviceType?: string; count?: number }> = [
+  { kind: "TOMORROW_READINESS", label: "Are we ready for tomorrow?" },
+  { kind: "SERVICE_CAPACITY", label: "Can we take one more lightening appointment?", serviceType: "Lightening", count: 1 },
+  { kind: "MATERIAL_SHORTAGE", label: "What are we short of?" },
+  { kind: "RECOMMENDED_ACTION", label: "What should I do?" },
   { kind: "LOW_STOCK", label: "What should I order?" },
   { kind: "CURRENT_STOCK", label: "How much Mocha 5.3 is left?", productId: "p_mocha53" },
   { kind: "USAGE_COST", label: "Which products cost the most this week?", period: "THIS_WEEK" },
@@ -33,12 +37,12 @@ export function AskPanel({
   initialAnswer: Answer | null;
   voiceLive: boolean;
 }) {
-  const [current, setCurrent] = useState(initialQuestion);
+  const [current, setCurrent] = useState<{ kind: Kind; productId: string | null; period: Period | null; serviceType?: string | null; count?: number | null } | null>(initialQuestion);
   const [answer, setAnswer] = useState<Answer | null>(initialAnswer);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const ask = useCallback(async (q: { kind: Kind; productId: string | null; period: Period | null }) => {
+  const ask = useCallback(async (q: { kind: Kind; productId: string | null; period: Period | null; serviceType?: string | null; count?: number | null }) => {
     setCurrent(q);
     setBusy(true);
     setError(null);
@@ -63,7 +67,7 @@ export function AskPanel({
               <button
                 type="button"
                 className={`flex min-h-14 w-full items-center rounded-2xl border px-4 py-3 text-left font-semibold ${current?.kind === q.kind ? "border-forest bg-sage text-forest" : "border-line bg-surface hover:border-forest"}`}
-                onClick={() => void ask({ kind: q.kind, productId: q.productId ?? null, period: q.period ?? null })}
+                onClick={() => void ask({ kind: q.kind, productId: q.productId ?? null, period: q.period ?? null, serviceType: q.serviceType ?? null, count: q.count ?? null })}
               >
                 &ldquo;{q.label}&rdquo;
               </button>

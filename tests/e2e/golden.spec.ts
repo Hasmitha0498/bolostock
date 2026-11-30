@@ -3,7 +3,7 @@ import { balanceOf, confirm, simulate } from "./helpers";
 
 test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
   await page.goto("/demo");
-  await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Are we ready for tomorrow?" })).toBeVisible();
   await expect(page.getByText("Sample salon").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByTestId("things-to-check")).toHaveText("4");
   await expect(page.getByTestId("money-watch")).toContainText("₹7,900 of product needs a look");
@@ -127,7 +127,7 @@ test("E2E 3: safety and isolation", async ({ page, browser }) => {
 
 test("Landing page explains BoloStock and leads into the salon demo @mobile", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Just say what you used.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know what you can deliver");
   await expect(page.getByRole("heading", { name: "Shared stock leaks money quietly." })).toBeAttached();
   await expect(page.getByRole("heading", { name: "No new tool to learn. Just talk." })).toBeAttached();
   const snapshot = page.getByTestId("landing-snapshot");
@@ -136,5 +136,43 @@ test("Landing page explains BoloStock and leads into the salon demo @mobile", as
   await expect(snapshot).toBeVisible();
   await page.getByTestId("hero-demo").click();
   await page.waitForURL(/\/demo$/);
-  await expect(page.getByRole("heading", { name: "Welcome to Saluna Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Are we ready for tomorrow?" })).toBeVisible();
+});
+
+test("Readiness: one entry reveals tomorrow's shortage, a what-if, and a receipt fixes it @mobile", async ({ page }) => {
+  await page.goto("/demo");
+  await expect(page.getByRole("heading", { name: "Are we ready for tomorrow?" })).toBeVisible();
+  await expect(page.getByTestId("readiness-status")).toHaveText("Looks covered");
+  await expect(page.getByTestId("readiness-needed")).toHaveText("100 g");
+  await expect(page.getByTestId("readiness-available")).toHaveText("120 g");
+
+  await page.goto("/entry");
+  await page.getByTestId("example-used-bleach").click();
+  await page.getByRole("button", { name: "Check this entry" }).click();
+  await page.waitForURL(/entry\/review/);
+  await page.getByTestId("confirm-save").click();
+  await expect(page.getByTestId("after-p_bleach")).toHaveText("80 g");
+  await expect(page.getByTestId("readiness-changed-readiness-p_bleach")).toContainText("about 20 g short");
+
+  await page.goto("/demo");
+  await expect(page.getByTestId("readiness-status")).toHaveText("Needs attention");
+  await expect(page.getByTestId("readiness-gap")).toHaveText("20 g");
+  await page.goto("/todo");
+  await expect(page.getByTestId("card-readiness-p_bleach")).toContainText("Check bleach powder for tomorrow");
+
+  await page.goto("/plan");
+  await page.getByTestId("what-if").click();
+  await expect(page.getByTestId("what-if-result")).toContainText("150 g");
+  await expect(page.getByTestId("what-if-result")).toContainText("about 70 g short");
+  await expect(page.getByTestId("plan-count-Lightening")).toHaveText("2 booked");
+
+  await page.goto("/entry");
+  await page.getByTestId("example-received-bleach").click();
+  await page.getByRole("button", { name: "Check this entry" }).click();
+  await page.waitForURL(/entry\/review/);
+  await page.getByTestId("confirm-save").click();
+  await expect(page.getByTestId("after-p_bleach")).toHaveText("580 g");
+  await expect(page.getByTestId("readiness-cleared-readiness-p_bleach")).toBeVisible();
+  await page.goto("/demo");
+  await expect(page.getByTestId("readiness-status")).toHaveText("Looks covered");
 });

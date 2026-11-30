@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
+import { READINESS_SCENARIO as S, scenarioExpectations } from "@/lib/demo/scenario";
+
+const E = scenarioExpectations();
 
 const RESULTS = [
-  { value: 2, prefix: "", suffix: "", label: "products recorded", note: "from one sentence" },
-  { value: 790, prefix: "", suffix: " g", label: "Mocha 5.3 left", note: "down from 830 g" },
-  { value: 414, prefix: "₹", suffix: "", label: "product cost", note: "added to service 218" },
-  { value: 1, prefix: "", suffix: "", label: "order alert", note: "before it runs out" },
+  { value: S.plannedAppointments, prefix: "", suffix: "", label: "appointments tomorrow", note: "lightening services booked" },
+  { value: E.before.required, prefix: "", suffix: " g", label: "bleach needed", note: `${S.requiredGramsPerAppointment} g each, a planning estimate` },
+  { value: E.afterUse.available, prefix: "", suffix: " g", label: "left after today", note: `${S.openingStockGrams} g minus ${S.consumedTodayGrams} g used` },
+  { value: E.afterUse.shortage, prefix: "", suffix: " g", label: "short", note: "seen today, not tomorrow" },
 ];
 
 /** "One sentence, four results": counts up once when scrolled into view. Values come from the example in the hero. */
@@ -46,7 +49,7 @@ export function ResultBand() {
     <section aria-labelledby="results-band-title" className="border-y border-line bg-surface">
       <div ref={ref} className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 id="results-band-title" className="text-center text-sm font-bold uppercase tracking-[0.08em] text-muted-strong">
-          One sentence. Four results. No typing.
+          One spoken entry. Tomorrow&apos;s problem, seen today.
         </h2>
         <ol className="mt-8 grid grid-cols-2 gap-y-8 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] lg:items-center">
           {RESULTS.map((r, i) => (

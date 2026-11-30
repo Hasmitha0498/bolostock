@@ -5,7 +5,7 @@ import type { Db } from "@/lib/db/client";
 import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { prepareDraft } from "@/lib/ledger/prepare";
 import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
-import type { VoiceContextV1, VoiceEngine, VoiceInterpretationV1 } from "@/packages/contracts/voice";
+import type { VoiceContextV1, VoiceEngine, VoiceInterpretation } from "@/packages/contracts/voice";
 import { parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { VOICE_LOCALE, buildVoiceContext } from "./voice-context";
 import { voiceEngine } from "./voice-engine";
@@ -13,7 +13,7 @@ import { voiceEngine } from "./voice-engine";
 /**
  * The application's only adapter to the voice package.
  *
- *   audio or transcript -> Satish's interpreter -> VoiceInterpretationV1
+ *   audio or transcript -> Satish's interpreter -> VoiceInterpretation
  *   -> runtime schema check -> prepareDraft() (same validation as every input)
  *   -> review screen. Nothing here ever commits stock.
  */
@@ -82,7 +82,7 @@ export async function getVoiceContext(db: Db, sessionId: string): Promise<VoiceC
 }
 
 /** Converts the voice contract into the host's own draft input. No values are invented. */
-export function interpretationToDraftInput(v: VoiceInterpretationV1, source: "VOICE" | "SIMULATOR"): DraftInput {
+export function interpretationToDraftInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): DraftInput {
   if (v.intent !== "CONSUME" && v.intent !== "RECEIVE" && v.intent !== "WASTE" && v.intent !== "CORRECT") {
     throw new VoiceError("NOT_A_STOCK_ENTRY", "This is not a stock entry.", 400);
   }
@@ -117,9 +117,9 @@ export function interpretationToDraftInput(v: VoiceInterpretationV1, source: "VO
 }
 
 export type InterpretResult =
-  | { kind: "DRAFT"; interpretation: VoiceInterpretationV1; draft: ValidatedDraft }
-  | { kind: "ANSWER"; interpretation: VoiceInterpretationV1; answer: Answer }
-  | { kind: "UNSUPPORTED"; interpretation: VoiceInterpretationV1; answer: UnsupportedAnswer; message: string };
+  | { kind: "DRAFT"; interpretation: VoiceInterpretation; draft: ValidatedDraft }
+  | { kind: "ANSWER"; interpretation: VoiceInterpretation; answer: Answer }
+  | { kind: "UNSUPPORTED"; interpretation: VoiceInterpretation; answer: UnsupportedAnswer; message: string };
 
 /** Routes a validated interpretation to the ordinary draft or question services. */
 export async function handleInterpretation(db: Db, sessionId: string, raw: unknown, source: "VOICE" | "SIMULATOR"): Promise<InterpretResult> {
@@ -136,6 +136,8 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
       kind: v.question!.kind,
       productId: v.question!.productId ?? null,
       period: v.question!.period ?? null,
+      serviceType: "serviceType" in v.question! ? (v.question!.serviceType ?? null) : null,
+      count: "count" in v.question! ? (v.question!.count ?? null) : null,
     });
     return { kind: "ANSWER", interpretation: v, answer };
   }
@@ -167,7 +169,7 @@ async function requireLiveEngine(engine: VoiceEngine | null) {
 }
 
 /** Any failure inside the voice package becomes a clear, safe error. Stock is never touched. */
-async function callEngine(run: () => Promise<VoiceInterpretationV1>, timeoutMs: number): Promise<VoiceInterpretationV1> {
+async function callEngine(run: () => Promise<VoiceInterpretation>, timeoutMs: number): Promise<VoiceInterpretation> {
   try {
     return await withTimeout(run(), timeoutMs);
   } catch (error) {
