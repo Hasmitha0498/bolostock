@@ -93,7 +93,8 @@ and missing keys.
 | Headless Chromium without microphone permission | Recorder reports `UNSUPPORTED_BROWSER`, the panel offers typed entry, nothing saved. A real Chrome denial (`NotAllowedError`) maps to `PERMISSION_DENIED` |
 | Interpreter with a stubbed model (all 21 fixtures through the guards, including the 6 from the demo video) | 21/21, in `npm run check` |
 | Live interpreter eval (21 fixtures + 14 rewordings) | 35/35, 33/35, 33/35 on three consecutive runs with `google/gemini-3.7-flash` (OpenRouter, served by Google AI Studio). Every answer that came back was correct; the 4 misses were `PROVIDER_TIMEOUT` at the 15 s cap (all three hedged copies still queued). Per call over 105 calls: p50 2.8 s, p90 5.1 s, max 15 s (the cap) |
-| Real microphone, 5 golden commands, different wording | _pending a working OpenRouter key_ |
+| Demo-video flow end to end (Chromium fake microphone, Gnani TTS clips in two voices, real Gnani STT + Gemini, confirm in the UI) | 9/9 pass in one session: bleach 40 g for service 218 (120 -> 80 g), "Are we ready for tomorrow?" (20 g short), "What should I do?", "one more lightening appointment" (150 g needed, 70 g short, nothing booked), one tin received (80 -> 580 g, covered), "What are we short of?" (nothing), plus 3 rewordings ("lightning" still matched Lightening). Stop-to-result 2.8 to 4.6 s, one outlier 8.5 s |
+| Real human microphone on the hosted HTTPS site | _to run after deploy_ |
 | No-key Docker (`docker compose up --build`, no `.env`) | Home 200; voice reports `VOICE_UNAVAILABLE`; nothing saved |
 
 Tested browser: Chrome desktop (macOS). Target accent: Indian English. Hindi, Kannada and Hinglish are **not**
