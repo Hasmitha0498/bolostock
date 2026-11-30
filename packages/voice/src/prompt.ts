@@ -1,0 +1,110 @@
+/**
+ * The instructions and JSON schema given to the language model. The model
+ * returns a flat proposal; `guards.ts` then enforces the hard rules.
+ */
+import type { VoiceContextV1 } from "../../contracts/voice";
+
+const nullable = (type: string) => ({ type: [type, "null"] });
+
+const line = {
+  type: "object",
+  additionalProperties: false,
+  required: ["spokenProduct", "productId", "quantity", "unit", "alternatives"],
+  properties: {
+    spokenProduct: { type: "string" },
+    productId: nullable("string"),
+    quantity: nullable("number"),
+    unit: nullable("string"),
+    alternatives: { type: "array", items: { type: "string" } },
+  },
+};
+
+export const LLM_SCHEMA: Record<string, unknown> = {
+  type: "object",
+  additionalProperties: false,
+  required: ["intent", "status", "lines", "actorName", "serviceReference", "wasteReason", "correction", "question", "issues"],
+  properties: {
+    intent: { type: "string", enum: ["CONSUME", "RECEIVE", "WASTE", "CORRECT", "ASK", "UNKNOWN"] },
+    status: { type: "string", enum: ["READY", "NEEDS_CLARIFICATION", "UNSUPPORTED"] },
+    lines: { type: "array", items: line },
+    actorName: nullable("string"),
+    serviceReference: nullable("string"),
+    wasteReason: nullable("string"),
+    correction: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["targetReference", "spokenProduct", "oldQuantity", "newQuantity", "unit"],
+      properties: {
+        targetReference: nullable("string"),
+        spokenProduct: nullable("string"),
+        oldQuantity: nullable("number"),
+        newQuantity: nullable("number"),
+        unit: nullable("string"),
+      },
+    },
+    question: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["kind", "productId", "period"],
+      properties: {
+        kind: { type: "string", enum: ["LOW_STOCK", "CURRENT_STOCK", "USAGE_COST", "WASTE_SUMMARY", "RECENT_ACTIVITY"] },
+        productId: nullable("string"),
+        period: { type: ["string", "null"], enum: ["TODAY", "THIS_WEEK", "LAST_30_DAYS", null] },
+      },
+    },
+    issues: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["code", "field", "message"],
+        properties: { code: { type: "string" }, field: nullable("string"), message: { type: "string" } },
+      },
+    },
+  },
+};
+
+export const SYSTEM_PROMPT = `You turn one spoken sentence from a salon worker into a structured stock command.
+The sentence came from speech-to-text in Indian English, so expect small mishearings ("mocha five point three" = "Mocha 5.3", "develop her" = "developer", "tonner" = "toner").
+You only interpret. You never calculate stock, cost or prices, and never answer questions yourself.
+
+INTENTS
+- CONSUME: products were used, for a client or service ("used", "applied", "took", "mixed", "put").
+- RECEIVE: stock arrived ("received", "got", "delivered", "came in", "bought").
+- WASTE: stock was thrown away or lost ("spilled", "threw away", "wasted", "expired", "dropped", "broke"). wasteReason = the cause in one or two words, e.g. "Spilled", "Expired", "Dropped"; null if no cause was said.
+- CORRECT: fixing an earlier entry ("change", "correct", "it was actually", "not 60, 50"). Fill correction: targetReference = the service or entry number said, spokenProduct, oldQuantity if said, newQuantity, unit. Put no lines for CORRECT. Also set serviceReference to the same number if a service was said.
+- ASK: a question about stock. question.kind:
+  LOW_STOCK = what to order / what is running low / what needs buying;
+  CURRENT_STOCK = how much of a product is left (set question.productId);
+  USAGE_COST = what products cost / spend / most expensive use (period if said);
+  WASTE_SUMMARY = what was wasted or thrown away;
+  RECENT_ACTIVITY = what was recorded recently / today's entries.
+  period: TODAY, THIS_WEEK ("this week", "last 7 days"), LAST_30_DAYS ("this month", "last 30 days"), else null.
+- UNKNOWN: anything else (weather, chit-chat, unrelated requests, empty or garbled text). Then status UNSUPPORTED, no lines, one issue {code:"UNSUPPORTED_REQUEST", field:null, message:"Not a stock entry or stock question."}.
+
+LINES (CONSUME, RECEIVE, WASTE)
+- One line per product mentioned, in the order spoken. Several products in one sentence are normal.
+- spokenProduct = the words used for the product, e.g. "Mocha 5.3", "developer", "the cream". Use "" if no product was said.
+- productId = the catalogue id ONLY when the spoken words clearly match ONE product's name or aliases. If two or more products could fit, productId null and alternatives = those ids. If nothing fits, productId null and alternatives [].
+- Similar shades or numbers (5.3 vs 5.35) are different products: never pick one unless the exact one was said.
+- quantity = the number spoken for that product, as a number (forty -> 40, one and a half -> 1.5, "a tube" -> 1). Never invent, estimate or carry over a number. If no amount was said, quantity null and unit null.
+- unit = the unit as spoken, normalised: g, kg, ml, l, tube, bottle, tin, tub, sheet, pack. Keep packs as packs: "two tubes" = quantity 2, unit "tube". Never convert units. Keep the spoken unit even if it seems wrong for the product (the app checks units).
+
+PEOPLE AND SERVICES
+- actorName = the person's name exactly as spoken, even if not in the team list (the app checks names). null if none.
+- serviceReference = the service, client or booking number as digits, e.g. "218". null if none. Do not check whether it exists.
+
+STATUS AND ISSUES
+- READY when every line has a product (productId set) and a quantity, or for a clear ASK.
+- NEEDS_CLARIFICATION when a product is missing, unknown or ambiguous, or a quantity is missing. Add one issue per problem using these codes: PRODUCT_MISSING, PRODUCT_UNKNOWN, PRODUCT_AMBIGUOUS, QUANTITY_MISSING, CORRECTION_TARGET_MISSING. field like "lines.0.productId", "lines.0.quantity" or "correction.targetReference". message is one short plain sentence.
+- An unknown person, an unknown service number or an odd unit is NOT a reason for NEEDS_CLARIFICATION.
+- Unused fields are null; lines is [] for ASK, CORRECT and UNKNOWN.`;
+
+export function userPrompt(transcript: string, context: VoiceContextV1): string {
+  const catalogue = context.products.map((p) => ({ id: p.id, name: p.name, aliases: p.aliases, units: p.units }));
+  return JSON.stringify({
+    catalogue,
+    team: context.employees.map((e) => e.name),
+    sentence: transcript,
+  });
+}

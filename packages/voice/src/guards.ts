@@ -1,0 +1,161 @@
+/**
+ * Deterministic checks applied to every language-model proposal before it
+ * leaves the voice package. The model may only propose; these rules make sure
+ * it never sends a product outside the catalogue or a number nobody said.
+ *
+ * Deliberately NOT checked here (the host does it with live data): whether a
+ * unit suits a product, whether a person or service exists, stock levels.
+ */
+import type { VoiceContextV1, VoiceInterpretationV1, VoiceLineV1 } from "../../contracts/voice";
+import { wasSpoken } from "./numbers";
+
+type Issue = VoiceInterpretationV1["issues"][number];
+
+const STOCK_INTENTS = new Set(["CONSUME", "RECEIVE", "WASTE"]);
+
+const UNIT_ALIASES: Record<string, string> = {
+  g: "g", gm: "g", gms: "g", gram: "g", grams: "g", gramme: "g", grammes: "g",
+  kg: "kg", kgs: "kg", kilo: "kg", kilos: "kg", kilogram: "kg", kilograms: "kg",
+  ml: "ml", mls: "ml", millilitre: "ml", millilitres: "ml", milliliter: "ml", milliliters: "ml",
+  l: "l", litre: "l", litres: "l", liter: "l", liters: "l",
+  tube: "tube", tubes: "tube",
+  bottle: "bottle", bottles: "bottle",
+  tin: "tin", tins: "tin",
+  tub: "tub", tubs: "tub",
+  sheet: "sheet", sheets: "sheet",
+  pack: "pack", packs: "pack", packet: "pack", packets: "pack",
+};
+
+/** Maps spoken unit words to the catalogue's unit labels; unknown words pass through lower-cased. */
+export function normaliseUnit(unit: string | null | undefined): string | null {
+  if (!unit) return null;
+  const key = unit.trim().toLowerCase().replace(/\.$/, "");
+  return UNIT_ALIASES[key] ?? key;
+}
+
+function addIssue(issues: Issue[], issue: Issue) {
+  if (!issues.some((i) => i.code === issue.code && i.field === issue.field)) issues.push(issue);
+}
+
+/** Applies the rules and returns a contract-shaped interpretation with a recomputed status. */
+export function applyGuards(input: VoiceInterpretationV1, context: VoiceContextV1): VoiceInterpretationV1 {
+  const catalogue = new Map(context.products.map((p) => [p.id, p]));
+  const issues: Issue[] = [...input.issues];
+  const transcript = input.transcript;
+  let blocking = input.status === "NEEDS_CLARIFICATION";
+
+  if (input.intent === "UNKNOWN" || input.status === "UNSUPPORTED") {
+    return {
+      ...base(input),
+      status: "UNSUPPORTED",
+      intent: "UNKNOWN",
+      lines: [],
+      issues: issues.length ? issues : [{ code: "UNSUPPORTED_REQUEST", message: "Not a stock entry or stock question." }],
+    };
+  }
+
+  if (input.intent === "ASK") {
+    if (!input.question) {
+      return { ...base(input), status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not a supported stock question." }] };
+    }
+    const productId = input.question.productId && catalogue.has(input.question.productId) ? input.question.productId : null;
+    return {
+      ...base(input),
+      status: "READY",
+      intent: "ASK",
+      lines: [],
+      question: { kind: input.question.kind, productId, period: input.question.period ?? null },
+      issues: [],
+    };
+  }
+
+  const lines: VoiceLineV1[] = input.lines.map((raw, index) => {
+    const line: VoiceLineV1 = {
+      spokenProduct: (raw.spokenProduct ?? "").trim(),
+      productId: raw.productId,
+      quantity: raw.quantity,
+      unit: normaliseUnit(raw.unit),
+    };
+    const alternatives = (raw.alternatives ?? []).filter((id, i, all) => catalogue.has(id) && all.indexOf(id) === i);
+
+    if (line.productId && !catalogue.has(line.productId)) line.productId = null;
+    if (line.productId) {
+      // A safe match never needs alternatives.
+    } else if (alternatives.length > 0) {
+      line.alternatives = alternatives;
+      blocking = true;
+      addIssue(issues, {
+        code: "PRODUCT_AMBIGUOUS",
+        field: `lines.${index}.productId`,
+        message: `Could be ${alternatives.map((id) => catalogue.get(id)!.name).join(" or ")}.`,
+      });
+    } else if (!line.spokenProduct) {
+      blocking = true;
+      addIssue(issues, { code: "PRODUCT_MISSING", field: `lines.${index}.productId`, message: "No product was mentioned." });
+    } else {
+      blocking = true;
+      addIssue(issues, { code: "PRODUCT_UNKNOWN", field: `lines.${index}.productId`, message: `"${line.spokenProduct}" is not in the product list.` });
+    }
+
+    if (line.quantity !== null && (!Number.isFinite(line.quantity) || line.quantity <= 0 || !wasSpoken(line.quantity, transcript))) {
+      line.quantity = null;
+      line.unit = null;
+      blocking = true;
+      addIssue(issues, { code: "QUANTITY_UNCLEAR", field: `lines.${index}.quantity`, message: "The amount was not clear." });
+    }
+    if (line.quantity === null && STOCK_INTENTS.has(input.intent)) {
+      blocking = true;
+      if (!issues.some((i) => i.field === `lines.${index}.quantity`)) {
+        addIssue(issues, { code: "QUANTITY_MISSING", field: `lines.${index}.quantity`, message: "No amount was mentioned." });
+      }
+    }
+    return line;
+  });
+
+  if (STOCK_INTENTS.has(input.intent) && lines.length === 0) {
+    blocking = true;
+    addIssue(issues, { code: "PRODUCT_MISSING", field: "lines", message: "No product was mentioned." });
+  }
+
+  const out: VoiceInterpretationV1 = { ...base(input), status: "READY", intent: input.intent, lines, issues };
+  if (input.actorName) out.actorName = input.actorName.trim();
+  if (input.serviceReference) out.serviceReference = String(input.serviceReference).trim();
+  if (input.intent === "WASTE" && input.wasteReason) out.wasteReason = capitalise(input.wasteReason.trim());
+
+  if (input.intent === "CORRECT") {
+    const c = input.correction ?? {};
+    const keep = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) && n > 0 && wasSpoken(n, transcript) ? n : null);
+    const correction = {
+      targetReference: c.targetReference ?? input.serviceReference ?? null,
+      spokenProduct: c.spokenProduct ?? null,
+      oldQuantity: keep(c.oldQuantity),
+      newQuantity: keep(c.newQuantity),
+      unit: normaliseUnit(c.unit),
+    };
+    out.correction = correction;
+    if (!correction.targetReference) {
+      blocking = true;
+      addIssue(issues, { code: "CORRECTION_TARGET_MISSING", field: "correction.targetReference", message: "No service or entry was mentioned." });
+    }
+    if (correction.newQuantity === null) {
+      blocking = true;
+      addIssue(issues, { code: "QUANTITY_MISSING", field: "correction.newQuantity", message: "The new amount was not clear." });
+    }
+    if (!correction.spokenProduct) {
+      blocking = true;
+      addIssue(issues, { code: "PRODUCT_MISSING", field: "correction.spokenProduct", message: "No product was mentioned." });
+    }
+  }
+
+  if (blocking && issues.length === 0) addIssue(issues, { code: "NEEDS_CLARIFICATION", message: "Please say that again with the product and amount." });
+  out.status = blocking ? "NEEDS_CLARIFICATION" : "READY";
+  return out;
+}
+
+function base(input: VoiceInterpretationV1) {
+  return { schemaVersion: "1.0" as const, requestId: input.requestId, transcript: input.transcript, locale: input.locale };
+}
+
+function capitalise(text: string): string {
+  return text ? text[0].toUpperCase() + text.slice(1) : text;
+}

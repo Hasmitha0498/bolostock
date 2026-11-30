@@ -1,17 +1,12 @@
 import "server-only";
 import type { VoiceEngine } from "@/packages/contracts/voice";
+import { engine } from "@/packages/voice/src/server";
 
 /**
  * THE ONE PLUG POINT FOR SATISH'S VOICE PACKAGE (server side).
  *
- * Today no speech engine is connected, so live voice reports "unavailable"
- * and the rest of the app keeps working.
- *
- * After merging `packages/voice`, replace the line below with:
- *
- *   import * as satishVoice from "@/packages/voice/src";
- *   export const voiceEngine: VoiceEngine | null = satishVoice;
- *
- * Nothing else in the database, ledger or screens needs to change.
+ * Gnani speech-to-text plus an OpenRouter language model, behind the frozen
+ * VoiceEngine contract. Without GNANI_API_KEY and OPENROUTER_API_KEY it reports
+ * PROVIDER_NOT_CONFIGURED and the rest of the app keeps working.
  */
-export const voiceEngine: VoiceEngine | null = null;
+export const voiceEngine: VoiceEngine | null = engine;
