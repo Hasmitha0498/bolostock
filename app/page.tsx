@@ -27,6 +27,8 @@ import { formatRupees } from "@/lib/format";
 import { Logo } from "@/components/layout/logo";
 import { HeroStory } from "@/components/landing/hero-story";
 import { Reveal } from "@/components/landing/reveal";
+import { ResultBand } from "@/components/landing/result-band";
+import { ShelfIllustration } from "@/components/landing/shelf-illustration";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: { absolute: "BoloStock: Say it. Track it. Know what to do next." } };
@@ -96,7 +98,8 @@ export default async function LandingPage() {
 
       <main id="main">
         {/* Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:pb-24 lg:pt-16">
+        <div className="dot-grid relative overflow-hidden">
+        <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:pb-24 lg:pt-16">
           <div>
             <p className="label-caps text-forest-soft">Voice-first stock tracking for small businesses</p>
             <h1 className="mt-3 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem] lg:text-[2.85rem] xl:text-[3rem]">
@@ -119,19 +122,34 @@ export default async function LandingPage() {
           </div>
           <HeroStory />
         </section>
+        </div>
+
+        <ResultBand />
 
         {/* Problem */}
-        <section id="problem" className="scroll-mt-20 border-y border-line bg-surface">
+        <section id="problem" className="scroll-mt-20">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <Reveal>
-              <p className="label-caps text-coral-ink">The problem</p>
-              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Shared stock leaks money quietly.</h2>
-            </Reveal>
+            <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
+              <Reveal>
+                <p className="label-caps text-coral-ink">The problem</p>
+                <h2 className="mt-2 max-w-xl text-3xl font-extrabold tracking-tight sm:text-4xl">Shared stock leaks money quietly.</h2>
+                <p className="mt-3 max-w-lg text-lg text-muted-strong">
+                  In a salon, a dozen small amounts leave the shelf every day. Nobody writes them down, so nobody knows what is really left or where the money went.
+                </p>
+              </Reveal>
+              <Reveal delay={150}>
+                <div className="rounded-[1.75rem] border border-line bg-surface p-3 shadow-[0_30px_60px_-40px_rgba(25,77,67,0.35)]">
+                  <ShelfIllustration />
+                </div>
+              </Reveal>
+            </div>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {PROBLEMS.map((p, i) => (
                 <Reveal key={p.title} delay={i * 120}>
-                  <div className="h-full rounded-[1.25rem] border border-line bg-oat p-6">
-                    <p.icon className="size-7 text-coral-ink" aria-hidden />
+                  <div className="h-full rounded-[1.25rem] border border-line bg-surface p-6 transition hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-28px_rgba(25,77,67,0.45)]">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-coral">
+                      <p.icon className="size-6 text-coral-ink" aria-hidden />
+                    </span>
                     <h3 className="mt-4 text-lg font-bold">{p.title}</h3>
                     <p className="mt-1.5 text-muted-strong">{p.text}</p>
                   </div>
@@ -217,7 +235,7 @@ export default async function LandingPage() {
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {GAINS.map((g, i) => (
                 <Reveal key={g.title} delay={(i % 3) * 100}>
-                  <div className="h-full rounded-[1.25rem] border border-line p-6">
+                  <div className="h-full rounded-[1.25rem] border border-line bg-surface p-6 transition hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-[0_20px_40px_-28px_rgba(25,77,67,0.45)]">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-sage text-forest">
                       <g.icon className="size-6" aria-hidden />
                     </span>

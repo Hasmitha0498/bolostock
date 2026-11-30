@@ -224,7 +224,7 @@ export function ReviewScreen({
             </div>
           )}
           {draft.service && draft.intent === "CONSUME" && draft.totalCost && (
-            <p className="px-5 pb-5 text-[0.95rem] text-charcoal">
+            <p className="px-5 py-4 text-[0.95rem] text-charcoal" data-testid="service-cost-change">
               Service {draft.service.reference} product cost: {formatRupees(draft.service.currentCost)} → <strong>{formatRupees(draft.service.costAfter)}</strong>
             </p>
           )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CircleCheck, Mic, ShoppingBag } from "lucide-react";
+import { BadgeIndianRupee, CircleCheck, Mic, ShieldCheck, ShoppingBag } from "lucide-react";
 
 const STEPS = 4;
 const STEP_MS = 1700;
@@ -28,7 +28,18 @@ export function HeroStory() {
 
   return (
     <div className="relative mx-auto w-full max-w-md" aria-label="Example: a spoken entry becomes a saved record and an alert" role="img">
-      <div className="rounded-[2rem] border border-line bg-surface p-4 shadow-[0_30px_60px_-30px_rgba(25,77,67,0.35)] sm:p-5">
+      <div aria-hidden className="absolute -right-10 -top-10 size-48 rounded-full bg-sage blur-2xl" />
+      <div aria-hidden className="absolute -bottom-12 -left-12 size-56 rounded-full bg-amber/70 blur-3xl" />
+      <div aria-hidden className="float-slow absolute -left-8 -top-5 z-10 hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm font-bold shadow-lg lg:flex">
+        <Mic className="size-4 text-forest" /> No typing, no forms
+      </div>
+      <div aria-hidden className="float-slower absolute -bottom-5 -right-6 z-10 hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm font-bold shadow-lg lg:flex">
+        <BadgeIndianRupee className="size-4 text-forest" /> Cost worked out
+      </div>
+      <div aria-hidden className="float-slow absolute -bottom-5 -left-8 z-10 hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm font-bold shadow-lg lg:flex">
+        <ShieldCheck className="size-4 text-forest" /> Checked before saving
+      </div>
+      <div className="relative rounded-[2rem] border border-line bg-surface p-4 shadow-[0_30px_60px_-30px_rgba(25,77,67,0.35)] sm:p-5">
         <div className="flex items-center justify-between px-1 pb-3">
           <span className="text-sm font-bold">Saluna Studio</span>
           <span className="chip bg-sage text-forest">Example</span>
@@ -40,9 +51,20 @@ export function HeroStory() {
             {shown === 1 && <span aria-hidden className="listening-ring absolute inset-0 rounded-full bg-white/50" />}
             <Mic className="relative size-5" aria-hidden />
           </span>
-          <p className="text-[0.98rem] font-semibold leading-snug">
-            &ldquo;Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.&rdquo;
-          </p>
+          <div className="min-w-0">
+            <p className="text-[0.98rem] font-semibold leading-snug">
+              &ldquo;Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218.&rdquo;
+            </p>
+            <div aria-hidden className={`mt-2 flex h-4 items-center gap-[3px] transition-opacity duration-500 ${shown === 1 ? "opacity-100" : "opacity-40"}`}>
+              {[0.5, 0.9, 0.6, 1, 0.7, 0.4, 0.85, 0.55, 0.95, 0.5, 0.75, 0.45, 0.8, 0.6].map((h, i) => (
+                <span
+                  key={i}
+                  className={`w-[3px] rounded-full bg-white/80 ${shown === 1 ? "wave-bar" : ""}`}
+                  style={{ height: `${h * 100}%`, animationDelay: `${i * 70}ms` }}
+                />
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* 2. Checked */}

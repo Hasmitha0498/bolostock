@@ -49,7 +49,15 @@ export default async function HomePage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           {/* Main action */}
-          <section aria-labelledby="hero-title" className="rounded-[1.5rem] bg-forest p-6 text-white sm:p-7">
+          <section aria-labelledby="hero-title" className="relative overflow-hidden rounded-[1.5rem] bg-forest p-6 text-white sm:p-7">
+            <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-forest-soft/60 blur-2xl" />
+            <div aria-hidden className="pointer-events-none absolute -bottom-24 right-24 size-48 rounded-full bg-amber/20 blur-3xl" />
+            <div aria-hidden className="pointer-events-none absolute bottom-6 right-6 hidden h-10 items-center gap-[4px] opacity-40 sm:flex">
+              {[0.4, 0.8, 0.55, 1, 0.65, 0.35, 0.9, 0.5, 0.75, 0.45].map((h, i) => (
+                <span key={i} className="w-[4px] rounded-full bg-white" style={{ height: `${h * 100}%` }} />
+              ))}
+            </div>
+            <div className="relative">
             <p className="label-caps text-white/75">Say it. Track it. Know what to do next.</p>
             <h2 id="hero-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">
               Your stock, made simple.
@@ -60,6 +68,7 @@ export default async function HomePage() {
             <Link href="/entry" className="btn mt-5 w-full bg-white text-lg text-forest hover:bg-sage sm:w-auto sm:px-7">
               <Mic className="size-5" aria-hidden /> Make an entry
             </Link>
+            </div>
           </section>
 
           {/* Overview numbers */}

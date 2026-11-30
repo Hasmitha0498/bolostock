@@ -162,3 +162,25 @@
 .listening-ring {
   animation: listening-ring 1.4s ease-out infinite;
 }
+
+/* Landing page motion: gentle, meaningful, and off for reduced motion (see the media query above). */
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.float-slow { animation: float-y 5s ease-in-out infinite; }
+.float-slower { animation: float-y 6.5s ease-in-out infinite; }
+
+@keyframes wave-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.wave-bar {
+  transform-origin: center;
+  animation: wave-bar 0.9s ease-in-out infinite;
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgb(25 77 67 / 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
