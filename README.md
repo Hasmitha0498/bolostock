@@ -38,7 +38,8 @@ The demo runs on **Saluna Studio**, a fictional salon. Every name and number in 
 | Part | Status |
 |---|---|
 | Website, ledger, readiness, insights, per-visitor demo | **Live** at https://bolostock.vercel.app |
-| Voice capture and speech understanding | **Live** when the server has its keys: the browser records 16 kHz WAV, Gnani Prisma v3.0 turns speech into text (en-IN), and Gemini 3.7 Flash via OpenRouter turns the sentence into a proposed entry (`packages/voice`). Without keys the app runs, says the voice key is not set, and people type the same entry, which gets exactly the same checks. |
+| Voice capture and speech understanding | **Live** at https://bolostock.vercel.app: the browser records the sentence, Gnani Prisma v3.0 turns speech into text (Indian English), and Gemini 3.7 Flash via OpenRouter turns it into a proposed entry (`packages/voice`). Tap the mic on *Make an entry* or *Ask BoloStock*. Without keys (for example a local Docker run) the app still works, says the voice key is not set, and people type the same entry, which gets exactly the same checks. |
+| Tested | 99 unit and integration tests, 8 end-to-end runs on desktop and mobile, and 13 recorded spoken sentences through the live site (see [v0.3.0](https://github.com/Hasmitha0498/bolostock/releases/tag/v0.3.0)). Indian English only; Hindi and Kannada are not supported yet. |
 
 ## Try it in two minutes
 
@@ -50,7 +51,7 @@ The demo runs on **Saluna Studio**, a fictional salon. Every name and number in 
 | "We received one tin of bleach powder." | 580 g | 100 g | Looks covered again |
 
 1. Open https://bolostock.vercel.app → **Open the salon demo**.
-2. **Make an entry** → tap *"Priya used 40 grams of bleach powder for service 218."* → **Check this entry** → **Confirm and save**.
+2. **Make an entry** → tap the mic and say *"Priya used 40 grams of bleach powder for service 218."* (or tap that example to fill it in) → check it → **Confirm and save**.
    Bleach goes from 120 g to 80 g, service 218 costs ₹112, and the saved screen says **This also changes tomorrow's plan**.
 3. **See tomorrow's plan**: the gap, how it was worked out, what to do, and **What if we add one more lightening?**
 4. **Make an entry** → *"We received one tin of bleach powder."* → 580 g, and tomorrow looks covered again.
@@ -143,15 +144,16 @@ and slow providers). They do not test real speech; `npm run test:e2e:voice` does
 | `fixtures/` | Voice test data, sample catalogue, readiness scenario and captured app results |
 | `tests/` | Unit, integration (real PostgreSQL) and Playwright tests |
 | `scripts/` | Local database, migrations, fixture export, workbook build |
-| `docs/` | Pitch deck, pitch scripts, readiness workbook, voice handover, screenshots |
+| `docs/` | Pitch deck, demo video and subtitles, pitch scripts, readiness workbook, voice brief, screenshots |
 
 Stack: Next.js 16, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL (Supabase in production), Vercel.
 
-## Voice integration
+## Voice
 
 The voice package lives in `packages/voice/` and connects through two files:
 `lib/integrations/voice-engine.ts` (server) and `lib/integrations/voice-client.ts` (browser).
-Everything Satish needs, including a step-by-step checklist, is in [docs/SATISH_HANDOVER.md](docs/SATISH_HANDOVER.md).
+How it works, error codes, measured accuracy, cost and known limits: [packages/voice/README.md](packages/voice/README.md).
+The original integration brief is kept for reference in [docs/SATISH_HANDOVER.md](docs/SATISH_HANDOVER.md).
 
 ## Deployment
 
@@ -165,7 +167,8 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
 - **Pitch scripts (30 s, 60 s, 2 min):** [docs/pitch-scripts.md](docs/pitch-scripts.md)
 - **Readiness workbook:** [docs/BoloStock_Readiness_Check.xlsx](docs/BoloStock_Readiness_Check.xlsx). Its formulas recompute the scenario and
   compare it with results captured from the app. It does not connect to the live database. Rebuild: `python3 scripts/build-readiness-workbook.py`.
-- **Demo video:** https://youtu.be/c59tmuXOZ-Y · file: [docs/BoloStock_Round2_Demo.mp4](docs/BoloStock_Round2_Demo.mp4) · subtitles: [docs/BoloStock_Round2_Subtitles.srt](docs/BoloStock_Round2_Subtitles.srt)
+- **Demo video:** https://youtu.be/c59tmuXOZ-Y · file: [docs/BoloStock_Round2_Demo.mp4](docs/BoloStock_Round2_Demo.mp4) · subtitles: [docs/BoloStock_Round2_Subtitles.srt](docs/BoloStock_Round2_Subtitles.srt).
+  It was recorded before live voice was merged, so the entries on screen are typed; every number shown comes from the live app.
 
 ## Team and licence
 

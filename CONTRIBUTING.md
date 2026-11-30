@@ -37,5 +37,6 @@ npm run db:local     # throwaway PostgreSQL on :54329 (leave running)
 npm run dev          # http://localhost:3000
 npm run check        # lint, types, unit and integration tests
 npm run test:e2e     # production build + Playwright
+npm run test:e2e:voice   # live voice journeys with real keys from .env.local (costs a few paise)
 npm run voice:fixtures   # regenerate the voice test data from the sources of truth
 ```
