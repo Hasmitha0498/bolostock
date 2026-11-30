@@ -88,7 +88,7 @@ See `.env.example`. No secrets are committed. Docker Compose uses development-on
 
 ## The demo journey (golden path)
 
-1. Open `/` for the one-page story (problem, why voice, how it works, what you get), then **Open the salon demo** (`/demo`): Saluna Studio, 10 products, **3 things to check** (Bleach powder to order, Toner waste, Argan serum may be too much).
+1. Open `/` for the one-page story (problem, why voice, how it works, what you get), then **Open the salon demo** (`/demo`): Saluna Studio, 10 products, **4 things to do** (Bleach powder to order, Service 218 with nothing recorded, Toner waste ₹100, Argan serum may be too much) and **₹7,900 of product needs a look**.
 2. **Make an entry** (`/entry`). Live quantities: Mocha 5.3 830 g, Developer 20 vol 3,000 ml, Bleach 120 g, Toner 250 ml.
 3. Speak (after voice integration) or, in development, press **Used for service 218** in the dev simulator:
    *"Priya used 40 grams of Mocha 5.3 and 60 ml of developer for service 218."*
