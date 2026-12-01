@@ -158,13 +158,13 @@ export default async function LandingPage() {
               <h2 id="see-it-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl">
                 See BoloStock in action
               </h2>
-              <p className="mx-auto max-w-xl text-lg text-muted-strong">Three spoken questions and updates. One problem spotted before tomorrow.</p>
+              <p className="mx-auto max-w-xl text-lg text-muted-strong">Four spoken commands. One problem spotted before tomorrow.</p>
             </div>
             <div className="mt-8">
               <ProductDemoVideo />
             </div>
             <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-muted-strong">
-              Recorded on the live site with real spoken commands: a check on tomorrow, a stock update confirmed and saved, and what to order next.
+              Recorded on the live site with real spoken commands: bookings added, a check on tomorrow, a stock update confirmed and saved, and what to order next.
             </p>
             {transcript.length > 0 && (
               <details className="mx-auto mt-4 max-w-2xl rounded-2xl border border-line bg-oat px-4 py-3 text-sm" data-testid="demo-transcript">

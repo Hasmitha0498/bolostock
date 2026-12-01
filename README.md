@@ -13,7 +13,7 @@ Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and sma
 | | |
 |---|---|
 | **Try the live app** | https://bolostock.vercel.app/demo (sample salon, no sign-up) |
-| **Product demo, 1 min** | The real app, recorded on the live site: three spoken commands (is tomorrow covered, 40 g of bleach used, what to order), each understood, checked and confirmed. Plays on the [landing page](https://bolostock.vercel.app/#see-it); file and captions in [docs/](docs/BoloStock_Demo_60s.mp4). |
+| **Product demo, 1 min** | The real app, recorded on the live site: four spoken commands (book three appointments, is tomorrow covered, 40 g of bleach used, what to order), each understood, checked and confirmed. Plays on the [landing page](https://bolostock.vercel.app/#see-it); file and captions in [docs/](docs/BoloStock_Demo_60s.mp4). |
 | **Concept film** | https://youtu.be/c59tmuXOZ-Y: why we built BoloStock (the submitted film). |
 | **Submitted version** | The code as submitted on 30 Nov 2026 is tagged [`submission`](https://github.com/Hasmitha0498/bolostock/tree/submission). Since then: live voice (Gnani and Gemini via OpenRouter), bookings, recipes and undo by voice, one *Talk to BoloStock* assistant on every screen, the product demo, and small fixes. |
 
@@ -203,7 +203,7 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
 - **Concept film:** https://youtu.be/c59tmuXOZ-Y · file: [docs/BoloStock_Round2_Demo.mp4](docs/BoloStock_Round2_Demo.mp4) · subtitles: [docs/BoloStock_Round2_Subtitles.srt](docs/BoloStock_Round2_Subtitles.srt).
   Recorded before live voice was merged, so the entries on screen are typed; every number shown comes from the live app.
 - **Product demo (1 min):** file: [docs/BoloStock_Demo_60s.mp4](docs/BoloStock_Demo_60s.mp4) · captions: [.vtt](docs/BoloStock_Demo_60s.vtt), [.srt](docs/BoloStock_Demo_60s.srt) · transcript: [docs/BoloStock_Demo_60s_transcript.txt](docs/BoloStock_Demo_60s_transcript.txt).
-  Recorded on the live site: three spoken commands in Hasmitha's own voice, played into the app's microphone ("Do I have enough stock for tomorrow?", "We used 40 grams of bleach powder.", "What should I order tomorrow?"). Narration is a separate AI voice. Source and how to re-render: [video/product-demo/](video/product-demo/README.md).
+  Recorded on the live site: four spoken commands in Hasmitha's own voice, played into the app's microphone ("Add three hair colour appointments for tomorrow.", "Do I have enough stock for tomorrow?", "We used 40 grams of bleach powder.", "What should I order tomorrow?"). Narration is a separate AI voice. Source and how to re-render: [video/product-demo/](video/product-demo/README.md).
 
 ## Team and licence
 
