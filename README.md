@@ -198,7 +198,8 @@ up-to-date `main` with `npx vercel deploy --prod` (the Vercel project is deploye
   compare it with results captured from the app. It does not connect to the live database. Rebuild: `python3 scripts/build-readiness-workbook.py`.
 - **Concept film:** https://youtu.be/c59tmuXOZ-Y · file: [docs/BoloStock_Round2_Demo.mp4](docs/BoloStock_Round2_Demo.mp4) · subtitles: [docs/BoloStock_Round2_Subtitles.srt](docs/BoloStock_Round2_Subtitles.srt).
   Recorded before live voice was merged, so the entries on screen are typed; every number shown comes from the live app.
-- **Product demo (1 min):** on the landing page and in the latest release. Source and how to re-render: [video/product-demo/](video/product-demo/README.md).
+- **Product demo (1 min):** file: [docs/BoloStock_Demo_60s.mp4](docs/BoloStock_Demo_60s.mp4) · captions: [.vtt](docs/BoloStock_Demo_60s.vtt), [.srt](docs/BoloStock_Demo_60s.srt) · transcript: [docs/BoloStock_Demo_60s_transcript.txt](docs/BoloStock_Demo_60s_transcript.txt).
+  Recorded on the live site: three spoken commands in Hasmitha's own voice, played into the app's microphone ("Do I have enough stock for tomorrow?", "We used 40 grams of bleach powder.", "What should I order tomorrow?"). Narration is a separate AI voice. Source and how to re-render: [video/product-demo/](video/product-demo/README.md).
 
 ## Team and licence
 
