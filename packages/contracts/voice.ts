@@ -138,6 +138,8 @@ export type VoiceBookingV1_2 = {
 export type VoiceCancelV1_2 = {
   reference?: string | null;
   time?: string | null;
+  /** Only when am or pm was actually spoken. */
+  meridiem?: "AM" | "PM" | null;
   serviceType?: string | null;
   day?: VoiceBookingDay | null;
 };
@@ -182,6 +184,8 @@ export type VoiceContextV1 = {
   }>;
   employees: Array<{ id: string; name: string }>;
   recentServiceReferences: string[];
+  /** Optional (added with v1.2): the salon's service types, exactly as stored, for BOOK and CANCEL_BOOKING. */
+  serviceTypes?: string[];
 };
 
 /* ------------------------------------------------------------------------ */

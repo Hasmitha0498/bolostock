@@ -138,6 +138,7 @@ export const voiceInterpretationV1_2Schema = voiceInterpretationV1_1Schema
       .object({
         reference: z.string().max(50).nullable().optional(),
         time: spokenClock.nullable().optional(),
+        meridiem: z.enum(["AM", "PM"]).nullable().optional(),
         serviceType: z.string().max(80).nullable().optional(),
         day: bookingDay.nullable().optional(),
       })
@@ -165,6 +166,7 @@ export const voiceContextV1Schema = z
     ),
     employees: z.array(z.object({ id: z.string(), name: z.string() }).strict()),
     recentServiceReferences: z.array(z.string()),
+    serviceTypes: z.array(z.string()).optional(),
   })
   .strict();
 

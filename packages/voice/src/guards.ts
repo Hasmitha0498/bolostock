@@ -6,7 +6,16 @@
  * Deliberately NOT checked here (the host does it with live data): whether a
  * unit suits a product, whether a person or service exists, stock levels.
  */
-import type { VoiceContextV1, VoiceInterpretation, VoiceInterpretationV1, VoiceLineV1, VoiceQuestionKind } from "../../contracts/voice";
+import type {
+  VoiceBookingV1_2,
+  VoiceCancelV1_2,
+  VoiceContextV1,
+  VoiceInterpretation,
+  VoiceInterpretationV1,
+  VoiceInterpretationV1_2,
+  VoiceLineV1,
+  VoiceQuestionKind,
+} from "../../contracts/voice";
 import { wasSpoken } from "./numbers";
 
 type Issue = VoiceInterpretationV1["issues"][number];
@@ -94,9 +103,11 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
     };
   }
 
-  // Contract v1.2 plan changes, undo and at-risk bookings are not offered by the prompt yet.
+  if (input.intent === "BOOK" || input.intent === "CANCEL_BOOKING") return guardPlanChange(input as VoiceInterpretationV1_2, context, issues, blocking);
+
+  // Other contract v1.2 requests (recipes, undo, at-risk bookings) are not offered by the prompt yet.
   const notYet = { ...base(input), status: "UNSUPPORTED" as const, intent: "UNKNOWN" as const, lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not supported by voice yet." }] };
-  if (input.intent === "BOOK" || input.intent === "CANCEL_BOOKING" || input.intent === "SET_RECIPE" || input.intent === "UNDO") return notYet;
+  if (input.intent === "SET_RECIPE" || input.intent === "UNDO") return notYet;
 
   if (input.intent === "ASK") {
     if (!input.question) {
@@ -206,6 +217,146 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
   }
 
   if (blocking && issues.length === 0) addIssue(issues, { code: "NEEDS_CLARIFICATION", message: "Please say that again with the product and amount." });
+  out.status = blocking ? "NEEDS_CLARIFICATION" : "READY";
+  return out;
+}
+
+/* ------------------------------------------------------------- bookings (v1.2) */
+
+const COUNT_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+const COUNT_PHRASE = /(?<!\bat\s)\b(\d{1,2}|a|an|one|two|three|four|five|six|seven|eight|nine|ten)(?!\s*[ap]\.?\s?m\b)(\s+(?:[a-z-]+\s+){0,3}?(?:bookings?|appointments?)\b)/i;
+
+/** How many bookings were asked for ("three colour bookings" = 3), or null when no count was said. A time ("at 2") is never a count. */
+export function spokenBookingCount(transcript: string): number | null {
+  const m = COUNT_PHRASE.exec(transcript);
+  if (!m) return null;
+  const word = m[1].toLowerCase();
+  return /^\d+$/.test(word) ? Number(word) : COUNT_WORDS[word];
+}
+
+/**
+ * The words a time can come from: without the booking count ("three bookings") and without
+ * "a"/"an", so neither can pass as a spoken hour ("three ... at 11 and 2" never confirms 3:00).
+ */
+export function timeWords(transcript: string): string {
+  return transcript.replace(COUNT_PHRASE, (_all, _count: string, rest: string) => ` ${rest}`).replace(/\b(a|an)\b/gi, " ");
+}
+
+/** am or pm, only when it was actually said. */
+function spokenMeridiem(value: string | null | undefined, transcript: string): "AM" | "PM" | null {
+  if (value === "PM" && /(^|[^a-z])p\.?\s?m\b/i.test(transcript)) return "PM";
+  if (value === "AM" && /(^|[^a-z])a\.?\s?m\b/i.test(transcript)) return "AM";
+  return null;
+}
+
+/** Keeps an "HH:MM" time only when its hour (and any minutes) were said. Never accepts a converted 24-hour time nobody said. */
+export function spokenClock(value: string | null | undefined, transcript: string): string | null {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(value ?? "");
+  if (!m) return null;
+  let hour = Number(m[1]);
+  const minute = Number(m[2]);
+  // "14:00" for a spoken "2": keep the hour as heard.
+  if (hour > 12 && !wasSpoken(hour, transcript) && wasSpoken(hour - 12, transcript)) hour -= 12;
+  const hourSaid = wasSpoken(hour, transcript) || (minute > 0 && wasSpoken(hour * 100 + minute, transcript));
+  const minuteSaid =
+    minute === 0 ||
+    wasSpoken(minute, transcript) ||
+    wasSpoken(hour * 100 + minute, transcript) ||
+    (minute === 30 && /\bhalf\b/i.test(transcript)) ||
+    ((minute === 15 || minute === 45) && /\bquarter\b/i.test(transcript));
+  return hourSaid && minuteSaid ? `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}` : null;
+}
+
+const serviceWords = (value: string) =>
+  new Set(
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter((w) => w && !/^(services?|appointments?|bookings?|sessions?|and)$/.test(w)),
+  );
+
+/** Snaps spoken service words to one of the salon's service types when exactly one fits; otherwise keeps the words (the host checks). */
+export function snapServiceType(value: string | null | undefined, serviceTypes: string[]): string {
+  const spoken = (value ?? "").trim();
+  if (!spoken) return "";
+  const exact = serviceTypes.find((t) => t.toLowerCase() === spoken.toLowerCase());
+  if (exact) return exact;
+  const alias = normaliseServiceType(spoken);
+  const aliased = serviceTypes.find((t) => t === alias);
+  if (aliased) return aliased;
+  const words = serviceWords(spoken);
+  const fits = serviceTypes.filter((t) => {
+    const tw = serviceWords(t);
+    if (!tw.size || !words.size) return false;
+    return [...tw].every((w) => words.has(w)) || [...words].every((w) => tw.has(w));
+  });
+  return fits.length === 1 ? fits[0] : spoken;
+}
+
+const DAY = /^(TODAY|TOMORROW|\d{4}-\d{2}-\d{2})$/;
+const validDay = (day: string | null | undefined) => (day && DAY.test(day) ? day : null);
+
+function guardPlanChange(input: VoiceInterpretationV1_2, context: VoiceContextV1, issues: Issue[], blocking: boolean): VoiceInterpretationV1_2 {
+  const transcript = input.transcript;
+  // Only a booking request carries a count; "the 2 PM appointment" is a time.
+  const spokenTimes = input.intent === "BOOK" ? timeWords(transcript) : transcript.replace(/\b(a|an)\b/gi, " ");
+  const types = context.serviceTypes ?? [];
+  const out: VoiceInterpretationV1_2 = { ...base(input), schemaVersion: "1.2", status: "READY", intent: input.intent, lines: [], issues };
+
+  if (input.intent === "BOOK") {
+    const bookings: VoiceBookingV1_2[] = (input.bookings ?? []).map((b, index) => {
+      const time = spokenClock(b.time, spokenTimes);
+      if (b.time && !time) {
+        blocking = true;
+        addIssue(issues, { code: "TIME_UNCLEAR", field: `bookings.${index}.time`, message: "The time was not clear." });
+      }
+      return {
+        serviceType: snapServiceType(b.serviceType, types),
+        day: validDay(b.day),
+        time,
+        spokenTime: (b.spokenTime ?? "").trim(),
+        meridiem: time ? spokenMeridiem(b.meridiem, transcript) : null,
+      };
+    });
+    const count = spokenBookingCount(transcript);
+    if (count !== null && count !== bookings.length && count <= 20) {
+      blocking = true;
+      const said = bookings.filter((b) => b.time).length;
+      addIssue(issues, {
+        code: "BOOKING_COUNT_MISMATCH",
+        field: "bookings",
+        message: `You asked for ${count} ${count === 1 ? "booking" : "bookings"} but said ${said} ${said === 1 ? "time" : "times"}. Please say a time for each booking.`,
+      });
+      // One entry per booking asked for, so the review can ask for each missing time.
+      while (bookings.length < count) {
+        bookings.push({ serviceType: bookings[0]?.serviceType ?? "", day: bookings[0]?.day ?? null, time: null, spokenTime: "", meridiem: null });
+      }
+    }
+    if (bookings.length === 0) {
+      blocking = true;
+      addIssue(issues, { code: "BOOKINGS_MISSING", field: "bookings", message: "No booking was mentioned." });
+    }
+    out.bookings = bookings;
+  } else {
+    const c = input.cancel ?? {};
+    const time = spokenClock(c.time, spokenTimes);
+    const cancel: VoiceCancelV1_2 = {
+      reference: c.reference?.trim() || input.serviceReference?.trim() || null,
+      time,
+      meridiem: time ? spokenMeridiem(c.meridiem, transcript) : null,
+      serviceType: c.serviceType?.trim() ? snapServiceType(c.serviceType, types) : null,
+      day: validDay(c.day),
+    };
+    if (!cancel.reference && !cancel.time && !cancel.serviceType) {
+      blocking = true;
+      addIssue(issues, { code: "CANCEL_TARGET_MISSING", field: "cancel", message: "No appointment time or service number was mentioned." });
+    }
+    out.cancel = cancel;
+  }
+
+  if (blocking && issues.length === 0) addIssue(issues, { code: "NEEDS_CLARIFICATION", message: "Please say that again with the service and time." });
   out.status = blocking ? "NEEDS_CLARIFICATION" : "READY";
   return out;
 }

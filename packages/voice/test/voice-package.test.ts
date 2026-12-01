@@ -27,6 +27,8 @@ function asLlmProposal(v: VoiceInterpretation) {
     wasteReason: v.wasteReason ?? null,
     correction: v.correction ?? null,
     question: v.question ?? null,
+    bookings: "bookings" in v ? (v.bookings ?? null) : null,
+    cancel: "cancel" in v ? (v.cancel ?? null) : null,
     issues: v.issues.map((i) => ({ code: i.code, field: i.field ?? null, message: i.message })),
   };
 }
@@ -227,6 +229,95 @@ describe("contract v1.1 readiness questions", () => {
   it("only sends serviceType and count for SERVICE_CAPACITY", async () => {
     const got = await ask("Are we ready for tomorrow?", { kind: "TOMORROW_READINESS", serviceType: "Lightening", count: 1 });
     expect(got.question).toMatchObject({ kind: "TOMORROW_READINESS", serviceType: null, count: null });
+  });
+});
+
+describe("contract v1.2 bookings and cancellations", () => {
+  const plan = (transcript: string, extra: Record<string, unknown>) =>
+    run(transcript, {
+      status: "READY",
+      lines: [],
+      actorName: null,
+      serviceReference: null,
+      wasteReason: null,
+      correction: null,
+      question: null,
+      bookings: null,
+      cancel: null,
+      issues: [],
+      ...extra,
+    });
+  const at = (time: string, spokenTime: string, serviceType = "hair colour") => ({ serviceType, day: "TOMORROW", time, meridiem: null, spokenTime });
+
+  it("books three hair-colour appointments at 11, 2 and 5 as heard", async () => {
+    const got = await plan("Add three hair-colour bookings tomorrow at 11, 2 and 5", {
+      intent: "BOOK",
+      bookings: [at("11:00", "11"), at("02:00", "2"), at("05:00", "5")],
+    });
+    expect(got).toMatchObject({ schemaVersion: "1.2", status: "READY", intent: "BOOK", issues: [] });
+    expect("bookings" in got && got.bookings).toEqual([
+      { serviceType: "Colour service", day: "TOMORROW", time: "11:00", spokenTime: "11", meridiem: null },
+      { serviceType: "Colour service", day: "TOMORROW", time: "02:00", spokenTime: "2", meridiem: null },
+      { serviceType: "Colour service", day: "TOMORROW", time: "05:00", spokenTime: "5", meridiem: null },
+    ]);
+    expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
+  });
+
+  it("asks for clarification when three bookings come with only two times", async () => {
+    const got = await plan("add three colour bookings tomorrow at 11 and 2", { intent: "BOOK", bookings: [at("11:00", "11"), at("02:00", "2")] });
+    expect(got.status).toBe("NEEDS_CLARIFICATION");
+    expect(got.issues.map((i) => i.code)).toEqual(["BOOKING_COUNT_MISMATCH"]);
+    // The missing third booking is listed with no time, so the review can ask for it.
+    expect("bookings" in got && got.bookings?.map((b) => b.time)).toEqual(["11:00", "02:00", null]);
+    expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
+  });
+
+  it("drops a time nobody said, and am or pm unless spoken", async () => {
+    const invented = await plan("add three colour bookings tomorrow at 11 and 2", { intent: "BOOK", bookings: [at("11:00", "11"), at("02:00", "2"), at("05:00", "")] });
+    expect(invented.status).toBe("NEEDS_CLARIFICATION");
+    expect("bookings" in invented && invented.bookings?.[2].time).toBeNull();
+    expect(invented.issues.map((i) => i.code)).toContain("TIME_UNCLEAR");
+    const noPm = await plan("book a colour appointment tomorrow at 2", { intent: "BOOK", bookings: [{ ...at("02:00", "2"), meridiem: "PM" }] });
+    expect(noPm.status).toBe("READY");
+    expect("bookings" in noPm && noPm.bookings?.[0]).toMatchObject({ time: "02:00", meridiem: null });
+    const converted = await plan("book a colour appointment tomorrow at 2", { intent: "BOOK", bookings: [at("14:00", "2")] });
+    expect("bookings" in converted && converted.bookings?.[0].time).toBe("02:00");
+  });
+
+  it("never takes the booking count, or 'a', as a spoken time", async () => {
+    const third = await plan("add three colour bookings tomorrow at 11 and 2", { intent: "BOOK", bookings: [at("11:00", "11"), at("02:00", "2"), at("03:00", "")] });
+    expect(third.status).toBe("NEEDS_CLARIFICATION");
+    expect("bookings" in third && third.bookings?.map((b) => b.time)).toEqual(["11:00", "02:00", null]);
+    const second = await plan("Add two colour bookings tomorrow at 11", { intent: "BOOK", bookings: [at("11:00", "11"), at("02:00", "")] });
+    expect(second.status).toBe("NEEDS_CLARIFICATION");
+    expect("bookings" in second && second.bookings?.map((b) => b.time)).toEqual(["11:00", null]);
+    const one = await plan("book a colour appointment tomorrow at 11", { intent: "BOOK", bookings: [at("01:00", "")] });
+    expect(one.status).toBe("NEEDS_CLARIFICATION");
+    expect("bookings" in one && one.bookings?.[0].time).toBeNull();
+    // "a 2 pm appointment" is one booking at 2 pm, not two bookings.
+    const pm = await plan("book a 2 pm colour appointment tomorrow", { intent: "BOOK", bookings: [{ ...at("02:00", "2 pm"), meridiem: "PM" }] });
+    expect(pm).toMatchObject({ status: "READY", bookings: [{ time: "02:00", meridiem: "PM" }] });
+    // A time that really was said still counts, even when it equals the count.
+    const same = await plan("add three colour bookings tomorrow at 11, 2 and 3", { intent: "BOOK", bookings: [at("11:00", "11"), at("02:00", "2"), at("03:00", "3")] });
+    expect(same.status).toBe("READY");
+  });
+
+  it("cancels the 2 PM appointment with the time as heard", async () => {
+    const got = await plan("Cancel the 2 PM appointment", {
+      intent: "CANCEL_BOOKING",
+      cancel: { reference: null, time: "02:00", meridiem: "PM", serviceType: null, day: null },
+    });
+    expect(got).toMatchObject({ schemaVersion: "1.2", status: "READY", intent: "CANCEL_BOOKING", cancel: { time: "02:00", meridiem: "PM", reference: null } });
+    expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
+    const nothing = await plan("Cancel the appointment", { intent: "CANCEL_BOOKING", cancel: { reference: null, time: null, meridiem: null, serviceType: null, day: null } });
+    expect(nothing.status).toBe("NEEDS_CLARIFICATION");
+    expect(nothing.issues.map((i) => i.code)).toEqual(["CANCEL_TARGET_MISSING"]);
+  });
+
+  it("keeps stock entries and questions at their own versions", async () => {
+    const got = await run(cases[0].expected.transcript, asLlmProposal(cases[0].expected));
+    expect(got.schemaVersion).toBe("1.0");
+    expect("bookings" in got).toBe(false);
   });
 });
 

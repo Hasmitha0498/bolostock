@@ -12,6 +12,8 @@ export function buildVoiceContext(input: {
   products: Array<{ code: string; name: string; shortName: string; aliases: string[]; baseUnit: string; packUnit: string; packQuantity: string; active?: boolean }>;
   employees: Array<{ code: string; name: string }>;
   serviceReferences: string[];
+  /** Service types the salon can book (those with material estimates). */
+  serviceTypes?: string[];
   locale?: string;
 }): VoiceContextV1 {
   return {
@@ -28,5 +30,6 @@ export function buildVoiceContext(input: {
       })),
     employees: input.employees.map((e) => ({ id: e.code, name: e.name })),
     recentServiceReferences: input.serviceReferences.slice(0, 20),
+    ...(input.serviceTypes ? { serviceTypes: input.serviceTypes } : {}),
   };
 }

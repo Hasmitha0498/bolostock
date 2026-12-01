@@ -22,6 +22,7 @@ export type VoiceFixture = {
 
 const base = { schemaVersion: "1.0" as const, locale: "en-IN", issues: [] as VoiceInterpretation["issues"] };
 const v11 = { ...base, schemaVersion: "1.1" as const };
+const v12 = { ...base, schemaVersion: "1.2" as const };
 
 export const VOICE_FIXTURES: VoiceFixture[] = [
   {
@@ -188,6 +189,38 @@ export const VOICE_FIXTURES: VoiceFixture[] = [
       question: { kind: "USAGE_COST", productId: null, period: "THIS_WEEK" },
     },
     expectHost: "Ranked recorded product cost for the last 7 days.",
+  },
+  {
+    id: "book-colour-tomorrow",
+    label: "Book three colour appointments tomorrow",
+    group: "golden",
+    interpretation: {
+      ...v12,
+      transcript: "Add three hair-colour bookings tomorrow at 11, 2 and 5.",
+      status: "READY",
+      intent: "BOOK",
+      lines: [],
+      bookings: [
+        { serviceType: "Colour service", day: "TOMORROW", time: "11:00", spokenTime: "11", meridiem: null },
+        { serviceType: "Colour service", day: "TOMORROW", time: "02:00", spokenTime: "2", meridiem: null },
+        { serviceType: "Colour service", day: "TOMORROW", time: "05:00", spokenTime: "5", meridiem: null },
+      ],
+    },
+    expectHost: "Review lists three Colour service appointments tomorrow at 11:00 AM, 2:00 PM and 5:00 PM (salon time). Nothing is booked until Confirm (v1.2).",
+  },
+  {
+    id: "cancel-2pm",
+    label: "Cancel the 2 PM appointment",
+    group: "golden",
+    interpretation: {
+      ...v12,
+      transcript: "Cancel the 2 PM appointment.",
+      status: "READY",
+      intent: "CANCEL_BOOKING",
+      lines: [],
+      cancel: { reference: null, time: "02:00", meridiem: "PM", serviceType: null, day: null },
+    },
+    expectHost: "Review shows the one upcoming booking at 2:00 PM, or says nothing matched. On confirm it is cancelled; stock doesn't change (v1.2).",
   },
   {
     id: "edge-missing-product",

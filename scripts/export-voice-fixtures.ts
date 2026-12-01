@@ -8,7 +8,7 @@
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { VOICE_FIXTURES } from "../fixtures/voice/commands";
-import { EMPLOYEES, PRODUCTS, buildSeedPlan } from "../lib/demo/fixture";
+import { EMPLOYEES, PRODUCTS, SERVICE_REQUIREMENTS, buildSeedPlan } from "../lib/demo/fixture";
 import { buildVoiceContext } from "../lib/integrations/voice-context";
 import { READINESS_SCENARIO, scenarioExpectations } from "../lib/demo/scenario";
 
@@ -17,6 +17,7 @@ const context = buildVoiceContext({
   products: PRODUCTS,
   employees: EMPLOYEES,
   serviceReferences: plan.services.map((s) => s.reference).reverse(),
+  serviceTypes: [...new Set(SERVICE_REQUIREMENTS.map((r) => r.serviceType))].sort(),
 });
 
 mkdirSync("fixtures/voice", { recursive: true });
