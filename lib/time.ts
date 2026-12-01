@@ -32,3 +32,60 @@ export function addMinutes(at: Date, minutes: number): Date {
 export function throughNow(now: Date): Date {
   return new Date(now.getTime() + 1);
 }
+
+/** Salon opening window for bookings, in minutes after local midnight (08:00 to 22:00, both included). */
+export const SALON_OPENS_MINUTES = 8 * 60;
+export const SALON_CLOSES_MINUTES = 22 * 60;
+
+export type SalonTimeIssue =
+  | "TIME_MISSING"
+  | "TIME_INVALID"
+  | "DAY_INVALID"
+  | "TIME_OUTSIDE_HOURS"
+  | "TIME_PASSED"
+  /** No day was said and the time has already gone today. */
+  | "DAY_MISSING";
+
+export type SalonTimeResult = { ok: true; at: string } | { ok: false; code: SalonTimeIssue };
+
+/**
+ * Turns a spoken day and time into an exact instant in salon time (Asia/Kolkata).
+ * - `day`: "TODAY", "TOMORROW", an ISO date (YYYY-MM-DD) or null when no day was said.
+ * - `spoken.time`: "HH:MM" as heard; `spoken.meridiem` only when am or pm was said.
+ * A bare hour from 1 to 8 is afternoon or evening (13:00 to 20:00); 9 to 12 is morning or noon.
+ * The result must fall within opening hours and still be ahead of `now`. With no day,
+ * today is assumed only if the time is still ahead; otherwise the day must be asked for.
+ */
+export function resolveSalonTime(
+  day: string | null,
+  spoken: { time: string | null; meridiem?: "AM" | "PM" | null },
+  now: Date,
+): SalonTimeResult {
+  if (!spoken.time) return { ok: false, code: "TIME_MISSING" };
+  const match = /^(\d{1,2}):(\d{2})$/.exec(spoken.time);
+  if (!match) return { ok: false, code: "TIME_INVALID" };
+  let hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return { ok: false, code: "TIME_INVALID" };
+
+  if (hour >= 1 && hour <= 12) {
+    if (spoken.meridiem === "PM") hour = hour === 12 ? 12 : hour + 12;
+    else if (spoken.meridiem === "AM") hour = hour === 12 ? 0 : hour;
+    else if (hour <= 8) hour += 12;
+  }
+  const minutes = hour * 60 + minute;
+  if (minutes < SALON_OPENS_MINUTES || minutes > SALON_CLOSES_MINUTES) return { ok: false, code: "TIME_OUTSIDE_HOURS" };
+
+  let dayStart: Date;
+  if (day === null || day === "TODAY") dayStart = businessDayStart(now, 0);
+  else if (day === "TOMORROW") dayStart = businessDayStart(now, 1);
+  else {
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T00:00:00Z`) : null;
+    if (!date || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return { ok: false, code: "DAY_INVALID" };
+    dayStart = new Date(date.getTime() - IST_OFFSET_MS);
+  }
+
+  const at = addMinutes(dayStart, minutes);
+  if (at.getTime() <= now.getTime()) return { ok: false, code: day === null ? "DAY_MISSING" : "TIME_PASSED" };
+  return { ok: true, at: at.toISOString() };
+}
