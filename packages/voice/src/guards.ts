@@ -94,11 +94,16 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
     };
   }
 
+  // Contract v1.2 plan changes, undo and at-risk bookings are not offered by the prompt yet.
+  const notYet = { ...base(input), status: "UNSUPPORTED" as const, intent: "UNKNOWN" as const, lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not supported by voice yet." }] };
+  if (input.intent === "BOOK" || input.intent === "CANCEL_BOOKING" || input.intent === "SET_RECIPE" || input.intent === "UNDO") return notYet;
+
   if (input.intent === "ASK") {
     if (!input.question) {
       return { ...base(input), status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not a supported stock question." }] };
     }
     const q = input.question;
+    if (q.kind === "AT_RISK_BOOKINGS") return notYet;
     const productId = q.productId && catalogue.has(q.productId) ? q.productId : null;
     if (!V1_1_KINDS.has(q.kind)) {
       return { ...base(input), status: "READY", intent: "ASK", lines: [], question: { kind: q.kind as V1Kind, productId, period: q.period ?? null }, issues: [] };

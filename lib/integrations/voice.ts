@@ -133,13 +133,18 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
   if (v.status === "UNSUPPORTED" || v.intent === "UNKNOWN" || (v.intent === "ASK" && !v.question)) {
     return { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "We couldn't catch that. Please try again." };
   }
+  // Contract v1.2 requests are valid contract messages but are not routed yet.
+  const notYet: InterpretResult = { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "That isn't supported by voice yet." };
+  if (v.intent === "BOOK" || v.intent === "CANCEL_BOOKING" || v.intent === "SET_RECIPE" || v.intent === "UNDO") return notYet;
   if (v.intent === "ASK") {
+    const q = v.question!;
+    if (q.kind === "AT_RISK_BOOKINGS") return notYet;
     const answer = await answerQuestion(db, sessionId, {
-      kind: v.question!.kind,
-      productId: v.question!.productId ?? null,
-      period: v.question!.period ?? null,
-      serviceType: "serviceType" in v.question! ? (v.question!.serviceType ?? null) : null,
-      count: "count" in v.question! ? (v.question!.count ?? null) : null,
+      kind: q.kind,
+      productId: q.productId ?? null,
+      period: q.period ?? null,
+      serviceType: "serviceType" in q ? (q.serviceType ?? null) : null,
+      count: "count" in q ? (q.count ?? null) : null,
     });
     return { kind: "ANSWER", interpretation: v, answer };
   }
