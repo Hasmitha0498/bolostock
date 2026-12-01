@@ -104,10 +104,11 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
   }
 
   if (input.intent === "BOOK" || input.intent === "CANCEL_BOOKING") return guardPlanChange(input as VoiceInterpretationV1_2, context, issues, blocking);
+  if (input.intent === "SET_RECIPE") return guardRecipe(input as VoiceInterpretationV1_2, context, catalogue, issues, blocking);
 
-  // Other contract v1.2 requests (recipes, undo, at-risk bookings) are not offered by the prompt yet.
+  // Other contract v1.2 requests (undo, at-risk bookings) are not offered by the prompt yet.
   const notYet = { ...base(input), status: "UNSUPPORTED" as const, intent: "UNKNOWN" as const, lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not supported by voice yet." }] };
-  if (input.intent === "SET_RECIPE" || input.intent === "UNDO") return notYet;
+  if (input.intent === "UNDO") return notYet;
 
   if (input.intent === "ASK") {
     if (!input.question) {
@@ -138,48 +139,9 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
     };
   }
 
-  const lines: VoiceLineV1[] = input.lines.map((raw, index) => {
-    const line: VoiceLineV1 = {
-      spokenProduct: (raw.spokenProduct ?? "").trim(),
-      productId: raw.productId,
-      quantity: raw.quantity,
-      unit: normaliseUnit(raw.unit),
-    };
-    const alternatives = (raw.alternatives ?? []).filter((id, i, all) => catalogue.has(id) && all.indexOf(id) === i);
-
-    if (line.productId && !catalogue.has(line.productId)) line.productId = null;
-    if (line.productId) {
-      // A safe match never needs alternatives.
-    } else if (alternatives.length > 0) {
-      line.alternatives = alternatives;
-      blocking = true;
-      addIssue(issues, {
-        code: "PRODUCT_AMBIGUOUS",
-        field: `lines.${index}.productId`,
-        message: `Could be ${alternatives.map((id) => catalogue.get(id)!.name).join(" or ")}.`,
-      });
-    } else if (!line.spokenProduct) {
-      blocking = true;
-      addIssue(issues, { code: "PRODUCT_MISSING", field: `lines.${index}.productId`, message: "No product was mentioned." });
-    } else {
-      blocking = true;
-      addIssue(issues, { code: "PRODUCT_UNKNOWN", field: `lines.${index}.productId`, message: `"${line.spokenProduct}" is not in the product list.` });
-    }
-
-    if (line.quantity !== null && (!Number.isFinite(line.quantity) || line.quantity <= 0 || !wasSpoken(line.quantity, transcript))) {
-      line.quantity = null;
-      line.unit = null;
-      blocking = true;
-      addIssue(issues, { code: "QUANTITY_UNCLEAR", field: `lines.${index}.quantity`, message: "The amount was not clear." });
-    }
-    if (line.quantity === null && STOCK_INTENTS.has(input.intent)) {
-      blocking = true;
-      if (!issues.some((i) => i.field === `lines.${index}.quantity`)) {
-        addIssue(issues, { code: "QUANTITY_MISSING", field: `lines.${index}.quantity`, message: "No amount was mentioned." });
-      }
-    }
-    return line;
-  });
+  const guarded = guardLines(input.lines, "lines", STOCK_INTENTS.has(input.intent), catalogue, transcript, issues);
+  const lines = guarded.lines;
+  if (guarded.blocking) blocking = true;
 
   if (STOCK_INTENTS.has(input.intent) && lines.length === 0) {
     blocking = true;
@@ -219,6 +181,65 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
   if (blocking && issues.length === 0) addIssue(issues, { code: "NEEDS_CLARIFICATION", message: "Please say that again with the product and amount." });
   out.status = blocking ? "NEEDS_CLARIFICATION" : "READY";
   return out;
+}
+
+/**
+ * Per-line rules shared by stock entries and recipes: the product must be in the catalogue (or
+ * ambiguous between catalogue products), and every quantity must have been spoken. Units are
+ * normalised, never converted. `prefix` names the field in issues ("lines" or "recipe.lines").
+ */
+function guardLines(
+  rawLines: VoiceLineV1[],
+  prefix: string,
+  quantityRequired: boolean,
+  catalogue: Map<string, VoiceContextV1["products"][number]>,
+  transcript: string,
+  issues: Issue[],
+): { lines: VoiceLineV1[]; blocking: boolean } {
+  let blocking = false;
+  const lines = rawLines.map((raw, index) => {
+    const line: VoiceLineV1 = {
+      spokenProduct: (raw.spokenProduct ?? "").trim(),
+      productId: raw.productId,
+      quantity: raw.quantity,
+      unit: normaliseUnit(raw.unit),
+    };
+    const alternatives = (raw.alternatives ?? []).filter((id, i, all) => catalogue.has(id) && all.indexOf(id) === i);
+
+    if (line.productId && !catalogue.has(line.productId)) line.productId = null;
+    if (line.productId) {
+      // A safe match never needs alternatives.
+    } else if (alternatives.length > 0) {
+      line.alternatives = alternatives;
+      blocking = true;
+      addIssue(issues, {
+        code: "PRODUCT_AMBIGUOUS",
+        field: `${prefix}.${index}.productId`,
+        message: `Could be ${alternatives.map((id) => catalogue.get(id)!.name).join(" or ")}.`,
+      });
+    } else if (!line.spokenProduct) {
+      blocking = true;
+      addIssue(issues, { code: "PRODUCT_MISSING", field: `${prefix}.${index}.productId`, message: "No product was mentioned." });
+    } else {
+      blocking = true;
+      addIssue(issues, { code: "PRODUCT_UNKNOWN", field: `${prefix}.${index}.productId`, message: `"${line.spokenProduct}" is not in the product list.` });
+    }
+
+    if (line.quantity !== null && (!Number.isFinite(line.quantity) || line.quantity <= 0 || !wasSpoken(line.quantity, transcript))) {
+      line.quantity = null;
+      line.unit = null;
+      blocking = true;
+      addIssue(issues, { code: "QUANTITY_UNCLEAR", field: `${prefix}.${index}.quantity`, message: "The amount was not clear." });
+    }
+    if (line.quantity === null && quantityRequired) {
+      blocking = true;
+      if (!issues.some((i) => i.field === `${prefix}.${index}.quantity`)) {
+        addIssue(issues, { code: "QUANTITY_MISSING", field: `${prefix}.${index}.quantity`, message: "No amount was mentioned." });
+      }
+    }
+    return line;
+  });
+  return { lines, blocking };
 }
 
 /* ------------------------------------------------------------- bookings (v1.2) */
@@ -359,6 +380,40 @@ function guardPlanChange(input: VoiceInterpretationV1_2, context: VoiceContextV1
   if (blocking && issues.length === 0) addIssue(issues, { code: "NEEDS_CLARIFICATION", message: "Please say that again with the service and time." });
   out.status = blocking ? "NEEDS_CLARIFICATION" : "READY";
   return out;
+}
+
+/* -------------------------------------------------------------- recipes (v1.2) */
+
+/** A spoken recipe: one service type and an amount per appointment for each product. Every amount must have been said. */
+function guardRecipe(
+  input: VoiceInterpretationV1_2,
+  context: VoiceContextV1,
+  catalogue: Map<string, VoiceContextV1["products"][number]>,
+  issues: Issue[],
+  blocking: boolean,
+): VoiceInterpretationV1_2 {
+  const raw = input.recipe ?? { serviceType: "", lines: [] };
+  const serviceType = snapServiceType(raw.serviceType, context.serviceTypes ?? []);
+  if (!serviceType) {
+    blocking = true;
+    addIssue(issues, { code: "SERVICE_TYPE_MISSING", field: "recipe.serviceType", message: "No service was mentioned." });
+  }
+  const guarded = guardLines(raw.lines ?? [], "recipe.lines", true, catalogue, input.transcript, issues);
+  if (guarded.blocking) blocking = true;
+  if (guarded.lines.length === 0) {
+    blocking = true;
+    addIssue(issues, { code: "PRODUCT_MISSING", field: "recipe.lines", message: "No product was mentioned." });
+  }
+  if (blocking && issues.length === 0) addIssue(issues, { code: "NEEDS_CLARIFICATION", message: "Please say that again with the service, products and amounts." });
+  return {
+    ...base(input),
+    schemaVersion: "1.2",
+    status: blocking ? "NEEDS_CLARIFICATION" : "READY",
+    intent: "SET_RECIPE",
+    lines: [],
+    recipe: { serviceType, lines: guarded.lines },
+    issues,
+  };
 }
 
 function base(input: VoiceInterpretation) {

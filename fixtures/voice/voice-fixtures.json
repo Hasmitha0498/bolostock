@@ -338,6 +338,38 @@
     }
   },
   {
+    "id": "recipe-hair-colour",
+    "group": "golden",
+    "expectHost": "Review shows Colour service: Mocha 5.3 60 g and Developer 20 vol 90 ml per appointment, each next to its current estimate. The catalogue has one hair colour, so \"colour\" is Mocha 5.3; with several shades it would need choosing. Nothing changes until Confirm; stock never changes (v1.2).",
+    "expected": {
+      "schemaVersion": "1.2",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Hair colour needs 60 g colour and 90 ml developer.",
+      "status": "READY",
+      "intent": "SET_RECIPE",
+      "lines": [],
+      "recipe": {
+        "serviceType": "Colour service",
+        "lines": [
+          {
+            "spokenProduct": "colour",
+            "productId": "p_mocha53",
+            "quantity": 60,
+            "unit": "g"
+          },
+          {
+            "spokenProduct": "developer",
+            "productId": "p_developer20",
+            "quantity": 90,
+            "unit": "ml"
+          }
+        ]
+      },
+      "requestId": "req-recipe-hair-colour"
+    }
+  },
+  {
     "id": "edge-missing-product",
     "group": "edge",
     "expectHost": "NEEDS_CLARIFICATION: asks which product. Confirm is disabled.",
@@ -545,6 +577,44 @@
       "intent": "UNKNOWN",
       "lines": [],
       "requestId": "req-edge-unsupported-question"
+    }
+  },
+  {
+    "id": "edge-recipe-missing-amount",
+    "group": "edge",
+    "expectHost": "NEEDS_CLARIFICATION: asks how much colour one appointment uses. Nothing is guessed and Confirm is disabled.",
+    "expected": {
+      "schemaVersion": "1.2",
+      "locale": "en-IN",
+      "issues": [
+        {
+          "code": "QUANTITY_MISSING",
+          "field": "recipe.lines.0.quantity",
+          "message": "No amount was mentioned."
+        }
+      ],
+      "transcript": "Hair colour needs colour and 90 ml developer.",
+      "status": "NEEDS_CLARIFICATION",
+      "intent": "SET_RECIPE",
+      "lines": [],
+      "recipe": {
+        "serviceType": "Colour service",
+        "lines": [
+          {
+            "spokenProduct": "colour",
+            "productId": "p_mocha53",
+            "quantity": null,
+            "unit": null
+          },
+          {
+            "spokenProduct": "developer",
+            "productId": "p_developer20",
+            "quantity": 90,
+            "unit": "ml"
+          }
+        ]
+      },
+      "requestId": "req-edge-recipe-missing-amount"
     }
   }
 ]

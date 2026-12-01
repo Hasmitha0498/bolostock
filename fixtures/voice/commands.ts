@@ -223,6 +223,27 @@ export const VOICE_FIXTURES: VoiceFixture[] = [
     expectHost: "Review shows the one upcoming booking at 2:00 PM, or says nothing matched. On confirm it is cancelled; stock doesn't change (v1.2).",
   },
   {
+    id: "recipe-hair-colour",
+    label: "Hair colour needs colour and developer",
+    group: "golden",
+    interpretation: {
+      ...v12,
+      transcript: "Hair colour needs 60 g colour and 90 ml developer.",
+      status: "READY",
+      intent: "SET_RECIPE",
+      lines: [],
+      recipe: {
+        serviceType: "Colour service",
+        lines: [
+          { spokenProduct: "colour", productId: "p_mocha53", quantity: 60, unit: "g" },
+          { spokenProduct: "developer", productId: "p_developer20", quantity: 90, unit: "ml" },
+        ],
+      },
+    },
+    expectHost:
+      "Review shows Colour service: Mocha 5.3 60 g and Developer 20 vol 90 ml per appointment, each next to its current estimate. The catalogue has one hair colour, so \"colour\" is Mocha 5.3; with several shades it would need choosing. Nothing changes until Confirm; stock never changes (v1.2).",
+  },
+  {
     id: "edge-missing-product",
     label: "Missing product",
     group: "edge",
@@ -339,5 +360,26 @@ export const VOICE_FIXTURES: VoiceFixture[] = [
       issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not a stock entry or stock question." }],
     },
     expectHost: "Explains what BoloStock can answer and shows example questions.",
+  },
+  {
+    id: "edge-recipe-missing-amount",
+    label: "Recipe without an amount",
+    group: "edge",
+    interpretation: {
+      ...v12,
+      transcript: "Hair colour needs colour and 90 ml developer.",
+      status: "NEEDS_CLARIFICATION",
+      intent: "SET_RECIPE",
+      lines: [],
+      recipe: {
+        serviceType: "Colour service",
+        lines: [
+          { spokenProduct: "colour", productId: "p_mocha53", quantity: null, unit: null },
+          { spokenProduct: "developer", productId: "p_developer20", quantity: 90, unit: "ml" },
+        ],
+      },
+      issues: [{ code: "QUANTITY_MISSING", field: "recipe.lines.0.quantity", message: "No amount was mentioned." }],
+    },
+    expectHost: "NEEDS_CLARIFICATION: asks how much colour one appointment uses. Nothing is guessed and Confirm is disabled.",
   },
 ];

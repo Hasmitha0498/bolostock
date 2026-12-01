@@ -35,9 +35,9 @@ const booking = {
 export const LLM_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["intent", "status", "lines", "actorName", "serviceReference", "wasteReason", "correction", "question", "bookings", "cancel", "issues"],
+  required: ["intent", "status", "lines", "actorName", "serviceReference", "wasteReason", "correction", "question", "bookings", "cancel", "recipe", "issues"],
   properties: {
-    intent: { type: "string", enum: ["CONSUME", "RECEIVE", "WASTE", "CORRECT", "ASK", "BOOK", "CANCEL_BOOKING", "UNKNOWN"] },
+    intent: { type: "string", enum: ["CONSUME", "RECEIVE", "WASTE", "CORRECT", "ASK", "BOOK", "CANCEL_BOOKING", "SET_RECIPE", "UNKNOWN"] },
     status: { type: "string", enum: ["READY", "NEEDS_CLARIFICATION", "UNSUPPORTED"] },
     lines: { type: "array", items: line },
     actorName: nullable("string"),
@@ -87,6 +87,12 @@ export const LLM_SCHEMA: Record<string, unknown> = {
       required: ["reference", "time", "meridiem", "serviceType", "day"],
       properties: { reference: nullable("string"), ...clock, serviceType: nullable("string"), day: nullable("string") },
     },
+    recipe: {
+      type: ["object", "null"],
+      additionalProperties: false,
+      required: ["serviceType", "lines"],
+      properties: { serviceType: { type: "string" }, lines: { type: "array", items: line } },
+    },
     issues: {
       type: "array",
       items: {
@@ -127,6 +133,7 @@ INTENTS
   time = the hour and minute exactly as heard, as "HH:MM" ("2" -> "02:00", "five thirty" -> "05:30"). Never convert to 24-hour time;
   meridiem = "AM" or "PM" only if am or pm was said, else null; spokenTime = the words used for the time.
   A count ("three bookings") is not a time. Never invent a time: list only the times said.
+- SET_RECIPE: what one appointment of a service uses ("hair colour needs 60 g colour and 90 ml developer", "lightening uses 50 g bleach"). recipe.serviceType as for BOOK; recipe.lines as LINES, amounts per appointment. A kind word ("colour") = the one catalogue product of that kind; if several fit (shades), productId null and alternatives = all of them.
 - CANCEL_BOOKING: cancel an appointment. cancel = reference (service number as digits), time and meridiem (as for BOOK), serviceType and day, each only if said, else null.
 - UNKNOWN: anything else (weather, chit-chat, unrelated requests, empty or garbled text). Then status UNSUPPORTED, no lines, one issue {code:"UNSUPPORTED_REQUEST", field:null, message:"Not a stock entry or stock question."}.
 
@@ -144,10 +151,10 @@ PEOPLE AND SERVICES
 - serviceReference = the service, client or booking number as digits, e.g. "218". null if none. Do not check whether it exists.
 
 STATUS AND ISSUES
-- READY when every line has a product (productId set) and a quantity, or for a clear ASK, BOOK or CANCEL_BOOKING (the app checks times and bookings).
-- NEEDS_CLARIFICATION when a product is missing, unknown or ambiguous, or a quantity is missing. Add one issue per problem using these codes: PRODUCT_MISSING, PRODUCT_UNKNOWN, PRODUCT_AMBIGUOUS, QUANTITY_MISSING, CORRECTION_TARGET_MISSING. field like "lines.0.productId", "lines.0.quantity" or "correction.targetReference". message is one short plain sentence.
+- READY when every line (or recipe line) has a product (productId set) and a quantity, or for a clear ASK, BOOK or CANCEL_BOOKING (the app checks times and bookings).
+- NEEDS_CLARIFICATION when a product is missing, unknown or ambiguous, or a quantity is missing. Add one issue per problem using these codes: PRODUCT_MISSING, PRODUCT_UNKNOWN, PRODUCT_AMBIGUOUS, QUANTITY_MISSING, CORRECTION_TARGET_MISSING. field like "lines.0.productId", "recipe.lines.0.quantity" or "correction.targetReference". message is one short plain sentence.
 - An unknown person, an unknown service number or an odd unit is NOT a reason for NEEDS_CLARIFICATION.
-- Unused fields are null; lines is [] for ASK, CORRECT, BOOK, CANCEL_BOOKING and UNKNOWN.`;
+- Unused fields are null; lines is [] for ASK, CORRECT, BOOK, CANCEL_BOOKING, SET_RECIPE and UNKNOWN.`;
 
 export function userPrompt(transcript: string, context: VoiceContextV1): string {
   const catalogue = context.products.map((p) => ({ id: p.id, name: p.name, aliases: p.aliases, units: p.units }));
