@@ -13,7 +13,7 @@ Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and sma
 | | |
 |---|---|
 | **Try the live app** | https://bolostock.vercel.app/demo (sample salon, no sign-up) |
-| **Product demo, 1 min** | The real app, recorded on the live site and narrated: one spoken entry, a confirmed save, and tomorrow's 20 g shortage. Plays on the [landing page](https://bolostock.vercel.app/#see-it); MP4 and subtitles in the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest). |
+| **Product demo, 1 min** | The real app, recorded on the live site: three spoken commands (is tomorrow covered, 40 g of bleach used, what to order), each understood, checked and confirmed. Plays on the [landing page](https://bolostock.vercel.app/#see-it); file and captions in [docs/](docs/BoloStock_Demo_60s.mp4). |
 | **Concept film** | https://youtu.be/c59tmuXOZ-Y: why we built BoloStock (the submitted film). |
 | **Submitted version** | The code as submitted on 30 Nov 2026 is tagged [`submission`](https://github.com/Hasmitha0498/bolostock/tree/submission). Since then: live voice (Gnani and Gemini via OpenRouter), bookings, recipes and undo by voice, one *Talk to BoloStock* assistant on every screen, the product demo, and small fixes. |
 
@@ -49,7 +49,7 @@ The demo runs on **Saluna Studio**, a fictional salon. Every name and number in 
 |---|---|
 | Website, ledger, readiness, insights, per-visitor demo | **Live** at https://bolostock.vercel.app |
 | Voice capture and speech understanding | **Live** at https://bolostock.vercel.app: the browser records the sentence, Gnani Prisma v3.0 turns speech into text (Indian English), and Gemini 3.7 Flash via OpenRouter turns it into a proposed entry (`packages/voice`). Tap **Talk to BoloStock** on any screen, then speak or type. Without keys (for example a local Docker run) the app still works, says the voice key is not set, and people type the same entry, which gets exactly the same checks. |
-| Tested | 170 unit and integration tests and 18 end-to-end runs on desktop and mobile; the live voice journeys run against the real site (see the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest)). |
+| Tested | 179 unit and integration tests and 18 end-to-end runs on desktop and mobile; the live voice journeys run against the real site (see the [latest release](https://github.com/Hasmitha0498/bolostock/releases/latest)). |
 | Known limits | Indian English only; Hindi and Kannada are not supported yet. The language model occasionally takes longer than 15 seconds; the app then says so, saves nothing, and a retry usually works. |
 
 ## Try it in two minutes
