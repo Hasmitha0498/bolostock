@@ -86,10 +86,8 @@ describe("voice contract v1", () => {
 
   it("does not act on v1.2 requests until they are routed", async () => {
     const { session } = await newSession();
-    for (const raw of [v12({ intent: "UNDO" }), v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } })]) {
-      const r = await handleInterpretation(db(), session.id, raw, "SIMULATOR");
-      expect(r.kind).toBe("UNSUPPORTED");
-    }
+    const r = await handleInterpretation(db(), session.id, v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } }), "SIMULATOR");
+    expect(r.kind).toBe("UNSUPPORTED");
     expect(await balance(session.id, "p_bleach")).toBe("120");
   });
 

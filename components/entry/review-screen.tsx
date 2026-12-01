@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, Mic, PencilLine, TriangleAlert } from "lucide-react";
-import type { CommitResult, DraftInput, DraftIssue, ValidatedDraft } from "@/lib/ledger/types";
+import type { CommitResult, DraftInput, DraftIssue, UndoCommitResult, UndoDraft, ValidatedDraft } from "@/lib/ledger/types";
 import type { PlanCommitResult, PlanDraft } from "@/lib/plan/types";
 import { api, newIdempotencyKey } from "@/lib/client/api";
-import { formatBookingDay, formatClock, formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
+import { formatBookingDay, formatClock, formatDateTime, formatQty, formatRupees, relativeDayLabel, unitLabel } from "@/lib/format";
 import { DraftEditor } from "./draft-editor";
-import { PlanSuccessView, SuccessView } from "./success-view";
+import { PlanSuccessView, SuccessView, UndoSuccessView } from "./success-view";
 
 const INTENT_LABEL: Record<ValidatedDraft["intent"], string> = {
   CONSUME: "Used products",
@@ -547,5 +547,135 @@ function RecipeReview({ draft, recipe }: { draft: PlanDraft; recipe: NonNullable
         </div>
       )}
     </section>
+  );
+}
+
+/** "3:10 PM", or "Tue 2 Dec, 3:10 PM" when it wasn't today. */
+function whenText(iso: string) {
+  return relativeDayLabel(iso) === "Today" ? formatClock(iso) : `${formatBookingDay(iso)}, ${formatClock(iso)}`;
+}
+
+/** Review variant for undo: the entry being undone and each product's balance before and after. Stock changes only after Confirm. */
+export function UndoReviewScreen({
+  draft,
+  voiceLive,
+  committed,
+  expired,
+}: {
+  draft: UndoDraft;
+  voiceLive: boolean;
+  committed: UndoCommitResult | null;
+  expired: boolean;
+}) {
+  const router = useRouter();
+  const [result, setResult] = useState<UndoCommitResult | null>(committed);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<{ message: string; uncertain: boolean } | null>(null);
+  const keyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (result) document.getElementById("saved-title")?.focus();
+  }, [result]);
+
+  if (result) return <UndoSuccessView result={result} draft={draft} />;
+
+  const ready = draft.status === "READY" && !expired;
+  const errors = draft.issues.filter((i) => i.severity === "error").length;
+
+  async function confirm() {
+    if (!ready || saving) return;
+    setSaving(true);
+    setError(null);
+    keyRef.current ??= newIdempotencyKey();
+    const res = await api<UndoCommitResult>("/api/transactions/commit", { body: { draftId: draft.draftId, idempotencyKey: keyRef.current } });
+    setSaving(false);
+    if (res.ok) {
+      setResult(res.data);
+      router.refresh();
+      return;
+    }
+    setError({
+      message:
+        res.error.code === "NETWORK_ERROR"
+          ? "We couldn't confirm the save because the connection dropped. The undo may not be saved yet. Try again: it will not be saved twice."
+          : res.error.message,
+      uncertain: res.error.code === "NETWORK_ERROR" || res.error.code === "SERVER_ERROR",
+    });
+  }
+
+  async function cancel() {
+    await api(`/api/drafts/${draft.draftId}/cancel`, { body: {} });
+    router.push("/entry");
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header>
+        <p className="label-caps text-muted-strong">Undo the last stock update</p>
+        <h1 className="mt-1 text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Is this correct?</h1>
+      </header>
+
+      {draft.transcript && (
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-muted-strong">{draft.source === "VOICE" ? "Heard by voice" : "Development simulator (not live speech)"}</p>
+          <p className="mt-1 text-[1.05rem]">&ldquo;{draft.transcript}&rdquo;</p>
+        </div>
+      )}
+
+      <section aria-label="Entry to undo" className="card divide-y divide-line">
+        <div className="p-5">
+          <p className="text-lg font-bold" data-testid="undo-target">
+            Undo: {draft.target.summary} at {whenText(draft.target.confirmedAt)}
+          </p>
+          <p className="mt-1 text-sm text-muted-strong">An undo entry is added. The original stays in the history, marked as undone.</p>
+        </div>
+        {draft.lines.map((l) => (
+          <div key={l.code} className="p-5" data-testid={`undo-line-${l.code}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-lg font-bold">{l.name}</p>
+                <p className="text-sm text-muted-strong">Entered as {l.entered}</p>
+              </div>
+              <p className="text-right">
+                <span className="block text-sm font-semibold text-muted-strong">Stock</span>
+                <span className="text-2xl font-extrabold" data-testid="undo-balance">
+                  {formatQty(l.before, l.baseUnit)} → {formatQty(l.after, l.baseUnit)}
+                </span>
+              </p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <IssueList issues={draft.issues} />
+      {expired && (
+        <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">
+          This entry is too old to save. Nothing was saved. Please make it again.
+        </p>
+      )}
+      {error && (
+        <div role="alert" className={`rounded-2xl p-4 font-semibold ${error.uncertain ? "bg-amber text-amber-ink" : "bg-coral text-coral-ink"}`}>
+          {error.message}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <button type="button" className="btn btn-primary w-full text-lg" disabled={!ready || saving} onClick={() => void confirm()} data-testid="confirm-save">
+          {saving ? "Saving..." : "Confirm and undo"}
+        </button>
+        {!ready && !expired && errors > 0 && <p className="text-center text-sm font-semibold text-coral-ink">This entry can&apos;t be undone.</p>}
+        <div className={`grid grid-cols-1 gap-3 ${voiceLive ? "sm:grid-cols-2" : ""}`}>
+          {voiceLive && (
+            <Link href="/entry" className="btn btn-secondary">
+              <Mic className="size-4" aria-hidden /> Say it again
+            </Link>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={() => void cancel()} disabled={saving}>
+            Cancel
+          </button>
+        </div>
+        <p className="text-center text-sm font-semibold text-muted-strong">Your stock changes only after you confirm.</p>
+      </div>
+    </div>
   );
 }

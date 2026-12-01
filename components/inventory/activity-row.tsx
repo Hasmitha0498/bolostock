@@ -1,21 +1,22 @@
 import Link from "next/link";
-import { ChevronRight, PackageMinus, PackagePlus, PencilLine, Scissors, Archive } from "lucide-react";
+import { ChevronRight, PackageMinus, PackagePlus, PencilLine, Scissors, Archive, Undo2 } from "lucide-react";
 import type { ActivityItem } from "@/lib/analytics/views";
 import { formatQty, formatTime } from "@/lib/format";
 
-const ICONS = { CONSUME: Scissors, RECEIVE: PackagePlus, WASTE: PackageMinus, CORRECT: PencilLine, OPENING: Archive } as const;
+const ICONS = { CONSUME: Scissors, RECEIVE: PackagePlus, WASTE: PackageMinus, CORRECT: PencilLine, OPENING: Archive, REVERSE: Undo2 } as const;
 const ICON_TONE: Record<string, string> = {
   CONSUME: "bg-sage text-forest",
   RECEIVE: "bg-sage text-forest",
   WASTE: "bg-coral text-coral-ink",
   CORRECT: "bg-amber text-amber-ink",
   OPENING: "bg-oat text-muted-strong",
+  REVERSE: "bg-amber text-amber-ink",
 };
 
 export function lineSummary(item: ActivityItem): string {
   return item.lines
     .map((l) => {
-      if (item.type === "CORRECT") return `${l.productName}: ${l.direction === 1 ? "+" : "-"}${formatQty(l.baseQuantity, l.baseUnit)}`;
+      if (item.type === "CORRECT" || item.type === "REVERSE") return `${l.productName}: ${l.direction === 1 ? "+" : "-"}${formatQty(l.baseQuantity, l.baseUnit)}`;
       return `${l.productName}: ${formatQty(l.baseQuantity, l.baseUnit)}`;
     })
     .join(", ");
@@ -41,6 +42,11 @@ export function ActivityRow({ item, showDate = false }: { item: ActivityItem; sh
               </>
             )}
             {item.correctionCount > 0 && <span className="chip bg-amber text-amber-ink">Corrected</span>}
+            {item.reversedById && (
+              <span className="chip bg-coral text-coral-ink" data-testid="chip-undone">
+                Undone
+              </span>
+            )}
             {item.editedOnReview && <span className="chip bg-oat text-muted-strong">Edited on review</span>}
           </span>
         </span>

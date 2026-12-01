@@ -619,6 +619,15 @@ async function validateCorrection(
       });
       return empty;
     }
+    const [undone] = await db
+      .select({ id: s.inventoryTransactions.id })
+      .from(s.inventoryTransactions)
+      .where(eq(s.inventoryTransactions.reversesTransactionId, target.id))
+      .limit(1);
+    if (undone) {
+      issues.push({ code: "CORRECTION_NOT_ALLOWED", severity: "error", field: "target", message: "This entry was undone, so it can't be corrected." });
+      return empty;
+    }
     service = services.find((x) => x.id === target.serviceId) ?? null;
     originals = await loadOriginalLines(db, sessionId, { transactionIds: [target.id], productId: product?.id });
   } else if (reference) {

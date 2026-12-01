@@ -8,11 +8,12 @@ import { draftLineInputSchema, type DraftIssue, type ProductOption } from "@/lib
 
 export const PLAN_DRAFT_KINDS = ["BOOK", "CANCEL_BOOKING", "SET_RECIPE"] as const;
 export type PlanDraftKind = (typeof PLAN_DRAFT_KINDS)[number];
-export type DraftKind = "STOCK" | PlanDraftKind;
+export type DraftKind = "STOCK" | "UNDO" | PlanDraftKind;
 
-/** Which kind of draft a stored proposal is. A missing kind is a stock entry. */
+/** Which kind of draft a stored proposal is. A missing kind is a stock entry. Undo drafts live in lib/ledger/reverse.ts. */
 export function draftKind(proposal: unknown): DraftKind {
   const kind = proposal && typeof proposal === "object" ? (proposal as { kind?: unknown }).kind : undefined;
+  if (kind === "UNDO") return "UNDO";
   return (PLAN_DRAFT_KINDS as readonly unknown[]).includes(kind) ? (kind as PlanDraftKind) : "STOCK";
 }
 

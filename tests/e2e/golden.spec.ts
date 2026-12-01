@@ -269,3 +269,33 @@ test("Voice recipe: a simulator recipe shows old and new amounts, saves, and the
   await page.reload();
   await expect(page.getByLabel("Mocha 5.3 per Colour service appointment, in g")).toHaveValue("60");
 });
+
+test("Voice undo: a simulator undo reverses the last usage and Activity shows it as undone", async ({ page }) => {
+  await simulate(page, "consume-bleach-218");
+  await confirm(page);
+  expect(await balanceOf(page.request, "p_bleach")).toBe("80");
+
+  await simulate(page, "undo-last");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  await expect(page.getByTestId("undo-target")).toContainText("Undo: Used 40 g of Bleach powder at ");
+  await expect(page.getByTestId("undo-line-p_bleach").getByTestId("undo-balance")).toHaveText("80 g → 120 g");
+  // Nothing changes before confirmation.
+  expect(await balanceOf(page.request, "p_bleach")).toBe("80");
+
+  await confirm(page);
+  await expect(page.getByTestId("undo-summary")).toContainText("Undone: Used 40 g of Bleach powder.");
+  await expect(page.getByTestId("after-p_bleach")).toHaveText("120 g");
+  expect(await balanceOf(page.request, "p_bleach")).toBe("120");
+
+  // Service 218 has no recorded use again.
+  await page.goto("/todo");
+  await expect(page.getByTestId("card-missing-218")).toBeVisible();
+
+  await page.goto("/activity");
+  const usage = page.getByRole("listitem").filter({ hasText: "Priya used products for service 218" }).filter({ hasNotText: "Undo of" });
+  await expect(usage.getByTestId("chip-undone")).toHaveText("Undone");
+  await page.getByText("Undo of Priya used products for service 218").click();
+  await page.waitForURL(/\/activity\/[0-9a-f-]{36}$/);
+  await page.getByTestId("link-undone-entry").click();
+  await expect(page.getByTestId("link-undo-entry")).toBeVisible();
+});

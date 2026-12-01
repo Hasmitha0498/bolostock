@@ -4,7 +4,7 @@ import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
 import { formatDateTime, formatNumber, formatRupees, formatTime, relativeDayLabel, unitLabel } from "@/lib/format";
-import { getBalances, loadCatalog, type CatalogProduct } from "@/lib/ledger/catalog";
+import { getBalances, loadCatalog, notReversed, type CatalogProduct } from "@/lib/ledger/catalog";
 import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, firstMovementByProduct, wasteEvents } from "./facts";
 import { MIN_USAGE_DAYS, USAGE_WINDOW_DAYS, computeReplenishment, type ReplenishmentInfo } from "./replenishment";
@@ -211,7 +211,7 @@ async function missingEntryCards(db: DbLike, sessionId: string, now: Date): Prom
       AND s.scheduled_at <= ${now.toISOString()}
       AND NOT EXISTS (
         SELECT 1 FROM inventory_transactions t
-        WHERE t.session_id = ${sessionId} AND t.service_id = s.id AND t.type = 'CONSUME'
+        WHERE t.session_id = ${sessionId} AND t.service_id = s.id AND t.type = 'CONSUME' AND ${notReversed(sql`t.id`)}
       )
     ORDER BY s.scheduled_at
   `);

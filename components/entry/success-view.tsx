@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarClock, CircleCheck, ClipboardList, Keyboard, Mic, PackageMinus, ShoppingBag } from "lucide-react";
-import type { CommitResult, ValidatedDraft } from "@/lib/ledger/types";
+import type { CommitResult, UndoCommitResult, UndoDraft, ValidatedDraft } from "@/lib/ledger/types";
 import type { PlanCommitResult, PlanDraft } from "@/lib/plan/types";
 import { formatBookingDay, formatClock, formatQty, formatRupees } from "@/lib/format";
 import { CountTo } from "./count-to";
@@ -303,6 +303,74 @@ export function PlanSuccessView({ result, draft }: { result: PlanCommitResult; d
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link href="/plan" className="btn btn-primary">
           See the plan <ArrowRight className="size-4" aria-hidden />
+        </Link>
+        <Link href="/entry" className="btn btn-secondary">
+          Record another
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Success variant for an undo: what was undone and each product's balance before and now. */
+export function UndoSuccessView({ result, draft }: { result: UndoCommitResult; draft?: UndoDraft | null }) {
+  const count = result.changes.length;
+  return (
+    <div className="mx-auto max-w-3xl space-y-7" data-testid="success-view">
+      <header className="flex items-start gap-3">
+        <CircleCheck className="mt-1 size-8 shrink-0 text-forest" aria-hidden />
+        <div>
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-[2.1rem]" tabIndex={-1} id="saved-title">
+            Saved. Your stock is updated.
+          </h1>
+          <p className="mt-1 text-lg text-muted-strong" data-testid="undo-summary">
+            Undone: {result.summary}. {count} {count === 1 ? "product" : "products"} updated.
+            {result.replayed && " This had already been saved, so nothing was undone twice."}
+          </p>
+        </div>
+      </header>
+
+      {draft?.transcript && (
+        <div className="card flex items-start gap-3 p-4">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sage text-forest">
+            <Mic className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[1.05rem] font-semibold" data-testid="story-said">
+              &ldquo;{draft.transcript}&rdquo;
+            </p>
+            <p className="mt-0.5 text-sm text-muted-strong">{draft.source === "VOICE" ? "By voice" : "Development simulator (not live speech)"}, checked and confirmed</p>
+          </div>
+        </div>
+      )}
+
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {result.changes.map((c) => (
+          <li key={c.code} className="card p-5" data-testid={`impact-${c.code}`}>
+            <p className="label-caps text-muted-strong">{c.name}</p>
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-sm text-muted-strong">Before</p>
+                <p className="whitespace-nowrap text-2xl font-bold text-muted-strong">{formatQty(c.before, c.baseUnit)}</p>
+              </div>
+              <ArrowRight className="mb-2 size-6 shrink-0 text-muted" aria-hidden />
+              <div className="text-right">
+                <p className="text-sm text-muted-strong">Now</p>
+                <p className="whitespace-nowrap text-[2rem] font-extrabold leading-none text-forest">
+                  <CountTo from={c.before} to={c.after} unit={c.baseUnit} testId={`after-${c.code}`} />
+                </p>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Link href="/activity" className="btn btn-primary">
+          See activity <ArrowRight className="size-4" aria-hidden />
+        </Link>
+        <Link href={`/activity/${result.transactionId}`} className="btn btn-secondary">
+          View the undo
         </Link>
         <Link href="/entry" className="btn btn-secondary">
           Record another

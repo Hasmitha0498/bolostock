@@ -3,9 +3,9 @@ import { getDb } from "@/lib/db/client";
 import { getCurrentSession } from "@/lib/demo/current";
 import { getVoiceStatus } from "@/lib/integrations/voice";
 import { getDraft, isDraftExpired } from "@/lib/ledger/prepare";
-import { draftInputSchema, type CommitResult, type ValidatedDraft } from "@/lib/ledger/types";
+import { draftInputSchema, type CommitResult, type UndoCommitResult, type UndoDraft, type ValidatedDraft } from "@/lib/ledger/types";
 import { draftKind, type PlanCommitResult, type PlanDraft } from "@/lib/plan/types";
-import { PlanReviewScreen, ReviewScreen } from "@/components/entry/review-screen";
+import { PlanReviewScreen, ReviewScreen, UndoReviewScreen } from "@/components/entry/review-screen";
 import { EmptyState } from "@/components/shared/ui";
 import Link from "next/link";
 
@@ -25,7 +25,19 @@ export default async function ReviewPage(props: PageProps<"/entry/review/[draftI
     );
   }
   const voice = await getVoiceStatus();
-  if (draftKind(draft.proposal) !== "STOCK") {
+  const kind = draftKind(draft.proposal);
+  if (kind === "UNDO") {
+    return (
+      <UndoReviewScreen
+        key={draft.id}
+        draft={draft.validated as UndoDraft}
+        voiceLive={voice.live.available}
+        committed={draft.status === "COMMITTED" ? (draft.result as UndoCommitResult) : null}
+        expired={isDraftExpired(draft.expiresAt)}
+      />
+    );
+  }
+  if (kind !== "STOCK") {
     return (
       <PlanReviewScreen
         key={draft.id}

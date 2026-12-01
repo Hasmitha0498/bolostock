@@ -109,7 +109,10 @@ export async function clearSessionData(db: DbLike, sessionId: string): Promise<v
   await db.delete(s.planChanges).where(eq(s.planChanges.sessionId, sessionId));
   await db.delete(s.physicalCounts).where(eq(s.physicalCounts.sessionId, sessionId));
   await db.delete(s.inventoryLines).where(eq(s.inventoryLines.sessionId, sessionId));
-  // Corrections reference their originals, so remove them first.
+  // Undo entries and corrections reference their originals, so remove them first (undo entries can reference corrections).
+  await db
+    .delete(s.inventoryTransactions)
+    .where(and(eq(s.inventoryTransactions.sessionId, sessionId), isNotNull(s.inventoryTransactions.reversesTransactionId)));
   await db
     .delete(s.inventoryTransactions)
     .where(and(eq(s.inventoryTransactions.sessionId, sessionId), isNotNull(s.inventoryTransactions.correctsTransactionId)));

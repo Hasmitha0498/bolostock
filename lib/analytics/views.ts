@@ -5,7 +5,7 @@ import type { DbLike } from "@/lib/db/client";
 import { BUSINESS } from "@/lib/demo/fixture";
 import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
 import { formatNumber, unitLabel } from "@/lib/format";
-import { getServiceCost } from "@/lib/ledger/catalog";
+import { getServiceCost, notReversed } from "@/lib/ledger/catalog";
 import { businessDateKey, businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, EXCESS_LOOKBACK_DAYS, moneyToLookAt, type InsightCard } from "./insights";
@@ -43,7 +43,12 @@ export type ActivityItem = {
   transcript: string | null;
   note: string | null;
   correctsTransactionId: string | null;
+  /** Counts corrections that are still in force (not undone). */
   correctionCount: number;
+  /** On an undo (REVERSE) entry: the entry it undid. */
+  reversesTransactionId: string | null;
+  /** On an undone entry: the undo entry. */
+  reversedById: string | null;
   lines: ActivityLine[];
 };
 
@@ -60,6 +65,7 @@ const VERBS: Record<string, string> = {
   WASTE: "Wasted",
   CORRECT: "Corrected",
   OPENING: "Opening stock",
+  REVERSE: "Undone",
 };
 
 function titleFor(type: string, actor: string | null, service: string | null, firstProduct: string | null): string {
@@ -120,15 +126,29 @@ export async function listActivity(
   const corrections = await db
     .select({ target: s.inventoryTransactions.correctsTransactionId, n: sql<number>`count(*)::int` })
     .from(s.inventoryTransactions)
-    .where(and(eq(s.inventoryTransactions.sessionId, sessionId), inArray(s.inventoryTransactions.correctsTransactionId, ids)))
+    .where(
+      and(
+        eq(s.inventoryTransactions.sessionId, sessionId),
+        inArray(s.inventoryTransactions.correctsTransactionId, ids),
+        notReversed(sql`${s.inventoryTransactions.id}`),
+      ),
+    )
     .groupBy(s.inventoryTransactions.correctsTransactionId);
+  const reversals = await db
+    .select({ id: s.inventoryTransactions.id, target: s.inventoryTransactions.reversesTransactionId })
+    .from(s.inventoryTransactions)
+    .where(and(eq(s.inventoryTransactions.sessionId, sessionId), inArray(s.inventoryTransactions.reversesTransactionId, ids)));
+  // An undo is titled after the entry it undid, which may be on another page.
+  const undoneIds = rows.map((r) => r.t.reversesTransactionId).filter((id): id is string => id !== null);
+  const undone = undoneIds.length ? await listActivity(db, sessionId, { ids: undoneIds, limit: 100 }) : [];
 
   return rows.map(({ t, actorName, serviceReference }) => {
     const own = lines.filter((x) => x.l.transactionId === t.id);
+    const original = t.reversesTransactionId ? undone.find((u) => u.id === t.reversesTransactionId) : undefined;
     return {
       id: t.id,
       type: t.type,
-      title: titleFor(t.type, actorName ?? null, serviceReference ?? null, own[0]?.name ?? null),
+      title: t.type === "REVERSE" ? `Undo of ${original?.title ?? "an entry"}` : titleFor(t.type, actorName ?? null, serviceReference ?? null, own[0]?.name ?? null),
       verb: VERBS[t.type] ?? t.type,
       at: t.confirmedAt.toISOString(),
       actorName: actorName ?? null,
@@ -141,6 +161,8 @@ export async function listActivity(
       note: t.note,
       correctsTransactionId: t.correctsTransactionId,
       correctionCount: corrections.find((c) => c.target === t.id)?.n ?? 0,
+      reversesTransactionId: t.reversesTransactionId,
+      reversedById: reversals.find((r) => r.target === t.id)?.id ?? null,
       lines: own.map(({ l, code, name, baseUnit }) => ({
         lineId: l.id,
         productCode: code,
@@ -162,6 +184,9 @@ export async function listActivity(
 export type TransactionDetail = {
   item: ActivityItem;
   original: ActivityItem | null;
+  /** On an undo entry: the entry it undid. On an undone entry: its undo. */
+  undoLink: ActivityItem | null;
+  /** Corrections still in force (undone corrections are left out). */
   corrections: ActivityItem[];
   /** Per original line: the corrected history. */
   effectiveLines: Array<
@@ -186,11 +211,19 @@ export async function getTransactionDetail(db: DbLike, sessionId: string, id: st
     await db
       .select({ id: s.inventoryTransactions.id })
       .from(s.inventoryTransactions)
-      .where(and(eq(s.inventoryTransactions.sessionId, sessionId), eq(s.inventoryTransactions.correctsTransactionId, item.id)))
+      .where(
+        and(
+          eq(s.inventoryTransactions.sessionId, sessionId),
+          eq(s.inventoryTransactions.correctsTransactionId, item.id),
+          notReversed(sql`${s.inventoryTransactions.id}`),
+        ),
+      )
   ).map((r) => r.id);
   const corrections = correctionIds.length ? (await listActivity(db, sessionId, { ids: correctionIds, limit: 100 })).reverse() : [];
 
-  const correctable = ["CONSUME", "RECEIVE", "WASTE"].includes(item.type);
+  const linkId = item.reversesTransactionId ?? item.reversedById;
+  const undoLink = linkId ? ((await listActivity(db, sessionId, { ids: [linkId], limit: 1 }))[0] ?? null) : null;
+  const correctable = ["CONSUME", "RECEIVE", "WASTE"].includes(item.type) && !item.reversedById;
   const effectiveLines = item.lines.map((line) => {
     let current = dec(line.baseQuantity);
     const history: TransactionDetail["effectiveLines"][number]["history"] = [];
@@ -222,7 +255,7 @@ export async function getTransactionDetail(db: DbLike, sessionId: string, id: st
       .limit(1);
     if (svc) serviceCost = money(await getServiceCost(db, sessionId, svc.id)).toString();
   }
-  return { item, original, corrections, effectiveLines, totalCost, serviceCost };
+  return { item, original, undoLink, corrections, effectiveLines, totalCost, serviceCost };
 }
 
 /* --------------------------------------------------------------------- stock */
