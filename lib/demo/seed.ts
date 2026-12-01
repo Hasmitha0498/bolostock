@@ -106,6 +106,7 @@ export async function seedSession(db: DbLike, sessionId: string, now: Date): Pro
 /** Removes every record belonging to a session, keeping the session row itself. */
 export async function clearSessionData(db: DbLike, sessionId: string): Promise<void> {
   await db.delete(s.demoDrafts).where(eq(s.demoDrafts.sessionId, sessionId));
+  await db.delete(s.planChanges).where(eq(s.planChanges.sessionId, sessionId));
   await db.delete(s.physicalCounts).where(eq(s.physicalCounts.sessionId, sessionId));
   await db.delete(s.inventoryLines).where(eq(s.inventoryLines.sessionId, sessionId));
   // Corrections reference their originals, so remove them first.

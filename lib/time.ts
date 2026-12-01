@@ -49,18 +49,11 @@ export type SalonTimeIssue =
 export type SalonTimeResult = { ok: true; at: string } | { ok: false; code: SalonTimeIssue };
 
 /**
- * Turns a spoken day and time into an exact instant in salon time (Asia/Kolkata).
- * - `day`: "TODAY", "TOMORROW", an ISO date (YYYY-MM-DD) or null when no day was said.
- * - `spoken.time`: "HH:MM" as heard; `spoken.meridiem` only when am or pm was said.
- * A bare hour from 1 to 8 is afternoon or evening (13:00 to 20:00); 9 to 12 is morning or noon.
- * The result must fall within opening hours and still be ahead of `now`. With no day,
- * today is assumed only if the time is still ahead; otherwise the day must be asked for.
+ * Turns a spoken "HH:MM" (plus am/pm only when said) into minutes after local midnight,
+ * with the same rules as `resolveSalonTime`: a bare 1 to 8 is afternoon or evening, and the
+ * result must fall within opening hours.
  */
-export function resolveSalonTime(
-  day: string | null,
-  spoken: { time: string | null; meridiem?: "AM" | "PM" | null },
-  now: Date,
-): SalonTimeResult {
+export function salonClockMinutes(spoken: { time: string | null; meridiem?: "AM" | "PM" | null }): { ok: true; minutes: number } | { ok: false; code: SalonTimeIssue } {
   if (!spoken.time) return { ok: false, code: "TIME_MISSING" };
   const match = /^(\d{1,2}):(\d{2})$/.exec(spoken.time);
   if (!match) return { ok: false, code: "TIME_INVALID" };
@@ -75,6 +68,25 @@ export function resolveSalonTime(
   }
   const minutes = hour * 60 + minute;
   if (minutes < SALON_OPENS_MINUTES || minutes > SALON_CLOSES_MINUTES) return { ok: false, code: "TIME_OUTSIDE_HOURS" };
+  return { ok: true, minutes };
+}
+
+/**
+ * Turns a spoken day and time into an exact instant in salon time (Asia/Kolkata).
+ * - `day`: "TODAY", "TOMORROW", an ISO date (YYYY-MM-DD) or null when no day was said.
+ * - `spoken.time`: "HH:MM" as heard; `spoken.meridiem` only when am or pm was said.
+ * A bare hour from 1 to 8 is afternoon or evening (13:00 to 20:00); 9 to 12 is morning or noon.
+ * The result must fall within opening hours and still be ahead of `now`. With no day,
+ * today is assumed only if the time is still ahead; otherwise the day must be asked for.
+ */
+export function resolveSalonTime(
+  day: string | null,
+  spoken: { time: string | null; meridiem?: "AM" | "PM" | null },
+  now: Date,
+): SalonTimeResult {
+  const clock = salonClockMinutes(spoken);
+  if (!clock.ok) return clock;
+  const minutes = clock.minutes;
 
   let dayStart: Date;
   if (day === null || day === "TODAY") dayStart = businessDayStart(now, 0);

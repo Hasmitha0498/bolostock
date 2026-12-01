@@ -23,6 +23,8 @@ export const draftLineInputSchema = z.object({
 });
 
 export const draftInputSchema = z.object({
+  /** Drafts share one table with plan changes (see lib/plan/types.ts). Missing means a stock entry. */
+  kind: z.literal("STOCK").optional(),
   intent: z.enum(STOCK_INTENTS),
   source: z.enum(INPUT_SOURCES),
   transcript: z.string().max(2000).nullable().optional(),

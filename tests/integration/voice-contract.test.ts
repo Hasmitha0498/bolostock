@@ -1,11 +1,14 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { VOICE_FIXTURES } from "@/fixtures/voice/commands";
-import { handleInterpretation, getVoiceStatus } from "@/lib/integrations/voice";
+import { handleInterpretation, getVoiceStatus, type InterpretResult } from "@/lib/integrations/voice";
 import { commitDraft } from "@/lib/ledger/commit";
 import { parseAnyVoiceInterpretation, parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { balance, closeDb, db, key, newSession } from "./helpers";
 
 afterAll(closeDb);
+
+/** The stock draft of an interpretation result, if it is one. */
+const stockDraft = (r: InterpretResult) => (r.kind === "DRAFT" && "intent" in r.draft ? r.draft : null);
 
 const fx = (id: string) => ({ ...VOICE_FIXTURES.find((f) => f.id === id)!.interpretation, requestId: `req-${id}` });
 
@@ -83,7 +86,8 @@ describe("voice contract v1", () => {
 
   it("does not act on v1.2 requests until they are routed", async () => {
     const { session } = await newSession();
-    for (const raw of [book, v12({ intent: "UNDO" }), v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } })]) {
+    const recipe = v12({ intent: "SET_RECIPE", recipe: { serviceType: "Colour service", lines: [{ spokenProduct: "colour", productId: "p_mocha53", quantity: 60, unit: "g" }] } });
+    for (const raw of [recipe, v12({ intent: "UNDO" }), v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } })]) {
       const r = await handleInterpretation(db(), session.id, raw, "SIMULATOR");
       expect(r.kind).toBe("UNSUPPORTED");
     }
@@ -123,16 +127,16 @@ describe("voice contract v1", () => {
     expect(await balance(session.id, "p_mocha53")).toBe("830");
 
     const receive = await handleInterpretation(db(), session.id, fx("receive-two-tubes"), "SIMULATOR");
-    expect(receive.kind === "DRAFT" && receive.draft.lines[0].conversionText).toBe("2 tubes × 100 g = 200 g");
+    expect(stockDraft(receive)?.lines[0].conversionText).toBe("2 tubes × 100 g = 200 g");
     const waste = await handleInterpretation(db(), session.id, fx("waste-toner-spill"), "SIMULATOR");
-    expect(waste.kind === "DRAFT" && waste.draft.totalCost).toBe("100");
+    expect(stockDraft(waste)?.totalCost).toBe("100");
 
     // Correction resolves only once the usage it corrects exists.
     const early = await handleInterpretation(db(), session.id, fx("correct-developer-218"), "SIMULATOR");
     expect(early.kind === "DRAFT" && early.draft.issues.map((i) => i.code)).toContain("CORRECTION_TARGET_NOT_FOUND");
     await commitDraft(db(), session.id, consume.draft.draftId, key());
     const corr = await handleInterpretation(db(), session.id, fx("correct-developer-218"), "SIMULATOR");
-    expect(corr.kind === "DRAFT" && corr.draft.correction).toMatchObject({ costBefore: "414", costAfter: "405", stockAfter: "2950" });
+    expect(stockDraft(corr)?.correction).toMatchObject({ costBefore: "414", costAfter: "405", stockAfter: "2950" });
   });
 
   it("answers questions from the database", async () => {

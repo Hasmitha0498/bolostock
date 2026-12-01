@@ -75,6 +75,19 @@ export function formatDay(iso: string | Date): string {
   }).format(d);
 }
 
+/** "Wed 2 Dec", in salon time. */
+export function formatBookingDay(iso: string | Date): string {
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: BUSINESS_TIME_ZONE, weekday: "short", day: "numeric", month: "short" }).format(d);
+}
+
+/** "2:00 PM", in salon time. */
+export function formatClock(iso: string | Date): string {
+  const d = typeof iso === "string" ? new Date(iso) : iso;
+  // Some ICU versions put a narrow no-break space before AM/PM; keep one plain form everywhere.
+  return new Intl.DateTimeFormat("en-US", { timeZone: BUSINESS_TIME_ZONE, hour: "numeric", minute: "2-digit" }).format(d).replace(/\u202f/g, " ");
+}
+
 export function formatWeekdayShort(dateKey: string): string {
   // dateKey is YYYY-MM-DD in business time; noon UTC keeps the weekday stable.
   const d = new Date(`${dateKey}T12:00:00Z`);

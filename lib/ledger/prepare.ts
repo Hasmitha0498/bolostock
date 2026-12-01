@@ -803,7 +803,7 @@ export async function prepareDraft(db: Db, sessionId: string, rawInput: unknown,
   const draft: ValidatedDraft = { ...preview, draftId: randomUUID(), expiresAt: expiresAt.toISOString() };
   await db
     .insert(s.demoDrafts)
-    .values({ id: draft.draftId, sessionId, proposal: input, validated: draft, status: preview.status, expiresAt, createdAt: now });
+    .values({ id: draft.draftId, sessionId, proposal: { ...input, kind: "STOCK" }, validated: draft, status: preview.status, expiresAt, createdAt: now });
   return draft;
 }
 

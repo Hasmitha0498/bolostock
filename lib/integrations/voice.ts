@@ -5,6 +5,8 @@ import type { Db } from "@/lib/db/client";
 import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { prepareDraft } from "@/lib/ledger/prepare";
 import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
+import { knownServiceTypes, prepareBookingDraft, prepareCancelDraft } from "@/lib/plan/prepare";
+import type { BookingDraftInput, CancelDraftInput, PlanDraft } from "@/lib/plan/types";
 import type { VoiceContextV1, VoiceEngine, VoiceInterpretation } from "@/packages/contracts/voice";
 import { parseAnyVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { VOICE_LOCALE, buildVoiceContext } from "./voice-context";
@@ -14,8 +16,9 @@ import { voiceEngine } from "./voice-engine";
  * The application's only adapter to the voice package.
  *
  *   audio or transcript -> Satish's interpreter -> VoiceInterpretation
- *   -> runtime schema check -> prepareDraft() (same validation as every input)
- *   -> review screen. Nothing here ever commits stock.
+ *   -> runtime schema check -> prepareDraft() (same validation as every input),
+ *      or prepareBookingDraft() / prepareCancelDraft() for plan changes
+ *   -> review screen. Nothing here ever commits stock or changes the plan.
  */
 
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
@@ -75,12 +78,13 @@ export async function getVoiceStatus(): Promise<VoiceStatusInfo> {
 }
 
 export async function getVoiceContext(db: Db, sessionId: string): Promise<VoiceContextV1> {
-  const [products, employees, services] = [
+  const [products, employees, services, serviceTypes] = [
     await loadCatalog(db, sessionId),
     await loadEmployees(db, sessionId),
     await loadServices(db, sessionId),
+    await knownServiceTypes(db, sessionId),
   ];
-  return buildVoiceContext({ products, employees, serviceReferences: services.map((x) => x.reference) });
+  return buildVoiceContext({ products, employees, serviceReferences: services.map((x) => x.reference), serviceTypes });
 }
 
 /** Converts the voice contract into the host's own draft input. No values are invented. */
@@ -118,8 +122,38 @@ export function interpretationToDraftInput(v: VoiceInterpretation, source: "VOIC
   };
 }
 
+/** Converts a spoken booking into the host's plan draft input. Times stay as heard; the host resolves them. */
+export function interpretationToBookingInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): BookingDraftInput {
+  return {
+    kind: "BOOK",
+    source,
+    transcript: v.transcript,
+    requestId: v.requestId,
+    bookings: ("bookings" in v ? (v.bookings ?? []) : []).map((b) => ({
+      serviceType: b.serviceType,
+      day: b.day,
+      time: b.time,
+      meridiem: b.meridiem ?? null,
+      spokenTime: b.spokenTime,
+    })),
+    voiceIssues: v.issues,
+  };
+}
+
+export function interpretationToCancelInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): CancelDraftInput {
+  const c = ("cancel" in v ? v.cancel : undefined) ?? {};
+  return {
+    kind: "CANCEL_BOOKING",
+    source,
+    transcript: v.transcript,
+    requestId: v.requestId,
+    cancel: { reference: c.reference ?? v.serviceReference ?? null, time: c.time ?? null, meridiem: c.meridiem ?? null, serviceType: c.serviceType ?? null, day: c.day ?? null },
+    voiceIssues: v.issues,
+  };
+}
+
 export type InterpretResult =
-  | { kind: "DRAFT"; interpretation: VoiceInterpretation; draft: ValidatedDraft }
+  | { kind: "DRAFT"; interpretation: VoiceInterpretation; draft: ValidatedDraft | PlanDraft }
   | { kind: "ANSWER"; interpretation: VoiceInterpretation; answer: Answer }
   | { kind: "UNSUPPORTED"; interpretation: VoiceInterpretation; answer: UnsupportedAnswer; message: string };
 
@@ -133,9 +167,11 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
   if (v.status === "UNSUPPORTED" || v.intent === "UNKNOWN" || (v.intent === "ASK" && !v.question)) {
     return { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "We couldn't catch that. Please try again." };
   }
-  // Contract v1.2 requests are valid contract messages but are not routed yet.
+  if (v.intent === "BOOK") return { kind: "DRAFT", interpretation: v, draft: await prepareBookingDraft(db, sessionId, interpretationToBookingInput(v, source)) };
+  if (v.intent === "CANCEL_BOOKING") return { kind: "DRAFT", interpretation: v, draft: await prepareCancelDraft(db, sessionId, interpretationToCancelInput(v, source)) };
+  // Other contract v1.2 requests are valid contract messages but are not routed yet.
   const notYet: InterpretResult = { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "That isn't supported by voice yet." };
-  if (v.intent === "BOOK" || v.intent === "CANCEL_BOOKING" || v.intent === "SET_RECIPE" || v.intent === "UNDO") return notYet;
+  if (v.intent === "SET_RECIPE" || v.intent === "UNDO") return notYet;
   if (v.intent === "ASK") {
     const q = v.question!;
     if (q.kind === "AT_RISK_BOOKINGS") return notYet;
