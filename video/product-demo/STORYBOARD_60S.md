@@ -31,6 +31,6 @@ The nine workflows below, each with confirmation and the recalculation shown. A 
 9. Correction (`fix`), undo (`undo`) and history (`history`)
 
 ## Status (1 Dec 2026)
-- **Live today:** voice entry (Gnani + Gemini), readiness, recommended action, what-if, receiving, corrections.
-- **Being built by the web-app session:** voice booking creation, the global mic UI, booking changes and undo.
-- **Waiting on Hasmitha:** recordings of `book`, `ready`, `used` and `order` (the 60-second set), plus the optional walkthrough lines.
+- Captured on production e2c511d, all four commands in Hasmitha's own voice, first try: book (times picked on screen: 11:00, 2:00, 5:00), ready, used, order.
+- Rendered as Book, Ask, Record, Decide in 60.07 s: `docs/BoloStock_Demo_60s.mp4`, with captions and transcript.
+- Extended walkthrough: still to do (booking changes, receiving, undo, history).

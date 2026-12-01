@@ -50,7 +50,8 @@ await render("poster.png", `<div style="height:1080px;background:#F7F7F2;padding
   <div style="font-size:54px;font-weight:800;color:#194D43">BoloStock</div><div style="margin-left:18px;font-size:30px;font-weight:700;color:#194D43;background:#E3EEE8;padding:10px 22px;border-radius:999px">Product demo · 1 min</div></div>
   <div style="margin-top:56px;font-size:92px;line-height:1.05;font-weight:800;color:#1D302A;letter-spacing:-0.03em">${K.poster_title ?? "One spoken entry.<br>Tomorrow's problem, seen today."}</div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px">
-  ${[["2", "appointments tomorrow", "#fff", "#1D302A"], ["100 g", "bleach needed", "#fff", "#1D302A"], ["80 g", "recorded", "#fff", "#1D302A"], ["20 g", "short", "#F7E7CB", "#7A4B06"]]
+  ${(K.poster_stats ?? [["2", "appointments tomorrow"], ["100 g", "bleach needed"], ["80 g", "recorded"], ["20 g", "short", true]])
+    .map(([n, l, warn]) => [n, l, warn ? "#F7E7CB" : "#fff", warn ? "#7A4B06" : "#1D302A"])
     .map(([n, l, bg, c]) => `<div style="background:${bg};border:2px solid #E2E4DC;border-radius:32px;padding:38px 40px"><div style="font-size:96px;font-weight:800;color:${c};letter-spacing:-0.03em">${n}</div><div style="font-size:34px;font-weight:600;color:#4F5D57;margin-top:6px">${l}</div></div>`)
     .join("")}</div></div>`, false);
 await b.close();

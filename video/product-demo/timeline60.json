@@ -79,7 +79,26 @@
   "intro_sub": "Saluna Studio, a sample salon. Every command is a real recorded voice on the live app.",
   "end_line1": "Speak. Check. Stay ready.",
   "end_line2": "Your salon stock, by voice.",
-  "poster_title": "Run your salon stock.<br>Just say it."
+  "poster_title": "Run your salon stock.<br>Just say it.",
+  "poster_stats": [
+   [
+    "5",
+    "bookings tomorrow"
+   ],
+   [
+    "100 g",
+    "bleach needed"
+   ],
+   [
+    "80 g",
+    "recorded"
+   ],
+   [
+    "20 g",
+    "short",
+    true
+   ]
+  ]
  },
  "narration": {
   "s1": {
