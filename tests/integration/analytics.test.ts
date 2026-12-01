@@ -97,3 +97,14 @@ describe("purchase suggestion: packs, cost and arrival (hand-worked values)", ()
     expect(r.balance.toString()).toBe("120");
   });
 });
+
+describe("the sample salon at any hour", () => {
+  // 18:32 UTC is 00:02 IST: today has only just begun, so service 218 must not land in the future.
+  it.each(["00:02", "00:20", "09:00", "23:50"])("service 218 has started and shows as not recorded at %s IST", async (hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    const now = new Date(businessDayStart(new Date(), 0).getTime() + (h * 60 + m) * 60_000);
+    const { session } = await newSession(now);
+    const ids = (await computeInsights(db(), session.id, now)).cards.map((c) => c.id);
+    expect(ids).toContain("missing-218");
+  });
+});
