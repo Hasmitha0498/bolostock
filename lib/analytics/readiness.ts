@@ -236,6 +236,13 @@ export async function computeReadiness(
   calculation.push("Amounts per appointment are the salon's planning estimates, not exact measurements. Stock is what your entries show, not a physical count.");
   if (extra) calculation.push(`This includes ${plural(extra.count, "hypothetical appointment")}. Nothing has been booked or saved.`);
 
+  if (alreadyRecorded.length) {
+    const refs = alreadyRecorded.map((r) => `service ${r}`);
+    const who = refs.length === 1 ? refs[0] : `${refs.slice(0, -1).join(", ")} and ${refs[refs.length - 1]}`;
+    const note = `${who[0].toUpperCase()}${who.slice(1)} already ${refs.length === 1 ? "has its" : "have their"} use recorded, so ${refs.length === 1 ? "it isn't" : "they aren't"} counted again.`;
+    summary = `${summary} ${note}`.trim();
+  }
+
   return {
     date: businessDateKey(from),
     status,

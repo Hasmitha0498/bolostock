@@ -164,6 +164,7 @@ describe("bookings and recorded use are never counted twice", () => {
     await commitDraft(db(), session.id, d.draftId, key());
     const r = await computeReadiness(db(), session.id);
     expect(r.alreadyRecorded).toEqual(["219"]);
+    expect(r.summary).toContain("Service 219 already has its use recorded, so it isn't counted again.");
     expect(r.services).toEqual([{ serviceType: "Lightening", appointments: 1, references: ["220"], hasEstimates: true }]);
     expect(bleach(r)).toMatchObject({ available: "80", required: "50", shortage: "0", surplus: "30" });
     expect(r.status).toBe("COVERED");
