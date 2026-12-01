@@ -115,15 +115,15 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
     return { ...base(input), schemaVersion: "1.2", status: "READY", intent: "UNDO", lines: [], issues: [] };
   }
 
-  // The at-risk bookings question is valid in contract v1.2 but not offered by the prompt yet.
-  const notYet = { ...base(input), status: "UNSUPPORTED" as const, intent: "UNKNOWN" as const, lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not supported by voice yet." }] };
-
   if (input.intent === "ASK") {
     if (!input.question) {
       return { ...base(input), status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not a supported stock question." }] };
     }
     const q = input.question;
-    if (q.kind === "AT_RISK_BOOKINGS") return notYet;
+    // v1.2: at-risk bookings. The host names the bookings; nothing else from the model is kept.
+    if (q.kind === "AT_RISK_BOOKINGS") {
+      return { ...base(input), schemaVersion: "1.2", status: "READY", intent: "ASK", lines: [], question: { kind: q.kind, productId: null, period: null }, issues: [] };
+    }
     const productId = q.productId && catalogue.has(q.productId) ? q.productId : null;
     if (!V1_1_KINDS.has(q.kind)) {
       return { ...base(input), status: "READY", intent: "ASK", lines: [], question: { kind: q.kind as V1Kind, productId, period: q.period ?? null }, issues: [] };

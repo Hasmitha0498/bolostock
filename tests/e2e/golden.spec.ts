@@ -238,6 +238,22 @@ test("Voice booking: a simulator booking is reviewed in salon time, saved, and s
   await expect(colour).toBeVisible();
   for (const time of ["11:00 AM", "2:00 PM", "5:00 PM"]) await expect(colour).toContainText(`at ${time}`);
   await expect(page.getByTestId("booking-219")).toHaveText("Service 219 at 11:00 AM");
+
+  // Activity lists each booking as a plan change, with no detail link.
+  await page.goto("/activity");
+  const plan = page.getByTestId("activity-plan").filter({ hasText: "Booked Colour service at 2:00 PM tomorrow (service 222)" });
+  await expect(plan).toContainText("Voice");
+  await expect(plan.getByRole("link")).toHaveCount(0);
+});
+
+test("At-risk bookings: a simulator question names tomorrow's bookings and the shortfall, read-only", async ({ page }) => {
+  await simulate(page, "consume-bleach-218");
+  await confirm(page);
+  await page.goto("/entry");
+  await page.getByTestId("sim-ask-at-risk-bookings").click();
+  await expect(page.getByRole("heading", { name: "Bookings at risk" })).toBeVisible();
+  await expect(page.getByText("2 bookings tomorrow are at risk: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220). Bleach powder is about 20 g short.")).toBeVisible();
+  expect(await balanceOf(page.request, "p_bleach")).toBe("80");
 });
 
 test("Voice recipe: a simulator recipe shows old and new amounts, saves, and the plan uses it after a reload", async ({ page }) => {

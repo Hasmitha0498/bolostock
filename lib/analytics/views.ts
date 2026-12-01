@@ -4,7 +4,7 @@ import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { BUSINESS } from "@/lib/demo/fixture";
 import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
-import { formatNumber, unitLabel } from "@/lib/format";
+import { formatBookingDay, formatClock, formatNumber, formatQty, unitLabel } from "@/lib/format";
 import { getServiceCost, notReversed } from "@/lib/ledger/catalog";
 import { businessDateKey, businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
@@ -28,7 +28,9 @@ export type ActivityLine = {
   correctsLineId: string | null;
 };
 
+/** A stock entry (including an undo). */
 export type ActivityItem = {
+  kind: "STOCK";
   id: string;
   type: s.TransactionType;
   title: string;
@@ -51,6 +53,25 @@ export type ActivityItem = {
   reversedById: string | null;
   lines: ActivityLine[];
 };
+
+/** A booking, cancellation or recipe change. It has no detail page. */
+export type PlanActivityItem = {
+  kind: "PLAN";
+  id: string;
+  planKind: "BOOK" | "CANCEL" | "RECIPE";
+  /** One line, e.g. "Booked Colour service at 2:00 PM tomorrow (service 219)". */
+  title: string;
+  at: string;
+  serviceReference: string | null;
+  source: "VOICE" | "SCREEN";
+  sourceLabel: string;
+  transcript: string | null;
+};
+
+/** One row of "what changed": a stock entry or a plan change. */
+export type ActivityEntry = ActivityItem | PlanActivityItem;
+
+const PLAN_SOURCE_LABELS: Record<PlanActivityItem["source"], string> = { VOICE: "Voice", SCREEN: "Plan screen" };
 
 const SOURCE_LABELS: Record<s.TransactionSource, string> = {
   SAMPLE: "Sample history",
@@ -88,7 +109,8 @@ function titleFor(type: string, actor: string | null, service: string | null, fi
   }
 }
 
-export async function listActivity(
+/** Stock entries only (undo entries included), newest first. */
+export async function listStockActivity(
   db: DbLike,
   sessionId: string,
   opts: { limit?: number; before?: Date; ids?: string[]; productId?: string } = {},
@@ -140,12 +162,13 @@ export async function listActivity(
     .where(and(eq(s.inventoryTransactions.sessionId, sessionId), inArray(s.inventoryTransactions.reversesTransactionId, ids)));
   // An undo is titled after the entry it undid, which may be on another page.
   const undoneIds = rows.map((r) => r.t.reversesTransactionId).filter((id): id is string => id !== null);
-  const undone = undoneIds.length ? await listActivity(db, sessionId, { ids: undoneIds, limit: 100 }) : [];
+  const undone = undoneIds.length ? await listStockActivity(db, sessionId, { ids: undoneIds, limit: 100 }) : [];
 
   return rows.map(({ t, actorName, serviceReference }) => {
     const own = lines.filter((x) => x.l.transactionId === t.id);
     const original = t.reversesTransactionId ? undone.find((u) => u.id === t.reversesTransactionId) : undefined;
     return {
+      kind: "STOCK" as const,
       id: t.id,
       type: t.type,
       title: t.type === "REVERSE" ? `Undo of ${original?.title ?? "an entry"}` : titleFor(t.type, actorName ?? null, serviceReference ?? null, own[0]?.name ?? null),
@@ -181,6 +204,82 @@ export async function listActivity(
   });
 }
 
+type BookingAudit = { reference?: string; serviceType?: string | null; scheduledAt?: string | null };
+type RecipeAuditJson = { serviceType?: string; products?: Array<{ productCode?: string; productName?: string; baseUnit?: string; quantity?: string | null }> };
+
+/** "today", "tomorrow" or "Wed 2 Dec", in salon time. */
+function bookingDayWord(at: Date, now: Date): string {
+  const key = businessDateKey(at);
+  if (key === businessDateKey(now)) return "today";
+  if (key === businessDateKey(businessDayStart(now, 1))) return "tomorrow";
+  return formatBookingDay(at);
+}
+
+function planTitle(kind: PlanActivityItem["planKind"], serviceType: string | null, before: unknown, after: unknown, now: Date): string {
+  if (kind === "RECIPE") {
+    const a = (after ?? {}) as RecipeAuditJson;
+    const b = (before ?? {}) as RecipeAuditJson;
+    const parts = (a.products ?? []).map((p) => {
+      const was = b.products?.find((x) => x.productCode === p.productCode)?.quantity;
+      const amount = (v: string | null | undefined) => (v == null ? "no estimate" : formatQty(v, p.baseUnit ?? ""));
+      return `${p.productName ?? "Product"} ${amount(p.quantity)}${was != null ? ` (was ${amount(was)})` : " (new)"}`;
+    });
+    return `${a.serviceType ?? serviceType ?? "Service"} recipe: ${parts.join(", ") || "updated"}`;
+  }
+  const booking = ((kind === "BOOK" ? after : before) ?? after ?? {}) as BookingAudit;
+  const type = booking.serviceType ?? serviceType ?? "Service";
+  const when = booking.scheduledAt ? ` at ${formatClock(booking.scheduledAt)} ${bookingDayWord(new Date(booking.scheduledAt), now)}` : "";
+  const ref = booking.reference ? ` (service ${booking.reference})` : "";
+  return `${kind === "BOOK" ? "Booked" : "Cancelled"} ${type}${when}${ref}`;
+}
+
+/** Bookings, cancellations and recipe changes, newest first. */
+export async function listPlanActivity(
+  db: DbLike,
+  sessionId: string,
+  opts: { limit?: number; before?: Date; now?: Date } = {},
+): Promise<PlanActivityItem[]> {
+  const limit = Math.min(opts.limit ?? 30, 100);
+  const now = opts.now ?? new Date();
+  const conditions = [eq(s.planChanges.sessionId, sessionId)];
+  if (opts.before) conditions.push(lt(s.planChanges.createdAt, opts.before));
+  const rows = await db
+    .select({ p: s.planChanges, serviceReference: s.services.reference })
+    .from(s.planChanges)
+    .leftJoin(s.services, eq(s.services.id, s.planChanges.serviceId))
+    .where(and(...conditions))
+    .orderBy(desc(s.planChanges.createdAt), desc(s.planChanges.id))
+    .limit(limit);
+  return rows.map(({ p, serviceReference }) => {
+    const source = p.source === "VOICE" ? "VOICE" : "SCREEN";
+    return {
+      kind: "PLAN" as const,
+      id: p.id,
+      planKind: p.kind,
+      title: planTitle(p.kind, p.serviceType, p.before, p.after, now),
+      at: p.createdAt.toISOString(),
+      serviceReference: serviceReference ?? null,
+      source,
+      sourceLabel: PLAN_SOURCE_LABELS[source],
+      transcript: p.transcript,
+    };
+  });
+}
+
+/**
+ * Everything that changed: stock entries (undo entries included) and plan changes, merged newest first.
+ * Pages by `before` like the stock list. Callers that only make sense for stock use `listStockActivity`.
+ */
+export async function listActivity(
+  db: DbLike,
+  sessionId: string,
+  opts: { limit?: number; before?: Date; now?: Date } = {},
+): Promise<ActivityEntry[]> {
+  const limit = Math.min(opts.limit ?? 30, 100);
+  const [stock, plan] = await Promise.all([listStockActivity(db, sessionId, { limit, before: opts.before }), listPlanActivity(db, sessionId, { limit, before: opts.before, now: opts.now })]);
+  return [...stock, ...plan].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+}
+
 export type TransactionDetail = {
   item: ActivityItem;
   original: ActivityItem | null;
@@ -203,9 +302,9 @@ export type TransactionDetail = {
 
 export async function getTransactionDetail(db: DbLike, sessionId: string, id: string): Promise<TransactionDetail | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const [item] = await listActivity(db, sessionId, { ids: [id], limit: 1 });
+  const [item] = await listStockActivity(db, sessionId, { ids: [id], limit: 1 });
   if (!item) return null;
-  const original = item.correctsTransactionId ? (await listActivity(db, sessionId, { ids: [item.correctsTransactionId], limit: 1 }))[0] ?? null : null;
+  const original = item.correctsTransactionId ? (await listStockActivity(db, sessionId, { ids: [item.correctsTransactionId], limit: 1 }))[0] ?? null : null;
 
   const correctionIds = (
     await db
@@ -219,10 +318,10 @@ export async function getTransactionDetail(db: DbLike, sessionId: string, id: st
         ),
       )
   ).map((r) => r.id);
-  const corrections = correctionIds.length ? (await listActivity(db, sessionId, { ids: correctionIds, limit: 100 })).reverse() : [];
+  const corrections = correctionIds.length ? (await listStockActivity(db, sessionId, { ids: correctionIds, limit: 100 })).reverse() : [];
 
   const linkId = item.reversesTransactionId ?? item.reversedById;
-  const undoLink = linkId ? ((await listActivity(db, sessionId, { ids: [linkId], limit: 1 }))[0] ?? null) : null;
+  const undoLink = linkId ? ((await listStockActivity(db, sessionId, { ids: [linkId], limit: 1 }))[0] ?? null) : null;
   const correctable = ["CONSUME", "RECEIVE", "WASTE"].includes(item.type) && !item.reversedById;
   const effectiveLines = item.lines.map((line) => {
     let current = dec(line.baseQuantity);
@@ -325,7 +424,7 @@ export async function getProductDetail(db: DbLike, sessionId: string, code: stri
       .map((u) => u.quantity),
   );
   const waste = (await wasteEvents(db, sessionId, businessDayStart(now, -90), throughNow(now))).filter((w) => w.productId === p.id);
-  const history = await listActivity(db, sessionId, { productId: p.id, limit: 40 });
+  const history = await listStockActivity(db, sessionId, { productId: p.id, limit: 40 });
 
   const avg = r.avgDaily;
   const usageSentence =
@@ -447,7 +546,7 @@ export async function getDashboard(db: DbLike, sessionId: string, now = new Date
     },
     spendByCategory,
     stockHealth,
-    recentActivity: await listActivity(db, sessionId, { limit: 5 }),
+    recentActivity: await listActivity(db, sessionId, { limit: 5, now }),
   };
 }
 

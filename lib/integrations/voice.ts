@@ -202,10 +202,6 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
   }
   if (v.intent === "ASK") {
     const q = v.question!;
-    // Valid in contract v1.2 but not routed yet.
-    if (q.kind === "AT_RISK_BOOKINGS") {
-      return { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "That isn't supported by voice yet." };
-    }
     const answer = await answerQuestion(db, sessionId, {
       kind: q.kind,
       productId: q.productId ?? null,

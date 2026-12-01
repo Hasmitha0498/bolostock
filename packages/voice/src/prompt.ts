@@ -72,6 +72,7 @@ export const LLM_SCHEMA: Record<string, unknown> = {
             "SERVICE_CAPACITY",
             "MATERIAL_SHORTAGE",
             "RECOMMENDED_ACTION",
+            "AT_RISK_BOOKINGS",
           ],
         },
         productId: nullable("string"),
@@ -122,6 +123,7 @@ INTENTS
   RECENT_ACTIVITY = what was recorded recently / today's entries;
   TOMORROW_READINESS = are we ready / set / covered for tomorrow, can we do tomorrow's bookings;
   MATERIAL_SHORTAGE = what are we short of / what will run out / what is missing for tomorrow;
+  AT_RISK_BOOKINGS = which bookings / appointments are at risk or affected tomorrow (names appointments; "are we ready" is TOMORROW_READINESS, "what are we short of" is MATERIAL_SHORTAGE);
   RECOMMENDED_ACTION = what should I do / what do I do now / what's the next step / how do I fix it;
   SERVICE_CAPACITY = can we take / fit / book one more (or N more) appointments or services. serviceType = the service named ("lightening", also heard as "lightning" or "lighting", "colour", "keratin") or null; count = how many more as an integer ("one more" or "another" = 1, "two more" = 2), null if not said.
   "What should I order?" is LOW_STOCK, not RECOMMENDED_ACTION.

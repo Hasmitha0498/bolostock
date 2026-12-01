@@ -5,7 +5,7 @@ import { getCurrentSession } from "@/lib/demo/current";
 import { relativeDayLabel } from "@/lib/format";
 import { ActivityRow } from "@/components/inventory/activity-row";
 import { EmptyState, PageHeader } from "@/components/shared/ui";
-import type { ActivityItem } from "@/lib/analytics/views";
+import type { ActivityEntry } from "@/lib/analytics/views";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Activity" };
@@ -19,7 +19,7 @@ export default async function ActivityPage(props: PageProps<"/activity">) {
   const session = await getCurrentSession();
   const items = await listActivity(getDb(), session.id, { limit: PAGE, before });
 
-  const groups: Array<[string, ActivityItem[]]> = [];
+  const groups: Array<[string, ActivityEntry[]]> = [];
   for (const item of items) {
     const label = relativeDayLabel(item.at);
     const last = groups[groups.length - 1];
@@ -29,7 +29,7 @@ export default async function ActivityPage(props: PageProps<"/activity">) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Activity" description="Everything that came in or went out, newest first. Entries from before today are sample history." />
+      <PageHeader title="Activity" description="Everything that came in or went out, and every booking and recipe change, newest first. Entries from before today are sample history." />
       {items.length === 0 ? (
         <EmptyState title="No entries yet." action={<Link href="/entry" className="btn btn-primary">Make an entry</Link>}>
           Entries appear here after you confirm them.

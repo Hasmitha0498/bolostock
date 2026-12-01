@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gte, lt } from "drizzle-orm";
+import { and, asc, eq, gte, lt } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, dec, sum } from "@/lib/decimal";
@@ -40,6 +40,8 @@ export type Readiness = {
   status: ReadinessStatus;
   hypothetical: { serviceType: string; count: number } | null;
   services: Array<{ serviceType: string; appointments: number; references: string[]; hasEstimates: boolean }>;
+  /** Tomorrow's real BOOKED appointments behind `services`, earliest first (never the hypothetical extra). */
+  bookings: Array<{ reference: string; serviceType: string; scheduledAt: string }>;
   lines: ReadinessLine[];
   /** Planned service types with no material estimates, so they can't be checked. */
   missingEstimates: string[];
@@ -81,9 +83,10 @@ export async function computeReadiness(
   const to = businessDayStart(now, 2);
 
   const booked = await db
-    .select({ reference: s.services.reference, serviceType: s.services.serviceType })
+    .select({ reference: s.services.reference, serviceType: s.services.serviceType, scheduledAt: s.services.scheduledAt })
     .from(s.services)
-    .where(and(eq(s.services.sessionId, sessionId), eq(s.services.status, "BOOKED"), gte(s.services.scheduledAt, from), lt(s.services.scheduledAt, to)));
+    .where(and(eq(s.services.sessionId, sessionId), eq(s.services.status, "BOOKED"), gte(s.services.scheduledAt, from), lt(s.services.scheduledAt, to)))
+    .orderBy(asc(s.services.scheduledAt), asc(s.services.reference));
 
   const requirements = await db
     .select({ serviceType: s.serviceMaterialRequirements.serviceType, productId: s.serviceMaterialRequirements.productId, quantity: s.serviceMaterialRequirements.quantity })
@@ -210,6 +213,7 @@ export async function computeReadiness(
     status,
     hypothetical: extra,
     services,
+    bookings: booked.map((b) => ({ reference: b.reference, serviceType: b.serviceType ?? "Service", scheduledAt: b.scheduledAt!.toISOString() })),
     lines,
     missingEstimates,
     headline,

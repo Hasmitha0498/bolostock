@@ -385,6 +385,26 @@
     }
   },
   {
+    "id": "ask-at-risk-bookings",
+    "group": "golden",
+    "expectHost": "Names each of tomorrow's bookings that needs a short product, with its time, reference and the shortfall, from the readiness check. Bookings without estimates are named as not checkable. Read-only (v1.2).",
+    "expected": {
+      "schemaVersion": "1.2",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Which bookings are at risk tomorrow?",
+      "status": "READY",
+      "intent": "ASK",
+      "lines": [],
+      "question": {
+        "kind": "AT_RISK_BOOKINGS",
+        "productId": null,
+        "period": null
+      },
+      "requestId": "req-ask-at-risk-bookings"
+    }
+  },
+  {
     "id": "edge-missing-product",
     "group": "edge",
     "expectHost": "NEEDS_CLARIFICATION: asks which product. Confirm is disabled.",

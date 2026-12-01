@@ -84,10 +84,10 @@ describe("voice contract v1", () => {
     expect(parseAnyVoiceInterpretation(v12({ intent: "RESERVE" })).ok).toBe(false);
   });
 
-  it("does not act on v1.2 requests until they are routed", async () => {
+  it("answers the v1.2 at-risk bookings question read-only", async () => {
     const { session } = await newSession();
-    const r = await handleInterpretation(db(), session.id, v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } }), "SIMULATOR");
-    expect(r.kind).toBe("UNSUPPORTED");
+    const r = await handleInterpretation(db(), session.id, fx("ask-at-risk-bookings"), "SIMULATOR");
+    expect(r.kind === "ANSWER" && r.answer.answer).toBe("No booking is at risk tomorrow. Recorded stock covers every booked appointment.");
     expect(await balance(session.id, "p_bleach")).toBe("120");
   });
 

@@ -252,6 +252,20 @@ export const VOICE_FIXTURES: VoiceFixture[] = [
       "Review shows the newest stock entry that hasn't been undone, with each product's balance before and after. Confirm adds an undo entry; the original stays in Activity marked Undone. With nothing to undo, says so and changes nothing (v1.2).",
   },
   {
+    id: "ask-at-risk-bookings",
+    label: "Which bookings are at risk tomorrow?",
+    group: "golden",
+    interpretation: {
+      ...v12,
+      transcript: "Which bookings are at risk tomorrow?",
+      status: "READY",
+      intent: "ASK",
+      lines: [],
+      question: { kind: "AT_RISK_BOOKINGS", productId: null, period: null },
+    },
+    expectHost: "Names each of tomorrow's bookings that needs a short product, with its time, reference and the shortfall, from the readiness check. Bookings without estimates are named as not checkable. Read-only (v1.2).",
+  },
+  {
     id: "edge-missing-product",
     label: "Missing product",
     group: "edge",
