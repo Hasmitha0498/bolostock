@@ -68,3 +68,30 @@ export function snapProductWords(transcript: string, context: VoiceContextV1): s
     return best ?? word;
   });
 }
+
+const COUNT_WORDS: Record<string, string> = {
+  one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+  eleven: "11", twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15", sixteen: "16", seventeen: "17",
+  eighteen: "18", nineteen: "19", twenty: "20",
+};
+const COUNT_BEFORE_BOOKINGS = new RegExp(
+  `(^|[^a-z0-9-])(${Object.keys(COUNT_WORDS).join("|")})(?=((?:\\s+[a-z]+){0,3})\\s+(?:appointments?|bookings?)\\b)`,
+  "gi",
+);
+
+/**
+ * Writes a spelled-out appointment count as digits for the model: "add three air color
+ * appointments" becomes "add 3 air color appointments". Measured on the live site, the
+ * spelled-out count timed out 6 times in 8 and the digit 2 in 8. Only a lone count word
+ * up to three words before "appointment(s)" or "booking(s)" changes, so quantities such
+ * as "two fifty grams" or "one and a half tubes" are left as said. As above, only the
+ * model's copy changes; the guards still check the original words.
+ */
+export function countsAsDigits(sentence: string): string {
+  return sentence.replace(COUNT_BEFORE_BOOKINGS, (match, before: string, word: string, between: string, offset: number) => {
+    const previous = (sentence.slice(0, offset + before.length).match(/([a-z]+)[\s-]*$/i)?.[1] ?? "").toLowerCase();
+    if (previous in COUNT_WORDS || /^(and|hundred|thousand|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)$/.test(previous)) return match;
+    if (/\b(and|hundred|thousand)\b/i.test(between) || between.split(/\s+/).some((w) => w.toLowerCase() in COUNT_WORDS)) return match;
+    return before + COUNT_WORDS[word.toLowerCase()];
+  });
+}
