@@ -37,8 +37,9 @@ export function CoverageBar({ required, available, unit, label }: { required: st
 export function ReadinessCard({ readiness }: { readiness: Readiness }) {
   const r = readiness;
   const st = STATUS_LABEL[r.status];
-  const main = r.lines[0];
-  const others = r.lines.slice(1);
+  // Lead with an actual shortage rather than simply the first catalogue item.
+  const main = r.lines.find((line) => Number(line.shortage) > 0) ?? r.lines[0];
+  const others = r.lines.filter((line) => line !== main);
   const plan = r.services.map((x) => `${x.appointments} ${x.serviceType.toLowerCase()} ${x.appointments === 1 ? "appointment" : "appointments"}`).join(" and ");
   const short = main && Number(main.shortage) > 0;
   const Icon = r.status === "COVERED" ? CircleCheck : r.status === "NOTHING_PLANNED" ? CalendarClock : TriangleAlert;
@@ -98,6 +99,12 @@ export function ReadinessCard({ readiness }: { readiness: Readiness }) {
             ? `${main.productName} has about ${formatQty(main.surplus, main.baseUnit)} to spare.`
             : r.summary}
       </p>
+
+      {r.missingEstimates.length > 0 && (
+        <p className="mt-3 rounded-xl border border-amber-line bg-amber p-3 text-sm text-charcoal" data-testid="readiness-missing-estimates">
+          Still needs checking: {r.missingEstimates.join(", ")} {r.missingEstimates.length === 1 ? "has" : "have"} no material estimate yet.
+        </p>
+      )}
 
       {others.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm text-muted-strong">
