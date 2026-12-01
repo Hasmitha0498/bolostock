@@ -1,7 +1,7 @@
 // Captures the new 60-second demo from the LIVE site in one fresh demo salon.
 // Every command is Hasmitha's own recording (voice/, prepared by prepare_voice.py) played into Chrome's microphone
 // input, so Gnani speech-to-text and the rest of the real app process it as if she spoke into the laptop.
-// Runs (state carries over): r_book (only when CAPTURE_BOOK=1, once voice booking is reliable), r_ready, r_used, r_order.
+// Runs (state carries over): r_book (skip with CAPTURE_BOOK=0), r_ready, r_used, r_order.
 // Output: capture/<run>/frames/*.jpg + frames.json + marks.json, as capture.mjs.
 // Usage (repo root): node video/product-demo/capture60.mjs
 import { chromium } from "@playwright/test";
@@ -73,15 +73,28 @@ let state;
 // Fresh salon: reset once, keep the session cookie for every run.
 state = await run("r_reset", null, undefined, async ({ page }) => { await page.goto(`${BASE}/demo`); await page.request.post(`${BASE}/api/demo/reset`); });
 
-if (process.env.CAPTURE_BOOK === "1") {
+if (process.env.CAPTURE_BOOK !== "0") {
   state = await retry("r_book", () => run("r_book", "book.wav", state, async ({ page, start, mark, clipSeconds }) => {
     await page.goto(`${BASE}/entry`); await page.getByRole("button", { name: "Tap to speak" }).waitFor({ timeout: 30_000 });
-    await start(); await page.waitForTimeout(1500);
+    await page.waitForTimeout(800); await start(); await page.waitForTimeout(1500);
     const body = await speak(page, mark, clipSeconds, "book");
-    if (body.data?.interpretation?.intent !== "BOOK" || body.data?.interpretation?.status === "UNSUPPORTED") throw new Error("booking not understood: " + JSON.stringify(body).slice(0, 300));
+    if (body.data?.kind !== "DRAFT" || body.data?.interpretation?.intent !== "BOOK") throw new Error("booking not understood: " + JSON.stringify(body).slice(0, 300));
     heard.book = body.data.interpretation.transcript;
-    await page.waitForURL(/review|book/, { timeout: 20_000 }).catch(() => {}); mark("book_review"); await page.waitForTimeout(4000);
-    await page.getByTestId("confirm-save").click(); mark("book_confirm"); await page.waitForTimeout(4500);
+    await page.waitForURL(/\/entry\/review\//); mark("book_review"); await page.waitForTimeout(2200);
+    // Her sentence has no times, so the review asks for one per booking. The app never invents times: pick them on screen.
+    for (const [i, label] of ["11:00 AM", "2:00 PM", "5:00 PM"].entries()) {
+      const sel = page.getByTestId(`choose-time-${i}`);
+      await sel.scrollIntoViewIfNeeded(); await sel.hover(); await page.waitForTimeout(350);
+      await sel.selectOption({ label }); mark(`book_time${i}`); await page.waitForTimeout(650);
+    }
+    await page.getByTestId("use-times").click(); mark("book_use_times");
+    await page.getByTestId("confirm-save").waitFor(); await page.waitForTimeout(400);
+    await page.waitForFunction(() => !document.querySelector('[data-testid="confirm-save"]')?.disabled, null, { timeout: 20_000 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" })); await page.waitForTimeout(1600); mark("book_ready");
+    await page.getByTestId("confirm-save").scrollIntoViewIfNeeded(); await page.getByTestId("confirm-save").hover(); await page.waitForTimeout(400);
+    await page.getByTestId("confirm-save").click(); mark("book_confirm");
+    await page.waitForURL((u) => !/\/entry\/review\//.test(u.pathname), { timeout: 20_000 }).catch(() => {});
+    await page.waitForTimeout(800); mark("book_saved"); await page.waitForTimeout(4000);
   }));
 }
 

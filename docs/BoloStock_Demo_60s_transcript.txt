@@ -2,8 +2,9 @@ BoloStock: 60-second demo, transcript
 Recorded on the live app (bolostock.vercel.app/demo). Commands are Hasmitha's own recorded voice, played into the app's microphone.
 
 [00:00] Narrator (AI voice): Running a salon is busy. Keeping track of every product should not be.
-[00:06] Narrator (AI voice): With BoloStock, you can manage your stock just by speaking.
-[00:16] Hasmitha (voice command): “Do I have enough stock for tomorrow?”
-[00:27] Hasmitha (voice command): “We used 40 grams of bleach powder.”
-[00:47] Hasmitha (voice command): “What should I order tomorrow?”
+[00:05] Narrator (AI voice): With BoloStock, you can manage your stock just by speaking.
+[00:10] Hasmitha (voice command): “Add three hair colour appointments for tomorrow.”
+[00:23] Hasmitha (voice command): “Do I have enough stock for tomorrow?”
+[00:32] Hasmitha (voice command): “We used 40 grams of bleach powder.”
+[00:48] Hasmitha (voice command): “What should I order tomorrow?”
 [00:54] Narrator (AI voice): BoloStock turns everyday conversations into clearer inventory decisions.
