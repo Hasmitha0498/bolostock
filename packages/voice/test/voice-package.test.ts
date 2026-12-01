@@ -70,6 +70,12 @@ describe("spoken numbers", () => {
     expect(wasSpoken(250, "two hundred and fifty ml")).toBe(true);
   });
 
+  it("keeps a spoken list of hours apart", () => {
+    const text = "add three hair-colour bookings tomorrow at eleven, two and five";
+    for (const v of [11, 2, 5]) expect(wasSpoken(v, text)).toBe(true);
+    expect(wasSpoken(13, text)).toBe(false);
+  });
+
   it("normalises unit words", () => {
     expect(normaliseUnit("Grams")).toBe("g");
     expect(normaliseUnit("millilitres")).toBe("ml");
@@ -262,6 +268,15 @@ describe("contract v1.2 bookings and cancellations", () => {
       { serviceType: "Colour service", day: "TOMORROW", time: "05:00", spokenTime: "5", meridiem: null },
     ]);
     expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
+  });
+
+  it("keeps hours spoken as words", async () => {
+    const got = await plan("Add three hair-colour bookings tomorrow at eleven, two and five", {
+      intent: "BOOK",
+      bookings: [at("11:00", "eleven"), at("02:00", "two"), at("05:00", "five")],
+    });
+    expect(got).toMatchObject({ status: "READY", intent: "BOOK", issues: [] });
+    expect("bookings" in got && got.bookings?.map((b) => b.time)).toEqual(["11:00", "02:00", "05:00"]);
   });
 
   it("asks for clarification when three bookings come with only two times", async () => {
