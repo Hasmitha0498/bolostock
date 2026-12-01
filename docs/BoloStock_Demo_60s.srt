@@ -1,0 +1,24 @@
+1
+00:00:00,400 --> 00:00:04,751
+Running a salon is busy. Keeping track of every product should not be.
+
+2
+00:00:06,051 --> 00:00:09,358
+With BoloStock, you can manage your stock just by speaking.
+
+3
+00:00:16,253 --> 00:00:18,778
+“Do I have enough stock for tomorrow?”
+
+4
+00:00:27,198 --> 00:00:29,559
+“We used 40 grams of bleach powder.”
+
+5
+00:00:47,647 --> 00:00:49,376
+“What should I order tomorrow?”
+
+6
+00:00:54,047 --> 00:00:57,671
+BoloStock turns everyday conversations into clearer inventory decisions.
+
