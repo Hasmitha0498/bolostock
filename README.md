@@ -13,7 +13,7 @@ Built for Scaler × Wispr Flow *India Runs on Voice*, theme: Livelihoods and sma
 | | |
 |---|---|
 | **Try the live app** | https://bolostock.vercel.app/demo (sample salon, no sign-up) |
-| **Product demo, 1 min** | The real app, recorded on the live site: three spoken commands (is tomorrow covered, 40 g of bleach used, what to order), each understood, checked and confirmed. Plays on the [landing page](https://bolostock.vercel.app/#see-it); file and captions in [docs/](docs/BoloStock_Demo_60s.mp4). |
+| **Product demo, 1 min** | The real app, recorded on the live site: four spoken commands (book three appointments, is tomorrow covered, 40 g of bleach used, what to order), each understood, checked and confirmed. Plays on the [landing page](https://bolostock.vercel.app/#see-it); file and captions in [docs/](docs/BoloStock_Demo_60s.mp4). |
 | **Concept film** | https://youtu.be/c59tmuXOZ-Y: why we built BoloStock (the submitted film). |
 | **Submitted version** | The code as submitted on 30 Nov 2026 is tagged [`submission`](https://github.com/Hasmitha0498/bolostock/tree/submission). Since then: live voice (Gnani and Gemini via OpenRouter), bookings, recipes and undo by voice, one *Talk to BoloStock* assistant on every screen, the product demo, and small fixes. |
 
