@@ -10,7 +10,7 @@ export function AnswerView({ answer, onExample }: { answer: Answer | Unsupported
       <section aria-live="polite" className="card p-5 sm:p-6">
         <h2 className="text-xl font-extrabold">{answer.title}</h2>
         <p className="mt-2 text-charcoal">{answer.answer}</p>
-        <p className="mt-4 font-semibold">You can ask:</p>
+        {answer.examples.length > 0 && <p className="mt-4 font-semibold">You can ask:</p>}
         <ul className="mt-2 flex flex-wrap gap-2">
           {answer.examples.map((e) => (
             <li key={e}>

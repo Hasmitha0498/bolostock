@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { formatBookingDay } from "../../lib/format";
+import { businessDayStart } from "../../lib/time";
 import { balanceOf, confirm, simulate } from "./helpers";
 
 test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
@@ -207,4 +209,109 @@ test("Readiness: one entry reveals tomorrow's shortage, a what-if, and a receipt
   await expect(page.getByTestId("readiness-cleared-readiness-p_bleach")).toBeVisible();
   await page.goto("/demo");
   await expect(page.getByTestId("readiness-status")).toHaveText("Looks covered");
+});
+
+test("Voice booking: a simulator booking is reviewed in salon time, saved, and shows on the plan after a reload", async ({ page }) => {
+  const tomorrow = formatBookingDay(businessDayStart(new Date(), 1));
+  await simulate(page, "book-colour-tomorrow");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  for (const [i, time] of ["11:00 AM", "2:00 PM", "5:00 PM"].entries()) {
+    const row = page.getByTestId(`review-appointment-${i}`);
+    await expect(row).toContainText("Colour service");
+    await expect(row.getByTestId("appointment-day")).toHaveText(tomorrow);
+    await expect(row.getByTestId("appointment-time")).toHaveText(time);
+  }
+  // Nothing is booked before confirmation.
+  const review = page.url();
+  await page.goto("/plan");
+  await expect(page.getByTestId("booking-219")).toBeVisible();
+  await expect(page.locator("li").filter({ hasText: /colour service appointment/ })).toHaveCount(0);
+  await page.goto(review);
+
+  await page.getByTestId("confirm-save").click();
+  await expect(page.getByRole("heading", { name: "Saved. Your plan is updated." })).toBeVisible();
+  await expect(page.getByText("3 appointments booked.")).toBeVisible();
+  await page.getByRole("link", { name: "See the plan" }).click();
+  await page.waitForURL(/\/plan$/);
+  await page.reload();
+  const colour = page.locator("li").filter({ hasText: "3 colour service appointments" });
+  await expect(colour).toBeVisible();
+  for (const time of ["11:00 AM", "2:00 PM", "5:00 PM"]) await expect(colour).toContainText(`at ${time}`);
+  await expect(page.getByTestId("booking-219")).toHaveText("Service 219 at 11:00 AM");
+
+  // Activity lists each booking as a plan change, with no detail link.
+  await page.goto("/activity");
+  const plan = page.getByTestId("activity-plan").filter({ hasText: "Booked Colour service at 2:00 PM tomorrow (service 222)" });
+  await expect(plan).toContainText("Voice");
+  await expect(plan.getByRole("link")).toHaveCount(0);
+});
+
+test("At-risk bookings: a simulator question names tomorrow's bookings and the shortfall, read-only", async ({ page }) => {
+  await simulate(page, "consume-bleach-218");
+  await confirm(page);
+  await page.goto("/entry");
+  await page.getByTestId("sim-ask-at-risk-bookings").click();
+  await expect(page.getByRole("heading", { name: "Bookings at risk" })).toBeVisible();
+  await expect(page.getByText("2 bookings tomorrow are at risk: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220). Bleach powder is about 20 g short.")).toBeVisible();
+  expect(await balanceOf(page.request, "p_bleach")).toBe("80");
+});
+
+test("Voice recipe: a simulator recipe shows old and new amounts, saves, and the plan uses it after a reload", async ({ page }) => {
+  await page.goto("/plan");
+  const screen = await page.request.post("/api/plan/requirements", { data: { serviceType: "Colour service", productId: "p_mocha53", quantity: "50" } });
+  expect(screen.ok()).toBe(true);
+
+  // An amount that wasn't said blocks Confirm.
+  await simulate(page, "edge-recipe-missing-amount");
+  await expect(page.getByText("How much does one appointment use?")).toBeVisible();
+  await expect(page.getByTestId("confirm-save")).toBeDisabled();
+
+  await simulate(page, "recipe-hair-colour");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  await expect(page.getByTestId("recipe-service")).toHaveText("Colour service");
+  const colour = page.getByTestId("recipe-line-0");
+  await expect(colour).toContainText("Mocha 5.3");
+  await expect(colour.getByTestId("recipe-new")).toHaveText("60 g");
+  await expect(colour.getByTestId("recipe-previous")).toHaveText("was 50 g");
+  await expect(page.getByTestId("recipe-line-1").getByTestId("recipe-previous")).toHaveText("No change");
+  await expect(page.getByTestId("recipe-new-service")).toHaveCount(0);
+
+  await page.getByTestId("confirm-save").click();
+  await expect(page.getByRole("heading", { name: "Saved. Your plan is updated." })).toBeVisible();
+  await expect(page.getByText(/Colour service now uses 60 g Mocha 5\.3 and 90 ml Developer 20 vol per appointment/)).toBeVisible();
+  await expect(page.getByTestId("saved-recipe-p_mocha53")).toContainText("Was 50 g");
+  await page.getByRole("link", { name: "See the plan" }).click();
+  await page.waitForURL(/\/plan$/);
+  await page.reload();
+  await expect(page.getByLabel("Mocha 5.3 per Colour service appointment, in g")).toHaveValue("60");
+});
+
+test("Voice undo: a simulator undo reverses the last usage and Activity shows it as undone", async ({ page }) => {
+  await simulate(page, "consume-bleach-218");
+  await confirm(page);
+  expect(await balanceOf(page.request, "p_bleach")).toBe("80");
+
+  await simulate(page, "undo-last");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  await expect(page.getByTestId("undo-target")).toContainText("Undo: Used 40 g of Bleach powder at ");
+  await expect(page.getByTestId("undo-line-p_bleach").getByTestId("undo-balance")).toHaveText("80 g → 120 g");
+  // Nothing changes before confirmation.
+  expect(await balanceOf(page.request, "p_bleach")).toBe("80");
+
+  await confirm(page);
+  await expect(page.getByTestId("undo-summary")).toContainText("Undone: Used 40 g of Bleach powder.");
+  await expect(page.getByTestId("after-p_bleach")).toHaveText("120 g");
+  expect(await balanceOf(page.request, "p_bleach")).toBe("120");
+
+  // Service 218 has no recorded use again.
+  await page.goto("/todo");
+  await expect(page.getByTestId("card-missing-218")).toBeVisible();
+
+  await page.goto("/activity");
+  const usage = page.getByRole("listitem").filter({ hasText: "Priya used products for service 218" }).filter({ hasNotText: "Undo of" });
+  await expect(usage.getByTestId("chip-undone")).toHaveText("Undone");
+  await page.getByText("Undo of Priya used products for service 218").click();
+  await page.waitForURL(/\/activity\/[0-9a-f-]{36}$/);
+  await page.getByTestId("link-undone-entry").click();
+  await expect(page.getByTestId("link-undo-entry")).toBeVisible();
 });

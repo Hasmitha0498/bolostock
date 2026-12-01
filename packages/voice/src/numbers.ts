@@ -57,6 +57,9 @@ export function spokenNumbers(transcript: string): Set<number> {
     // "and" joins only after a scale ("two hundred and fifty"); "three and sixty" is two numbers.
     const joinsScale = w === "and" && run.length > 0 && run[run.length - 1] in SCALES && i + 1 < words.length && isNumberWord(words[i + 1]);
     if (isNumberWord(w) || joinsScale) {
+      // "eleven, two and five" is three numbers: two units (or two tens) in a row never make one.
+      const last = run[run.length - 1];
+      if (last && ((w in UNITS && last in UNITS) || (w in TENS && last in TENS))) flush();
       if (w !== "and") run.push(w);
     } else {
       flush();

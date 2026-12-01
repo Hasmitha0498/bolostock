@@ -4,7 +4,10 @@ import { answerQuestion, unsupportedAnswer, type Answer, type UnsupportedAnswer 
 import type { Db } from "@/lib/db/client";
 import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { prepareDraft } from "@/lib/ledger/prepare";
-import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
+import { prepareUndoDraft } from "@/lib/ledger/reverse";
+import type { DraftInput, UndoDraft, ValidatedDraft } from "@/lib/ledger/types";
+import { knownServiceTypes, prepareBookingDraft, prepareCancelDraft, prepareRecipeDraft } from "@/lib/plan/prepare";
+import type { BookingDraftInput, CancelDraftInput, PlanDraft, RecipeDraftInput } from "@/lib/plan/types";
 import type { VoiceContextV1, VoiceEngine, VoiceInterpretation } from "@/packages/contracts/voice";
 import { parseAnyVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { VOICE_LOCALE, buildVoiceContext } from "./voice-context";
@@ -14,8 +17,10 @@ import { voiceEngine } from "./voice-engine";
  * The application's only adapter to the voice package.
  *
  *   audio or transcript -> Satish's interpreter -> VoiceInterpretation
- *   -> runtime schema check -> prepareDraft() (same validation as every input)
- *   -> review screen. Nothing here ever commits stock.
+ *   -> runtime schema check -> prepareDraft() (same validation as every input),
+ *      or prepareBookingDraft() / prepareCancelDraft() / prepareRecipeDraft() for plan changes,
+ *      or prepareUndoDraft() to undo the last stock update
+ *   -> review screen. Nothing here ever commits stock or changes the plan.
  */
 
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
@@ -75,12 +80,13 @@ export async function getVoiceStatus(): Promise<VoiceStatusInfo> {
 }
 
 export async function getVoiceContext(db: Db, sessionId: string): Promise<VoiceContextV1> {
-  const [products, employees, services] = [
+  const [products, employees, services, serviceTypes] = [
     await loadCatalog(db, sessionId),
     await loadEmployees(db, sessionId),
     await loadServices(db, sessionId),
+    await knownServiceTypes(db, sessionId),
   ];
-  return buildVoiceContext({ products, employees, serviceReferences: services.map((x) => x.reference) });
+  return buildVoiceContext({ products, employees, serviceReferences: services.map((x) => x.reference), serviceTypes });
 }
 
 /** Converts the voice contract into the host's own draft input. No values are invented. */
@@ -118,8 +124,60 @@ export function interpretationToDraftInput(v: VoiceInterpretation, source: "VOIC
   };
 }
 
+/** Converts a spoken booking into the host's plan draft input. Times stay as heard; the host resolves them. */
+export function interpretationToBookingInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): BookingDraftInput {
+  return {
+    kind: "BOOK",
+    source,
+    transcript: v.transcript,
+    requestId: v.requestId,
+    bookings: ("bookings" in v ? (v.bookings ?? []) : []).map((b) => ({
+      serviceType: b.serviceType,
+      day: b.day,
+      time: b.time,
+      meridiem: b.meridiem ?? null,
+      spokenTime: b.spokenTime,
+    })),
+    voiceIssues: v.issues,
+  };
+}
+
+export function interpretationToCancelInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): CancelDraftInput {
+  const c = ("cancel" in v ? v.cancel : undefined) ?? {};
+  return {
+    kind: "CANCEL_BOOKING",
+    source,
+    transcript: v.transcript,
+    requestId: v.requestId,
+    cancel: { reference: c.reference ?? v.serviceReference ?? null, time: c.time ?? null, meridiem: c.meridiem ?? null, serviceType: c.serviceType ?? null, day: c.day ?? null },
+    voiceIssues: v.issues,
+  };
+}
+
+/** Converts a spoken recipe into the host's plan draft input. Products and amounts are checked like stock lines. */
+export function interpretationToRecipeInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): RecipeDraftInput {
+  const recipe = "recipe" in v ? v.recipe : undefined;
+  return {
+    kind: "SET_RECIPE",
+    source,
+    transcript: v.transcript,
+    requestId: v.requestId,
+    recipe: {
+      serviceType: recipe?.serviceType ?? "",
+      lines: (recipe?.lines ?? []).map((l) => ({
+        spokenProduct: l.spokenProduct,
+        productId: l.productId,
+        quantity: l.quantity,
+        unit: l.unit,
+        alternatives: l.alternatives,
+      })),
+    },
+    voiceIssues: v.issues,
+  };
+}
+
 export type InterpretResult =
-  | { kind: "DRAFT"; interpretation: VoiceInterpretation; draft: ValidatedDraft }
+  | { kind: "DRAFT"; interpretation: VoiceInterpretation; draft: ValidatedDraft | PlanDraft | UndoDraft }
   | { kind: "ANSWER"; interpretation: VoiceInterpretation; answer: Answer }
   | { kind: "UNSUPPORTED"; interpretation: VoiceInterpretation; answer: UnsupportedAnswer; message: string };
 
@@ -133,13 +191,23 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
   if (v.status === "UNSUPPORTED" || v.intent === "UNKNOWN" || (v.intent === "ASK" && !v.question)) {
     return { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "We couldn't catch that. Please try again." };
   }
+  if (v.intent === "BOOK") return { kind: "DRAFT", interpretation: v, draft: await prepareBookingDraft(db, sessionId, interpretationToBookingInput(v, source)) };
+  if (v.intent === "CANCEL_BOOKING") return { kind: "DRAFT", interpretation: v, draft: await prepareCancelDraft(db, sessionId, interpretationToCancelInput(v, source)) };
+  if (v.intent === "SET_RECIPE") return { kind: "DRAFT", interpretation: v, draft: await prepareRecipeDraft(db, sessionId, interpretationToRecipeInput(v, source)) };
+  if (v.intent === "UNDO") {
+    const draft = await prepareUndoDraft(db, sessionId, { kind: "UNDO", source, transcript: v.transcript, requestId: v.requestId });
+    if (draft) return { kind: "DRAFT", interpretation: v, draft };
+    const message = "There's nothing to undo. Nothing was changed.";
+    return { kind: "UNSUPPORTED", interpretation: v, answer: { supported: false, title: "Nothing to undo", answer: message, examples: [] }, message };
+  }
   if (v.intent === "ASK") {
+    const q = v.question!;
     const answer = await answerQuestion(db, sessionId, {
-      kind: v.question!.kind,
-      productId: v.question!.productId ?? null,
-      period: v.question!.period ?? null,
-      serviceType: "serviceType" in v.question! ? (v.question!.serviceType ?? null) : null,
-      count: "count" in v.question! ? (v.question!.count ?? null) : null,
+      kind: q.kind,
+      productId: q.productId ?? null,
+      period: q.period ?? null,
+      serviceType: "serviceType" in q ? (q.serviceType ?? null) : null,
+      count: "count" in q ? (q.count ?? null) : null,
     });
     return { kind: "ANSWER", interpretation: v, answer };
   }

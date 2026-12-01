@@ -102,8 +102,70 @@ export type VoiceInterpretationV1_1 = Omit<VoiceInterpretationV1, "schemaVersion
   };
 };
 
-/** Any interpretation the host accepts: v1.0 or v1.1. */
-export type VoiceInterpretation = VoiceInterpretationV1 | VoiceInterpretationV1_1;
+/* ------------------------------------------------------------------------ */
+/* v1.2 (backward-compatible extension, 1 Dec 2026)                           */
+/* Adds plan changes and undo by voice. Every v1.0 and v1.1 message is still  */
+/* accepted unchanged.                                                        */
+/*   - intent may also be BOOK, CANCEL_BOOKING, SET_RECIPE or UNDO            */
+/*   - question.kind may also be AT_RISK_BOOKINGS (read-only)                 */
+/*   - bookings[] (BOOK): one entry per appointment. `time` is the hour and   */
+/*     minute as heard ("2" -> "02:00"); `meridiem` only when am/pm was       */
+/*     spoken. The host resolves the real date and time in salon time.        */
+/*   - cancel (CANCEL_BOOKING): whatever identifies the appointment           */
+/*   - recipe (SET_RECIPE): per-appointment amounts for one service type      */
+/* Like every other intent, these only propose: the host reviews, confirms   */
+/* and saves.                                                                 */
+/* ------------------------------------------------------------------------ */
+
+export type VoiceIntentV1_2 = VoiceIntent | "BOOK" | "CANCEL_BOOKING" | "SET_RECIPE" | "UNDO";
+
+export type VoiceQuestionKindV1_2 = VoiceQuestionKindV1_1 | "AT_RISK_BOOKINGS";
+
+/** "TODAY", "TOMORROW" or an ISO date (YYYY-MM-DD). */
+export type VoiceBookingDay = "TODAY" | "TOMORROW" | (string & {});
+
+export type VoiceBookingV1_2 = {
+  serviceType: string;
+  day: VoiceBookingDay | null;
+  /** "HH:MM" as heard, not yet converted to 24-hour time unless the speaker said it that way. */
+  time: string | null;
+  /** The words used for the time, e.g. "two", "5 pm". */
+  spokenTime: string;
+  /** Only when am or pm was actually spoken. */
+  meridiem?: "AM" | "PM" | null;
+};
+
+export type VoiceCancelV1_2 = {
+  reference?: string | null;
+  time?: string | null;
+  /** Only when am or pm was actually spoken. */
+  meridiem?: "AM" | "PM" | null;
+  serviceType?: string | null;
+  day?: VoiceBookingDay | null;
+};
+
+export type VoiceRecipeV1_2 = {
+  serviceType: string;
+  lines: VoiceLineV1[];
+};
+
+export type VoiceInterpretationV1_2 = Omit<VoiceInterpretationV1_1, "schemaVersion" | "intent" | "question"> & {
+  schemaVersion: "1.2";
+  intent: VoiceIntentV1_2;
+  question?: {
+    kind: VoiceQuestionKindV1_2;
+    productId?: string | null;
+    period?: VoiceQuestionPeriod | null;
+    serviceType?: string | null;
+    count?: number | null;
+  };
+  bookings?: VoiceBookingV1_2[];
+  cancel?: VoiceCancelV1_2;
+  recipe?: VoiceRecipeV1_2;
+};
+
+/** Any interpretation the host accepts: v1.0, v1.1 or v1.2. */
+export type VoiceInterpretation = VoiceInterpretationV1 | VoiceInterpretationV1_1 | VoiceInterpretationV1_2;
 
 /* ------------------------------------------------------------------------ */
 /* Catalogue context the host gives the voice package (PRD section 11).      */
@@ -122,6 +184,8 @@ export type VoiceContextV1 = {
   }>;
   employees: Array<{ id: string; name: string }>;
   recentServiceReferences: string[];
+  /** Optional (added with v1.2): the salon's service types, exactly as stored, for BOOK and CANCEL_BOOKING. */
+  serviceTypes?: string[];
 };
 
 /* ------------------------------------------------------------------------ */

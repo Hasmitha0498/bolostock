@@ -1,11 +1,14 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { VOICE_FIXTURES } from "@/fixtures/voice/commands";
-import { handleInterpretation, getVoiceStatus } from "@/lib/integrations/voice";
+import { handleInterpretation, getVoiceStatus, type InterpretResult } from "@/lib/integrations/voice";
 import { commitDraft } from "@/lib/ledger/commit";
 import { parseAnyVoiceInterpretation, parseVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { balance, closeDb, db, key, newSession } from "./helpers";
 
 afterAll(closeDb);
+
+/** The stock draft of an interpretation result, if it is one. */
+const stockDraft = (r: InterpretResult) => (r.kind === "DRAFT" && "intent" in r.draft ? r.draft : null);
 
 const fx = (id: string) => ({ ...VOICE_FIXTURES.find((f) => f.id === id)!.interpretation, requestId: `req-${id}` });
 
@@ -26,6 +29,66 @@ describe("voice contract v1", () => {
     // The frozen v1.0 parser is unchanged: v1.0 in, v1.0 out, so existing voice code keeps compiling.
     for (const f of VOICE_FIXTURES.filter((x) => x.interpretation.schemaVersion === "1.0")) expect(parseVoiceInterpretation({ ...f.interpretation, requestId: "r1" }).ok, f.id).toBe(true);
     expect(parseVoiceInterpretation({ ...fx("ask-one-more") }).ok).toBe(false);
+  });
+
+  const v12 = (extra: Record<string, unknown>) => ({
+    schemaVersion: "1.2",
+    requestId: "r12",
+    transcript: "x",
+    locale: "en-IN",
+    status: "READY",
+    lines: [],
+    issues: [],
+    ...extra,
+  });
+  const book = v12({
+    intent: "BOOK",
+    bookings: [
+      { serviceType: "Hair colour", day: "TOMORROW", time: "11:00", spokenTime: "11" },
+      { serviceType: "Hair colour", day: "TOMORROW", time: "02:00", spokenTime: "2" },
+      { serviceType: "Hair colour", day: "2026-12-03", time: "05:00", spokenTime: "5 pm", meridiem: "PM" },
+    ],
+  });
+
+  it("accepts v1.2 plan changes, undo and at-risk bookings, and keeps v1.0 and v1.1 valid", () => {
+    expect(parseAnyVoiceInterpretation(book).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "BOOK", bookings: [{ serviceType: "Haircut", day: null, time: null, spokenTime: "" }] })).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "CANCEL_BOOKING", cancel: { time: "02:00" } })).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "CANCEL_BOOKING", cancel: { reference: "219" } })).ok).toBe(true);
+    expect(
+      parseAnyVoiceInterpretation(
+        v12({ intent: "SET_RECIPE", recipe: { serviceType: "Hair colour", lines: [{ spokenProduct: "colour", productId: null, quantity: 60, unit: "g" }] } }),
+      ).ok,
+    ).toBe(true);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "UNDO" })).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS", period: null } })).ok).toBe(true);
+    // Earlier versions are unchanged and still accepted.
+    expect(parseAnyVoiceInterpretation({ ...fx("consume-service-218") }).ok).toBe(true);
+    expect(parseAnyVoiceInterpretation({ ...fx("ask-one-more") }).ok).toBe(true);
+    // v1.0 and v1.1 messages and the frozen parser can't carry v1.2 content.
+    expect(parseAnyVoiceInterpretation({ ...book, schemaVersion: "1.1" }).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation({ ...fx("consume-service-218"), intent: "UNDO" }).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation({ ...v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } }), schemaVersion: "1.1" }).ok).toBe(false);
+    expect(parseVoiceInterpretation(book).ok).toBe(false);
+  });
+
+  it("rejects malformed v1.2 fields", () => {
+    const booking = { serviceType: "Haircut", day: "TOMORROW", time: "02:00", spokenTime: "2" };
+    expect(parseAnyVoiceInterpretation(v12({ intent: "BOOK", bookings: [{ ...booking, time: "25:00" }] })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "BOOK", bookings: [{ ...booking, time: "2pm" }] })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "BOOK", bookings: [{ ...booking, day: "next week" }] })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "BOOK", bookings: [{ ...booking, meridiem: "EVENING" }] })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "BOOK", bookings: [{ ...booking, scheduledAt: "2026-12-02T08:30:00Z" }] })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "CANCEL_BOOKING", cancel: { reference: "219", status: "CANCELLED" } })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "SET_RECIPE", recipe: { serviceType: "Hair colour", lines: [{ spokenProduct: "colour", productId: null, quantity: "60", unit: "g" }] } })).ok).toBe(false);
+    expect(parseAnyVoiceInterpretation(v12({ intent: "RESERVE" })).ok).toBe(false);
+  });
+
+  it("answers the v1.2 at-risk bookings question read-only", async () => {
+    const { session } = await newSession();
+    const r = await handleInterpretation(db(), session.id, fx("ask-at-risk-bookings"), "SIMULATOR");
+    expect(r.kind === "ANSWER" && r.answer.answer).toBe("No booking is at risk tomorrow. Recorded stock covers every booked appointment.");
+    expect(await balance(session.id, "p_bleach")).toBe("120");
   });
 
   it("answers v1.1 readiness questions read-only", async () => {
@@ -61,16 +124,16 @@ describe("voice contract v1", () => {
     expect(await balance(session.id, "p_mocha53")).toBe("830");
 
     const receive = await handleInterpretation(db(), session.id, fx("receive-two-tubes"), "SIMULATOR");
-    expect(receive.kind === "DRAFT" && receive.draft.lines[0].conversionText).toBe("2 tubes × 100 g = 200 g");
+    expect(stockDraft(receive)?.lines[0].conversionText).toBe("2 tubes × 100 g = 200 g");
     const waste = await handleInterpretation(db(), session.id, fx("waste-toner-spill"), "SIMULATOR");
-    expect(waste.kind === "DRAFT" && waste.draft.totalCost).toBe("100");
+    expect(stockDraft(waste)?.totalCost).toBe("100");
 
     // Correction resolves only once the usage it corrects exists.
     const early = await handleInterpretation(db(), session.id, fx("correct-developer-218"), "SIMULATOR");
     expect(early.kind === "DRAFT" && early.draft.issues.map((i) => i.code)).toContain("CORRECTION_TARGET_NOT_FOUND");
     await commitDraft(db(), session.id, consume.draft.draftId, key());
     const corr = await handleInterpretation(db(), session.id, fx("correct-developer-218"), "SIMULATOR");
-    expect(corr.kind === "DRAFT" && corr.draft.correction).toMatchObject({ costBefore: "414", costAfter: "405", stockAfter: "2950" });
+    expect(stockDraft(corr)?.correction).toMatchObject({ costBefore: "414", costAfter: "405", stockAfter: "2950" });
   });
 
   it("answers questions from the database", async () => {

@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, Mic, PencilLine, TriangleAlert } from "lucide-react";
-import type { CommitResult, DraftInput, DraftIssue, ValidatedDraft } from "@/lib/ledger/types";
+import type { CommitResult, DraftInput, DraftIssue, UndoCommitResult, UndoDraft, ValidatedDraft } from "@/lib/ledger/types";
+import type { PlanCommitResult, PlanDraft } from "@/lib/plan/types";
 import { api, newIdempotencyKey } from "@/lib/client/api";
-import { formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
+import { formatBookingDay, formatClock, formatDateTime, formatQty, formatRupees, relativeDayLabel, unitLabel } from "@/lib/format";
 import { DraftEditor } from "./draft-editor";
-import { SuccessView } from "./success-view";
+import { PlanSuccessView, SuccessView, UndoSuccessView } from "./success-view";
 
 const INTENT_LABEL: Record<ValidatedDraft["intent"], string> = {
   CONSUME: "Used products",
@@ -328,6 +329,347 @@ export function ReviewScreen({
           <button type="button" className="btn btn-secondary" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>
             <PencilLine className="size-4" aria-hidden /> Edit details
           </button>
+          <button type="button" className="btn btn-secondary" onClick={() => void cancel()} disabled={saving}>
+            Cancel
+          </button>
+        </div>
+        <p className="text-center text-sm font-semibold text-muted-strong">Your stock changes only after you confirm.</p>
+      </div>
+    </div>
+  );
+}
+
+const PLAN_LABEL: Record<PlanDraft["kind"], string> = {
+  BOOK: "Book appointments",
+  CANCEL_BOOKING: "Cancel an appointment",
+  SET_RECIPE: "What one appointment uses",
+};
+
+/** Review variant for plan changes (book or cancel appointments, set a recipe). The plan changes only after Confirm. */
+export function PlanReviewScreen({
+  draft,
+  voiceLive,
+  committed,
+  expired,
+}: {
+  draft: PlanDraft;
+  voiceLive: boolean;
+  committed: PlanCommitResult | null;
+  expired: boolean;
+}) {
+  const router = useRouter();
+  const [result, setResult] = useState<PlanCommitResult | null>(committed);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<{ message: string; uncertain: boolean } | null>(null);
+  const keyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (result) document.getElementById("saved-title")?.focus();
+  }, [result]);
+
+  if (result) return <PlanSuccessView result={result} draft={draft} />;
+
+  const ready = draft.status === "READY" && !expired;
+  const globalIssues = draft.issues.filter((i) => i.lineIndex === undefined);
+  const errors = draft.issues.filter((i) => i.severity === "error").length;
+  const book = draft.kind === "BOOK";
+
+  async function confirm() {
+    if (!ready || saving) return;
+    setSaving(true);
+    setError(null);
+    keyRef.current ??= newIdempotencyKey();
+    const res = await api<PlanCommitResult>("/api/transactions/commit", { body: { draftId: draft.draftId, idempotencyKey: keyRef.current } });
+    setSaving(false);
+    if (res.ok) {
+      setResult(res.data);
+      router.refresh();
+      return;
+    }
+    setError({
+      message:
+        res.error.code === "NETWORK_ERROR"
+          ? "We couldn't confirm the save because the connection dropped. Your change may not be saved yet. Try again: it will not be saved twice."
+          : res.error.message,
+      uncertain: res.error.code === "NETWORK_ERROR" || res.error.code === "SERVER_ERROR",
+    });
+  }
+
+  async function cancel() {
+    await api(`/api/drafts/${draft.draftId}/cancel`, { body: {} });
+    router.push("/entry");
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header>
+        <p className="label-caps text-muted-strong">{PLAN_LABEL[draft.kind]}</p>
+        <h1 className="mt-1 text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Is this correct?</h1>
+      </header>
+
+      {draft.transcript && (
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-muted-strong">{draft.source === "VOICE" ? "Heard by voice" : "Development simulator (not live speech)"}</p>
+          <p className="mt-1 text-[1.05rem]">&ldquo;{draft.transcript}&rdquo;</p>
+        </div>
+      )}
+
+      {draft.appointments.length > 0 && (
+        <section aria-label="Appointments" className="card divide-y divide-line">
+          {!book && draft.appointments.length > 1 && <p className="p-5 font-semibold">These appointments match:</p>}
+          {draft.appointments.map((a) => {
+            const lineIssues = draft.issues.filter((i) => i.lineIndex === a.index);
+            return (
+              <div key={a.index} className={`p-5 ${lineIssues.some((i) => i.severity === "error") ? "bg-[#fffaf8]" : ""}`} data-testid={`review-appointment-${a.index}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-lg font-bold">{a.serviceType}</p>
+                    {a.reference && <p className="text-sm text-muted-strong">Service {a.reference}</p>}
+                  </div>
+                  {a.at ? (
+                    <p className="text-right">
+                      <span className="block text-sm font-semibold text-muted-strong" data-testid="appointment-day">
+                        {formatBookingDay(a.at)}
+                      </span>
+                      <span className="text-2xl font-extrabold" data-testid="appointment-time">
+                        {formatClock(a.at)}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-right text-2xl font-extrabold">Time not clear</p>
+                  )}
+                </div>
+                <IssueList issues={lineIssues} />
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      {draft.recipe && <RecipeReview draft={draft} recipe={draft.recipe} />}
+
+      <IssueList issues={globalIssues} />
+      {expired && (
+        <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">
+          This entry is too old to save. Nothing was saved. Please make it again.
+        </p>
+      )}
+      {error && (
+        <div role="alert" className={`rounded-2xl p-4 font-semibold ${error.uncertain ? "bg-amber text-amber-ink" : "bg-coral text-coral-ink"}`}>
+          {error.message}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <button type="button" className="btn btn-primary w-full text-lg" disabled={!ready || saving} onClick={() => void confirm()} data-testid="confirm-save">
+          {saving ? "Saving..." : "Confirm and save"}
+        </button>
+        {!ready && !expired && errors > 0 && (
+          <p className="text-center text-sm font-semibold text-coral-ink">
+            {errors === 1 ? "One detail needs" : `${errors} details need`} checking before you can save.
+          </p>
+        )}
+        <div className={`grid grid-cols-1 gap-3 ${voiceLive ? "sm:grid-cols-2" : ""}`}>
+          {voiceLive && (
+            <Link href="/entry" className="btn btn-secondary">
+              <Mic className="size-4" aria-hidden /> Say it again
+            </Link>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={() => void cancel()} disabled={saving}>
+            Cancel
+          </button>
+        </div>
+        <p className="text-center text-sm font-semibold text-muted-strong">Your plan changes only after you confirm. Stock doesn&apos;t change.</p>
+      </div>
+    </div>
+  );
+}
+
+/** Recipe variant: each product's new amount per appointment next to its current one, and what stays as it is. */
+function RecipeReview({ draft, recipe }: { draft: PlanDraft; recipe: NonNullable<PlanDraft["recipe"]> }) {
+  return (
+    <section aria-label="Amounts per appointment" className="card divide-y divide-line">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-5">
+        <div>
+          <p className="text-sm text-muted-strong">For one appointment of</p>
+          <p className="text-lg font-bold" data-testid="recipe-service">
+            {recipe.serviceType || "Service not clear"}
+          </p>
+        </div>
+        {recipe.newServiceType && (
+          <span className="chip bg-amber px-3 py-1 text-sm text-amber-ink" data-testid="recipe-new-service">
+            New service
+          </span>
+        )}
+      </div>
+      {recipe.lines.map((l) => {
+        const lineIssues = draft.issues.filter((i) => i.lineIndex === l.index);
+        const unit = l.product?.baseUnit;
+        const same = l.quantity !== null && l.previous !== null && Number(l.quantity) === Number(l.previous);
+        return (
+          <div key={l.index} className={`p-5 ${lineIssues.some((i) => i.severity === "error") ? "bg-[#fffaf8]" : ""}`} data-testid={`recipe-line-${l.index}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-lg font-bold">{l.product?.shortName ?? (l.spokenProduct ? `"${l.spokenProduct}"` : "Product not clear")}</p>
+                {l.conversionText && <p className="text-sm text-muted-strong">{l.conversionText}</p>}
+              </div>
+              <p className="text-right">
+                <span className="text-2xl font-extrabold" data-testid="recipe-new">
+                  {l.quantity !== null && unit ? formatQty(l.quantity, unit) : l.enteredQuantity ? `${l.enteredQuantity} ${l.enteredUnit ?? ""}`.trim() : "Amount not clear"}
+                </span>
+                {unit && (
+                  <span className="block text-sm font-semibold text-muted-strong" data-testid="recipe-previous">
+                    {same ? "No change" : l.previous !== null ? `was ${formatQty(l.previous, unit)}` : "Not used before"}
+                  </span>
+                )}
+              </p>
+            </div>
+            <IssueList issues={lineIssues} />
+            {l.candidates.length > 0 && (
+              <div className="mt-3">
+                <p className="font-semibold">Which one? Say it again with its name:</p>
+                <ul className="mt-2 flex flex-wrap gap-2" data-testid={`recipe-candidates-${l.index}`}>
+                  {l.candidates.map((cand) => (
+                    <li key={cand.code} className="chip bg-oat px-3 py-1 text-sm">
+                      {cand.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {recipe.kept.length > 0 && (
+        <div className="p-5" data-testid="recipe-kept">
+          <p className="text-sm font-semibold text-muted-strong">Stays as it is</p>
+          <p className="mt-1">{recipe.kept.map((k) => `${k.shortName} ${formatQty(k.quantity, k.baseUnit)}`).join(", ")}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** "3:10 PM", or "Tue 2 Dec, 3:10 PM" when it wasn't today. */
+function whenText(iso: string) {
+  return relativeDayLabel(iso) === "Today" ? formatClock(iso) : `${formatBookingDay(iso)}, ${formatClock(iso)}`;
+}
+
+/** Review variant for undo: the entry being undone and each product's balance before and after. Stock changes only after Confirm. */
+export function UndoReviewScreen({
+  draft,
+  voiceLive,
+  committed,
+  expired,
+}: {
+  draft: UndoDraft;
+  voiceLive: boolean;
+  committed: UndoCommitResult | null;
+  expired: boolean;
+}) {
+  const router = useRouter();
+  const [result, setResult] = useState<UndoCommitResult | null>(committed);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<{ message: string; uncertain: boolean } | null>(null);
+  const keyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (result) document.getElementById("saved-title")?.focus();
+  }, [result]);
+
+  if (result) return <UndoSuccessView result={result} draft={draft} />;
+
+  const ready = draft.status === "READY" && !expired;
+  const errors = draft.issues.filter((i) => i.severity === "error").length;
+
+  async function confirm() {
+    if (!ready || saving) return;
+    setSaving(true);
+    setError(null);
+    keyRef.current ??= newIdempotencyKey();
+    const res = await api<UndoCommitResult>("/api/transactions/commit", { body: { draftId: draft.draftId, idempotencyKey: keyRef.current } });
+    setSaving(false);
+    if (res.ok) {
+      setResult(res.data);
+      router.refresh();
+      return;
+    }
+    setError({
+      message:
+        res.error.code === "NETWORK_ERROR"
+          ? "We couldn't confirm the save because the connection dropped. The undo may not be saved yet. Try again: it will not be saved twice."
+          : res.error.message,
+      uncertain: res.error.code === "NETWORK_ERROR" || res.error.code === "SERVER_ERROR",
+    });
+  }
+
+  async function cancel() {
+    await api(`/api/drafts/${draft.draftId}/cancel`, { body: {} });
+    router.push("/entry");
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header>
+        <p className="label-caps text-muted-strong">Undo the last stock update</p>
+        <h1 className="mt-1 text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Is this correct?</h1>
+      </header>
+
+      {draft.transcript && (
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-muted-strong">{draft.source === "VOICE" ? "Heard by voice" : "Development simulator (not live speech)"}</p>
+          <p className="mt-1 text-[1.05rem]">&ldquo;{draft.transcript}&rdquo;</p>
+        </div>
+      )}
+
+      <section aria-label="Entry to undo" className="card divide-y divide-line">
+        <div className="p-5">
+          <p className="text-lg font-bold" data-testid="undo-target">
+            Undo: {draft.target.summary} at {whenText(draft.target.confirmedAt)}
+          </p>
+          <p className="mt-1 text-sm text-muted-strong">An undo entry is added. The original stays in the history, marked as undone.</p>
+        </div>
+        {draft.lines.map((l) => (
+          <div key={l.code} className="p-5" data-testid={`undo-line-${l.code}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-lg font-bold">{l.name}</p>
+                <p className="text-sm text-muted-strong">Entered as {l.entered}</p>
+              </div>
+              <p className="text-right">
+                <span className="block text-sm font-semibold text-muted-strong">Stock</span>
+                <span className="text-2xl font-extrabold" data-testid="undo-balance">
+                  {formatQty(l.before, l.baseUnit)} → {formatQty(l.after, l.baseUnit)}
+                </span>
+              </p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <IssueList issues={draft.issues} />
+      {expired && (
+        <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">
+          This entry is too old to save. Nothing was saved. Please make it again.
+        </p>
+      )}
+      {error && (
+        <div role="alert" className={`rounded-2xl p-4 font-semibold ${error.uncertain ? "bg-amber text-amber-ink" : "bg-coral text-coral-ink"}`}>
+          {error.message}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <button type="button" className="btn btn-primary w-full text-lg" disabled={!ready || saving} onClick={() => void confirm()} data-testid="confirm-save">
+          {saving ? "Saving..." : "Confirm and undo"}
+        </button>
+        {!ready && !expired && errors > 0 && <p className="text-center text-sm font-semibold text-coral-ink">This entry can&apos;t be undone.</p>}
+        <div className={`grid grid-cols-1 gap-3 ${voiceLive ? "sm:grid-cols-2" : ""}`}>
+          {voiceLive && (
+            <Link href="/entry" className="btn btn-secondary">
+              <Mic className="size-4" aria-hidden /> Say it again
+            </Link>
+          )}
           <button type="button" className="btn btn-secondary" onClick={() => void cancel()} disabled={saving}>
             Cancel
           </button>

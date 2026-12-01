@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, dec } from "@/lib/decimal";
@@ -104,6 +104,13 @@ export async function lockProducts(db: DbLike, sessionId: string, productIds: st
     .for("update");
 }
 
+/**
+ * SQL condition: the transaction `id` has not been undone. Undone entries and their REVERSE
+ * entries cancel out in balances (by direction), but analytics that read an entry's type
+ * (usage, waste, receipts, service cost) must leave both out.
+ */
+export const notReversed = (id: SQL) => sql`NOT EXISTS (SELECT 1 FROM inventory_transactions r WHERE r.reverses_transaction_id = ${id})`;
+
 /** Expected stock for each product: the sum of every confirmed ledger line. */
 export async function getBalances(db: DbLike, sessionId: string, productIds?: string[]): Promise<Map<string, Decimal>> {
   const rows = await db
@@ -126,7 +133,7 @@ export async function getBalances(db: DbLike, sessionId: string, productIds?: st
 
 /**
  * Recorded product cost for one service: usage lines plus any corrections to them,
- * each valued at the unit cost captured when it was saved.
+ * each valued at the unit cost captured when it was saved. Undone entries don't count.
  */
 export async function getServiceCost(db: DbLike, sessionId: string, serviceId: string): Promise<Decimal> {
   const result = await db.execute(sql`
@@ -137,11 +144,12 @@ export async function getServiceCost(db: DbLike, sessionId: string, serviceId: s
     WHERE l.session_id = ${sessionId}
       AND COALESCE(o.service_id, t.service_id) = ${serviceId}
       AND COALESCE(o.type, t.type) = 'CONSUME'
+      AND ${notReversed(sql`t.id`)} AND ${notReversed(sql`COALESCE(o.id, t.id)`)}
   `);
   return dec((result.rows[0] as { cost: string } | undefined)?.cost ?? "0");
 }
 
-/** Recorded value of one transaction including any corrections made to it. */
+/** Recorded value of one transaction including any corrections made to it (undone corrections don't count). */
 export async function getTransactionValue(db: DbLike, sessionId: string, transactionId: string): Promise<Decimal> {
   const result = await db.execute(sql`
     SELECT COALESCE(SUM(l.base_quantity * COALESCE(l.unit_cost_snapshot, 0) *
@@ -150,7 +158,7 @@ export async function getTransactionValue(db: DbLike, sessionId: string, transac
     JOIN inventory_transactions t ON t.id = l.transaction_id
     LEFT JOIN inventory_lines ol ON ol.id = l.corrects_line_id
     WHERE l.session_id = ${sessionId}
-      AND (t.id = ${transactionId} OR t.corrects_transaction_id = ${transactionId})
+      AND (t.id = ${transactionId} OR (t.corrects_transaction_id = ${transactionId} AND ${notReversed(sql`t.id`)}))
   `);
   return dec((result.rows[0] as { value: string } | undefined)?.value ?? "0");
 }
@@ -170,13 +178,13 @@ export type OriginalLine = {
   wasteReason: string | null;
 };
 
-/** Original (non-correction) lines with their current corrected quantity. */
+/** Original (non-correction) lines of entries that have not been undone, with their current corrected quantity. */
 export async function loadOriginalLines(
   db: DbLike,
   sessionId: string,
   filter: { transactionIds?: string[]; serviceId?: string; productId?: string },
 ): Promise<OriginalLine[]> {
-  const conditions = [sql`l.session_id = ${sessionId}`, sql`l.corrects_line_id IS NULL`, sql`t.type IN ('CONSUME','RECEIVE','WASTE')`];
+  const conditions = [sql`l.session_id = ${sessionId}`, sql`l.corrects_line_id IS NULL`, sql`t.type IN ('CONSUME','RECEIVE','WASTE')`, notReversed(sql`t.id`)];
   if (filter.transactionIds?.length) {
     conditions.push(sql`t.id IN (${sql.join(filter.transactionIds.map((id) => sql`${id}`), sql`, `)})`);
   }
@@ -187,7 +195,7 @@ export async function loadOriginalLines(
            l.direction, l.base_quantity, l.unit_cost_snapshot, l.waste_reason,
            l.base_quantity + COALESCE((
              SELECT SUM(CASE WHEN c.direction = l.direction THEN c.base_quantity ELSE -c.base_quantity END)
-             FROM inventory_lines c WHERE c.corrects_line_id = l.id
+             FROM inventory_lines c WHERE c.corrects_line_id = l.id AND ${notReversed(sql`c.transaction_id`)}
            ), 0) AS effective_quantity
     FROM inventory_lines l
     JOIN inventory_transactions t ON t.id = l.transaction_id

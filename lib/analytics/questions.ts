@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { DbLike } from "@/lib/db/client";
 import { ZERO, money, sum } from "@/lib/decimal";
-import { formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
+import { formatClock, formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
 import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, q } from "./insights";
@@ -21,6 +21,8 @@ export const questionSchema = z.object({
     "SERVICE_CAPACITY",
     "MATERIAL_SHORTAGE",
     "RECOMMENDED_ACTION",
+    // v1.2: which of tomorrow's bookings are at risk
+    "AT_RISK_BOOKINGS",
   ]),
   productId: z.string().max(100).nullable().optional(),
   period: z.enum(["TODAY", "THIS_WEEK", "LAST_30_DAYS"]).nullable().optional(),
@@ -70,6 +72,8 @@ export function unsupportedAnswer(): UnsupportedAnswer {
     examples: SUPPORTED_EXAMPLES,
   };
 }
+
+const PLAN_LABELS = { BOOK: "Booking", CANCEL: "Cancellation", RECIPE: "Recipe" } as const;
 
 function periodWindow(period: QuestionInput["period"], fallback: NonNullable<QuestionInput["period"]>, now: Date) {
   const p = period ?? fallback;
@@ -146,6 +150,58 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
             : "Nothing looks short for tomorrow's planned services, based on your recorded stock.",
         periodLabel: "tomorrow",
         evidence: readinessEvidence(r),
+        explanation: r.calculation,
+        followUp: { label: "See tomorrow's plan", href: "/plan" },
+      };
+    }
+
+    case "AT_RISK_BOOKINGS": {
+      // Built only from the readiness result, so the shortfalls always match "Are we ready for tomorrow?".
+      const r = bundle.readiness;
+      const short = r.lines.filter((l) => Number(l.shortage) > 0);
+      const shortFor = (serviceType: string) => short.filter((l) => l.needs.some((n) => n.serviceType === serviceType));
+      const atRisk = r.bookings.filter((b) => shortFor(b.serviceType).length > 0);
+      const unchecked = r.bookings.filter((b) => r.missingEstimates.includes(b.serviceType));
+      const name = (b: Readiness["bookings"][number]) => `${b.serviceType} at ${formatClock(b.scheduledAt)} (service ${b.reference})`;
+      const list = (xs: string[]) => (xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+      const bookings = (n: number) => `${n} ${n === 1 ? "booking" : "bookings"}`;
+
+      const sentences: string[] = [];
+      if (r.bookings.length === 0) sentences.push("Nothing is booked for tomorrow, so no booking is at risk.");
+      else if (atRisk.length) {
+        sentences.push(`${bookings(atRisk.length)} tomorrow ${atRisk.length === 1 ? "is" : "are"} at risk: ${list(atRisk.map(name))}.`);
+        sentences.push(`${short.map((l) => `${l.productName} is about ${q(ZERO.plus(l.shortage), l.baseUnit)} short`).join(". ")}.`);
+      } else if (unchecked.length === 0) sentences.push("No booking is at risk tomorrow. Recorded stock covers every booked appointment.");
+      if (unchecked.length) {
+        const types = [...new Set(unchecked.map((b) => b.serviceType))];
+        sentences.push(
+          `We can't check ${bookings(unchecked.length)} yet, because ${list(types)} ${types.length === 1 ? "has" : "have"} no material estimates: ${list(unchecked.map(name))}.`,
+        );
+      }
+
+      return {
+        supported: true,
+        kind: input.kind,
+        title: r.bookings.length === 0 ? "Nothing planned" : atRisk.length ? "Bookings at risk" : unchecked.length ? "Needs checking" : "Nothing at risk",
+        answer: sentences.join(" "),
+        periodLabel: "tomorrow",
+        evidence: [
+          ...atRisk.map((b) => ({
+            label: `${formatClock(b.scheduledAt)} · service ${b.reference}`,
+            value: b.serviceType,
+            detail: `Needs ${list(shortFor(b.serviceType).map((l) => l.productName.toLowerCase()))}, which ${shortFor(b.serviceType).length === 1 ? "is" : "are"} short`,
+            href: "/plan",
+            tone: "amber" as const,
+          })),
+          ...unchecked.map((b) => ({
+            label: `${formatClock(b.scheduledAt)} · service ${b.reference}`,
+            value: b.serviceType,
+            detail: "Can't be checked: no material estimates",
+            href: "/plan",
+            tone: "plain" as const,
+          })),
+          ...readinessEvidence({ ...r, lines: short }),
+        ],
         explanation: r.calculation,
         followUp: { label: "See tomorrow's plan", href: "/plan" },
       };
@@ -358,22 +414,30 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
 
     case "RECENT_ACTIVITY": {
       const w = periodWindow(input.period, "TODAY", now);
-      const items = (await listActivity(db, sessionId, { limit: 50 })).filter((i) => new Date(i.at) >= w.from);
+      const items = (await listActivity(db, sessionId, { limit: 50, now })).filter((i) => new Date(i.at) >= w.from);
+      const stock = items.filter((i) => i.kind === "STOCK").length;
+      const plan = items.length - stock;
+      const counts = [
+        stock ? `${stock} stock ${stock === 1 ? "entry" : "entries"}` : null,
+        plan ? `${plan} plan ${plan === 1 ? "change" : "changes"}` : null,
+      ].filter(Boolean);
       return {
         supported: true,
         kind: input.kind,
         title: "Recent activity",
-        answer: items.length
-          ? `${items.length} ${items.length === 1 ? "entry was" : "entries were"} recorded ${w.label}.`
-          : `Nothing has been recorded ${w.label} yet.`,
+        answer: items.length ? `${counts.join(" and ")} ${w.label}.` : `Nothing has changed ${w.label}.`,
         periodLabel: w.label,
-        evidence: items.slice(0, 6).map((i) => ({
-          label: i.title,
-          value: i.lines.length === 1 ? q(ZERO.plus(i.lines[0].baseQuantity), i.lines[0].baseUnit) : `${i.lines.length} products`,
-          detail: formatDateTime(i.at),
-          href: `/activity/${i.id}`,
-          tone: "plain",
-        })),
+        evidence: items.slice(0, 6).map((i) =>
+          i.kind === "PLAN"
+            ? { label: i.title, value: PLAN_LABELS[i.planKind], detail: `${formatDateTime(i.at)} · ${i.sourceLabel}`, tone: "plain" as const }
+            : {
+                label: i.title,
+                value: i.lines.length === 1 ? q(ZERO.plus(i.lines[0].baseQuantity), i.lines[0].baseUnit) : `${i.lines.length} products`,
+                detail: formatDateTime(i.at),
+                href: `/activity/${i.id}`,
+                tone: "plain" as const,
+              },
+        ),
         explanation: [],
         followUp: { label: "See all activity", href: "/activity" },
       };

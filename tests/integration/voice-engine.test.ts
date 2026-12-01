@@ -7,6 +7,9 @@ import { afterAll, describe, expect, it } from "vitest";
 import { VOICE_FIXTURES } from "@/fixtures/voice/commands";
 import { interpretAudioRequest, interpretTextRequest } from "@/lib/integrations/voice";
 import { commitDraft } from "@/lib/ledger/commit";
+import { commitPlanDraft } from "@/lib/plan/commit";
+import type { PlanDraft } from "@/lib/plan/types";
+import { addMinutes, businessDayStart } from "@/lib/time";
 import type { VoiceContextV1, VoiceEngine, VoiceInterpretationV1 } from "@/packages/contracts/voice";
 import { voiceContextV1Schema } from "@/packages/contracts/voice-schema";
 import { balance, closeDb, db, key, newSession } from "./helpers";
@@ -81,6 +84,26 @@ describe("voice package plug-in contract", () => {
     const slow: VoiceEngine = { ...fakeEngine(() => golden("consume-service-218")), interpretText: () => new Promise(() => {}) };
     await expect(interpretTextRequest(db(), session.id, { transcript: "x" }, { engine: slow, timeoutMs: 50 })).rejects.toMatchObject({ code: "PROVIDER_TIMEOUT" });
     await expect(interpretAudioRequest(db(), session.id, { audio: new Uint8Array(), mimeType: "audio/webm" }, { engine: crashing })).rejects.toMatchObject({ code: "NO_AUDIO" });
+    expect(await balance(session.id, "p_mocha53")).toBe("830");
+  });
+
+  it("turns a spoken booking and cancellation into plan drafts: the plan changes only after confirm", async () => {
+    const { session } = await newSession();
+    const tomorrowAt = (hour: number) => addMinutes(businessDayStart(new Date(), 1), hour * 60).toISOString();
+    const booking = fakeEngine(() => golden("book-colour-tomorrow"));
+    const r = await interpretTextRequest(db(), session.id, { transcript: "Add three hair-colour bookings tomorrow at 11, 2 and 5." }, { engine: booking });
+    // The engine is told which service types the salon can book.
+    expect(booking.contexts[0].serviceTypes).toEqual(["Colour service", "Hair care and styling", "Lightening"]);
+    expect(voiceContextV1Schema.safeParse(booking.contexts[0]).success).toBe(true);
+    expect(r.kind).toBe("DRAFT");
+    const draft = r.kind === "DRAFT" ? (r.draft as PlanDraft) : null;
+    expect(draft).toMatchObject({ kind: "BOOK", status: "READY", source: "VOICE" });
+    expect(draft!.appointments.map((a) => a.at)).toEqual([tomorrowAt(11), tomorrowAt(14), tomorrowAt(17)]);
+    await commitPlanDraft(db(), session.id, draft!.draftId);
+
+    const c = await interpretTextRequest(db(), session.id, { transcript: "Cancel the 2 PM appointment." }, { engine: fakeEngine(() => golden("cancel-2pm")) });
+    const cancel = c.kind === "DRAFT" ? (c.draft as PlanDraft) : null;
+    expect(cancel).toMatchObject({ kind: "CANCEL_BOOKING", status: "READY", appointments: [expect.objectContaining({ serviceType: "Colour service", at: tomorrowAt(14) })] });
     expect(await balance(session.id, "p_mocha53")).toBe("830");
   });
 });

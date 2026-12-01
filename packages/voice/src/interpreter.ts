@@ -1,10 +1,11 @@
 /**
- * transcript + catalogue context -> VoiceInterpretation (contract v1.0, or v1.1 for readiness questions).
+ * transcript + catalogue context -> VoiceInterpretation (contract v1.0, v1.1 for readiness questions,
+ * or v1.2 for bookings, cancellations, recipes and undo).
  * The language model proposes; `applyGuards` enforces the hard rules; the
  * contract's own runtime schema has the last word. Any failure becomes an
  * UNSUPPORTED interpretation or a typed error, never a guess.
  */
-import type { VoiceContextV1, VoiceInterpretation, VoiceInterpretationV1, VoiceInterpretationV1_1 } from "../../contracts/voice";
+import type { VoiceContextV1, VoiceInterpretation, VoiceInterpretationV1, VoiceInterpretationV1_1, VoiceInterpretationV1_2 } from "../../contracts/voice";
 import { parseAnyVoiceInterpretation } from "../../contracts/voice-schema";
 import { VOICE_ERROR, VoicePackageError } from "./errors";
 import { applyGuards } from "./guards";
@@ -14,7 +15,7 @@ import type { LlmFn } from "./providers/openrouter";
 const MAX_TRANSCRIPT_CHARS = 1000;
 
 type LlmProposal = {
-  intent: VoiceInterpretationV1["intent"];
+  intent: VoiceInterpretationV1["intent"] | "BOOK" | "CANCEL_BOOKING" | "SET_RECIPE" | "UNDO";
   status: VoiceInterpretationV1["status"];
   lines: Array<{ spokenProduct: string; productId: string | null; quantity: number | null; unit: string | null; alternatives: string[] }>;
   actorName: string | null;
@@ -22,6 +23,9 @@ type LlmProposal = {
   wasteReason: string | null;
   correction: VoiceInterpretationV1["correction"] | null;
   question: VoiceInterpretationV1_1["question"] | null;
+  bookings?: VoiceInterpretationV1_2["bookings"] | null;
+  cancel?: VoiceInterpretationV1_2["cancel"] | null;
+  recipe?: { serviceType: string; lines: LlmProposal["lines"] } | null;
   issues: Array<{ code: string; field: string | null; message: string }>;
 };
 
@@ -37,26 +41,33 @@ function isProposal(value: unknown): value is LlmProposal {
   return typeof v.intent === "string" && typeof v.status === "string" && Array.isArray(v.lines) && Array.isArray(v.issues);
 }
 
+function toLine(l: LlmProposal["lines"][number]) {
+  return {
+    spokenProduct: l.spokenProduct ?? "",
+    productId: l.productId ?? null,
+    quantity: typeof l.quantity === "number" ? l.quantity : null,
+    unit: l.unit ?? null,
+    ...(l.alternatives?.length ? { alternatives: l.alternatives } : {}),
+  };
+}
+
 /** Converts the model's flat proposal into the contract shape (dropping nulls the contract treats as absent). */
 function toContract(p: LlmProposal, base: { requestId: string; transcript: string; locale: string }): VoiceInterpretation {
-  // Provisional version: applyGuards sets the final one ("1.1" only for readiness questions).
+  // Provisional version: applyGuards sets the final one ("1.1" only for readiness questions, "1.2" only for bookings, recipes and undo).
   return {
-    schemaVersion: "1.1",
+    schemaVersion: "1.2",
     ...base,
     status: p.status,
     intent: p.intent,
-    lines: p.lines.map((l) => ({
-      spokenProduct: l.spokenProduct ?? "",
-      productId: l.productId ?? null,
-      quantity: typeof l.quantity === "number" ? l.quantity : null,
-      unit: l.unit ?? null,
-      ...(l.alternatives?.length ? { alternatives: l.alternatives } : {}),
-    })),
+    lines: p.lines.map(toLine),
     actorName: p.actorName,
     serviceReference: p.serviceReference,
     wasteReason: p.wasteReason,
     ...(p.correction ? { correction: p.correction } : {}),
     ...(p.question ? { question: p.question } : {}),
+    ...(p.intent === "BOOK" ? { bookings: p.bookings ?? [] } : {}),
+    ...(p.intent === "CANCEL_BOOKING" && p.cancel ? { cancel: p.cancel } : {}),
+    ...(p.intent === "SET_RECIPE" ? { recipe: { serviceType: p.recipe?.serviceType ?? "", lines: (p.recipe?.lines ?? []).map(toLine) } } : {}),
     issues: p.issues.map((i) => ({ code: i.code, message: i.message, ...(i.field ? { field: i.field } : {}) })),
   };
 }

@@ -17,7 +17,8 @@ export default async function TransactionPage(props: PageProps<"/activity/[id]">
   const d = await getTransactionDetail(getDb(), session.id, id);
   if (!d) notFound();
   const t = d.item;
-  const isCorrection = t.type === "CORRECT";
+  // Corrections and undos show signed movements rather than an entered amount.
+  const isCorrection = t.type === "CORRECT" || t.type === "REVERSE";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -49,6 +50,17 @@ export default async function TransactionPage(props: PageProps<"/activity/[id]">
       {isCorrection && d.original && (
         <Notice tone="amber" title="This is a correction">
           It changes an earlier entry: <Link className="font-bold underline" href={`/activity/${d.original.id}`}>{d.original.title}</Link> ({formatDateTime(d.original.at)}). The earlier entry is kept unchanged in the history.
+        </Notice>
+      )}
+
+      {t.type === "REVERSE" && d.undoLink && (
+        <Notice tone="amber" title="This is an undo">
+          It reverses an earlier entry: <Link className="font-bold underline" href={`/activity/${d.undoLink.id}`} data-testid="link-undone-entry">{d.undoLink.title}</Link> ({formatDateTime(d.undoLink.at)}). The earlier entry is kept in the history, marked as undone.
+        </Notice>
+      )}
+      {t.reversedById && d.undoLink && (
+        <Notice tone="amber" title="Undone">
+          This entry was undone <Link className="font-bold underline" href={`/activity/${d.undoLink.id}`} data-testid="link-undo-entry">{formatDateTime(d.undoLink.at)}</Link>. It no longer counts in stock, costs or usage.
         </Notice>
       )}
 

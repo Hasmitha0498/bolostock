@@ -2,12 +2,15 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import type { DbLike } from "@/lib/db/client";
 import { Decimal, dec } from "@/lib/decimal";
+import { notReversed } from "@/lib/ledger/catalog";
 import { BUSINESS_TIME_ZONE } from "@/lib/time";
 
 /**
  * Ledger facts used by every chart and card.
  * Corrections are attributed to the movement they correct (same day, same type),
  * so a corrected usage counts as the corrected amount, not twice.
+ * Undone entries count as never having happened: the undone entry (or the entry its correction
+ * changes) and the REVERSE entry are both left out.
  */
 const FACTS = (sessionId: string) => sql`
   SELECT l.product_id,
@@ -24,6 +27,9 @@ const FACTS = (sessionId: string) => sql`
   LEFT JOIN inventory_transactions o ON o.id = t.corrects_transaction_id
   LEFT JOIN inventory_lines ol ON ol.id = l.corrects_line_id
   WHERE l.session_id = ${sessionId}
+    AND t.type <> 'REVERSE'
+    AND ${notReversed(sql`t.id`)}
+    AND ${notReversed(sql`COALESCE(o.id, t.id)`)}
 `;
 
 export type DailyAmount = { productId: string; day: string; quantity: Decimal; cost: Decimal };

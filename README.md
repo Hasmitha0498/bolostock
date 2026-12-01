@@ -131,7 +131,7 @@ npm run test:e2e    # production build + Playwright on desktop and mobile
 They cover the readiness scenario (covered, 20 g short, the what-if, covered again after a tin, missing estimates,
 cancelled appointments), the original stock arithmetic, atomic multi-product saves, retries and double clicks,
 concurrent saves, session isolation, every voice fixture, and a fake voice engine (malformed, unavailable, crashing
-and slow providers). They do not test real speech; `npm run test:e2e:voice` does, with the keys from `.env.local` (the demo-video journey through a fake microphone, see `tests/e2e/voice-live.spec.ts`).
+and slow providers). They do not test real speech; `npm run test:e2e:voice` does, with the keys from `.env.local` (three spoken journeys through a fake microphone: the demo video, the PRD golden path and the handover acceptance test; see `tests/e2e/voice-live.spec.ts`).
 
 [CI](.github/workflows/ci.yml) runs all of them on every push and pull request, plus a Docker boot with no keys.
 
@@ -145,7 +145,7 @@ and slow providers). They do not test real speech; `npm run test:e2e:voice` does
 | `lib/analytics/` | Readiness, plan editing, order levels, Things to do, money summary, answers |
 | `lib/demo/` | Sample salon, the canonical readiness scenario, per-visitor sessions, reset |
 | `lib/integrations/` | Voice adapter and the two plug points for the voice package |
-| `packages/contracts/` | Voice contract (v1.0 frozen, v1.1 adds readiness questions) and its runtime schema |
+| `packages/contracts/` | Voice contract (v1.0 frozen, v1.1 adds readiness questions, v1.2 adds bookings, recipes and undo) and its runtime schema |
 | `packages/voice/` | Satish's voice package |
 | `db/` | Drizzle schema and SQL migrations |
 | `fixtures/` | Voice test data, sample catalogue, readiness scenario and captured app results |
@@ -161,6 +161,27 @@ Stack: Next.js 16, TypeScript, Tailwind CSS, Drizzle ORM, PostgreSQL (Supabase i
 The voice package lives in `packages/voice/` and connects through two files:
 `lib/integrations/voice-engine.ts` (server) and `lib/integrations/voice-client.ts` (browser).
 How it works, error codes, measured accuracy, cost and known limits: [packages/voice/README.md](packages/voice/README.md).
+
+### Voice commands
+
+Every change goes to a review screen first and is saved only after **Confirm and save**. Questions are answered straight away and change nothing.
+
+| Say | What happens |
+|---|---|
+| "Priya used 40 grams of bleach powder for service 218." | Usage entry (several products in one sentence are fine) |
+| "We received one tin of bleach powder." / "We received two litres of developer." | Delivery; packs and litres convert to the product's unit |
+| "We threw away 50 ml of toner because it spilled." | Waste entry with its reason |
+| "On service 218, change developer from 60 to 50 ml." | Correction; the original entry is kept |
+| "Undo the last stock update." | Adds an undo entry for the newest stock entry not yet undone; refused if a balance would go below zero |
+| "Add three hair-colour bookings tomorrow at 11 AM, 2 PM and 5 PM." | Bookings with their exact date and time in salon time. A bare 1 to 8 means afternoon or evening |
+| "Cancel the 2 PM appointment." / "Cancel service 219." | Cancels exactly one booked appointment; stock does not change |
+| "Hair colour needs 60 g colour and 90 ml developer." | Sets how much one appointment of that service uses; other products keep their estimates |
+| "Are we ready for tomorrow?" / "What are we short of?" | Tomorrow's readiness |
+| "Which bookings are at risk tomorrow?" | Names each booking that needs a short product, and by how much |
+| "Can we take one more lightening appointment?" | What-if; nothing is booked |
+| "What should I order?" / "What should I do?" | Order advice and next steps |
+| "How much Mocha 5.3 is left?" / "Which products cost the most this week?" / "What was wasted recently?" | Stock, cost and waste answers |
+| "What changed today?" | Today's stock entries, undos, bookings, cancellations and recipe changes, newest first |
 The original integration brief is kept for reference in [docs/SATISH_HANDOVER.md](docs/SATISH_HANDOVER.md).
 
 ## Deployment

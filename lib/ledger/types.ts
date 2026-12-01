@@ -23,6 +23,8 @@ export const draftLineInputSchema = z.object({
 });
 
 export const draftInputSchema = z.object({
+  /** Drafts share one table with plan changes (see lib/plan/types.ts). Missing means a stock entry. */
+  kind: z.literal("STOCK").optional(),
   intent: z.enum(STOCK_INTENTS),
   source: z.enum(INPUT_SOURCES),
   transcript: z.string().max(2000).nullable().optional(),
@@ -168,4 +170,62 @@ export type CommitResult = {
     added: Array<{ id: string; kind: string; label: string; name: string; headline: string; what?: string }>;
     cleared: Array<{ id: string; kind: string; label: string; name: string; headline: string; what?: string }>;
   };
+};
+
+/* --------------------------------------------------------------------- undo */
+
+/** Entry types that "undo the last stock update" can reverse. Opening stock and reversals can't be undone. */
+export const UNDOABLE_TYPES = ["RECEIVE", "CONSUME", "WASTE", "CORRECT"] as const;
+
+/** An undo shares the drafts table with stock entries and plan changes (`proposal.kind = "UNDO"`). */
+export const undoDraftInputSchema = z.object({
+  kind: z.literal("UNDO"),
+  source: z.enum(["VOICE", "SIMULATOR"]),
+  transcript: z.string().max(2000).nullable().optional(),
+  requestId: z.string().max(200).nullable().optional(),
+  /** The entry chosen when the draft was made. The commit reverses exactly this one. */
+  targetTransactionId: z.string().uuid(),
+});
+export type UndoDraftInput = z.infer<typeof undoDraftInputSchema>;
+
+/** One product of the entry being undone, with its balance now and after the undo. */
+export type UndoLinePreview = {
+  code: string;
+  name: string;
+  baseUnit: string;
+  /** As entered on the original, e.g. "1 tin". Signed for a correction. */
+  entered: string;
+  /** Net change the undo makes to this product, in the base unit. */
+  change: string;
+  before: string;
+  after: string;
+};
+
+export type UndoDraft = {
+  draftId: string;
+  kind: "UNDO";
+  status: "READY" | "NEEDS_CLARIFICATION";
+  source: "VOICE" | "SIMULATOR";
+  transcript: string | null;
+  target: {
+    transactionId: string;
+    type: (typeof UNDOABLE_TYPES)[number];
+    confirmedAt: string;
+    /** e.g. "Received 1 tin of Bleach powder". */
+    summary: string;
+  };
+  lines: UndoLinePreview[];
+  issues: DraftIssue[];
+  expiresAt: string;
+};
+
+export type UndoCommitResult = {
+  kind: "UNDO";
+  /** The new REVERSE entry. */
+  transactionId: string;
+  reversedTransactionId: string;
+  committedAt: string;
+  replayed: boolean;
+  summary: string;
+  changes: StockChange[];
 };

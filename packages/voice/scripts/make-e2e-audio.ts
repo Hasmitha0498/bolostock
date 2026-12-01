@@ -29,6 +29,16 @@ export const CLIPS: Record<string, string> = {
   "15-what-to-order": "What should I order?",
   "16-mocha-left": "How much Mocha five point three is left?",
   "17-cost-this-week": "Which products cost the most this week?",
+  // The handover acceptance test (section 7). Clip 22 says AM/PM: speech-to-text writes a
+  // spoken "eleven, two and five" as one time ("11:25").
+  "21-recipe-hair-colour": "Hair colour needs sixty grams of colour and ninety ml of developer.",
+  "22-book-three-colour": "Add three hair-colour bookings tomorrow at eleven AM, two PM and five PM.",
+  "23-ready-tomorrow-bookings": "Are we ready for tomorrow?",
+  "24-at-risk-tomorrow": "Which bookings are at risk tomorrow?",
+  "25-cancel-2pm": "Cancel the two PM appointment.",
+  "26-receive-developer-litres": "We received two litres of developer.",
+  "27-undo-last": "Undo the last stock update.",
+  "28-what-changed-today": "What changed today?",
 };
 
 async function main() {

@@ -41,11 +41,15 @@ export const transactionType = pgEnum("transaction_type", [
   "TRANSFER",
   "COUNT",
   "ADJUST",
+  /** Undo of one confirmed entry: mirrors each of its lines in the opposite direction. */
+  "REVERSE",
 ]);
 
 export const transactionSource = pgEnum("transaction_source", ["SAMPLE", "VOICE", "SIMULATOR", "MANUAL"]);
 
 export const draftStatus = pgEnum("draft_status", ["READY", "NEEDS_CLARIFICATION", "COMMITTED", "CANCELLED"]);
+
+export const planChangeKind = pgEnum("plan_change_kind", ["BOOK", "CANCEL", "RECIPE"]);
 
 export const demoSessions = pgTable("demo_sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -185,12 +189,17 @@ export const inventoryTransactions = pgTable(
     correctsTransactionId: uuid("corrects_transaction_id").references((): AnyPgColumn => inventoryTransactions.id, {
       onDelete: "no action",
     }),
+    /** Set on a REVERSE entry. Unique, so an entry can be reversed only once. */
+    reversesTransactionId: uuid("reverses_transaction_id").references((): AnyPgColumn => inventoryTransactions.id, {
+      onDelete: "no action",
+    }),
     draftId: uuid("draft_id"),
     confirmedAt: ts("confirmed_at").notNull(),
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex("inventory_transactions_idempotency_uq").on(t.sessionId, t.idempotencyKey),
+    uniqueIndex("inventory_transactions_reverses_uq").on(t.reversesTransactionId),
     index("inventory_transactions_session_confirmed_idx").on(t.sessionId, t.confirmedAt),
     index("inventory_transactions_corrects_idx").on(t.correctsTransactionId),
     index("inventory_transactions_service_idx").on(t.serviceId),
@@ -252,6 +261,34 @@ export const demoDrafts = pgTable(
   (t) => [index("demo_drafts_session_idx").on(t.sessionId, t.createdAt)],
 );
 
+/**
+ * Audit trail of plan changes (bookings, cancellations, recipe estimates), from
+ * voice or the Plan screen. Before and after hold the changed values only.
+ */
+export const planChanges = pgTable(
+  "plan_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => demoSessions.id, { onDelete: "cascade" }),
+    kind: planChangeKind("kind").notNull(),
+    source: text("source").notNull(),
+    transcript: text("transcript"),
+    actorId: uuid("actor_id").references(() => employees.id, { onDelete: "set null" }),
+    serviceId: uuid("service_id").references(() => services.id, { onDelete: "set null" }),
+    serviceType: text("service_type"),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    draftId: uuid("draft_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("plan_changes_session_created_idx").on(t.sessionId, t.createdAt),
+    check("plan_changes_source_ck", sql`${t.source} IN ('VOICE', 'SCREEN')`),
+  ],
+);
+
 /** Optional (P0.5). Present so "Stock doesn't match" can only come from a real count. */
 export const physicalCounts = pgTable(
   "physical_counts",
@@ -278,3 +315,4 @@ export const physicalCounts = pgTable(
 export type TransactionType = (typeof transactionType.enumValues)[number];
 export type TransactionSource = (typeof transactionSource.enumValues)[number];
 export type DraftStatus = (typeof draftStatus.enumValues)[number];
+export type PlanChangeKind = (typeof planChangeKind.enumValues)[number];

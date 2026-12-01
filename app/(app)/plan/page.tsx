@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { computeReadiness } from "@/lib/analytics/readiness";
-import { listRequirements } from "@/lib/analytics/plan";
+import { listRequirements, listTomorrowBookings } from "@/lib/analytics/plan";
 import { getDb } from "@/lib/db/client";
 import { getCurrentSession } from "@/lib/demo/current";
-import { formatDateKey, formatQty, unitLabel } from "@/lib/format";
+import { formatClock, formatDateKey, formatQty, unitLabel } from "@/lib/format";
 import { CoverageBar, STATUS_LABEL } from "@/components/dashboard/readiness-card";
 import { WhatIf } from "@/components/plan/what-if";
 import { PlanEditor } from "@/components/plan/plan-editor";
@@ -18,6 +18,7 @@ export default async function PlanPage() {
   const db = getDb();
   const r = await computeReadiness(db, session.id);
   const requirements = (await listRequirements(db, session.id)).map((x) => ({ ...x, quantity: String(Number(x.quantity)) }));
+  const bookings = await listTomorrowBookings(db, session.id);
   const st = STATUS_LABEL[r.status];
   const types = [...new Set(requirements.map((x) => x.serviceType))];
   const firstType = r.services[0]?.serviceType ?? types[0] ?? "Lightening";
@@ -48,7 +49,17 @@ export default async function PlanPage() {
                 <span>
                   {x.appointments} {x.serviceType.toLowerCase()} {x.appointments === 1 ? "appointment" : "appointments"}
                 </span>
-                <span className="text-sm text-muted-strong">{x.references.map((ref) => `Service ${ref}`).join(", ")}</span>
+                <span className="text-right text-sm text-muted-strong">
+                  {bookings
+                    .filter((b) => b.serviceType === x.serviceType)
+                    .map((b, i) => (
+                      <span key={b.reference} data-testid={`booking-${b.reference}`}>
+                        {i > 0 && ", "}
+                        Service {b.reference}
+                        {b.scheduledAt && ` at ${formatClock(b.scheduledAt)}`}
+                      </span>
+                    ))}
+                </span>
               </li>
             ))}
           </ul>

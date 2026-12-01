@@ -3,6 +3,7 @@ import { eq, and } from "drizzle-orm";
 import * as s from "@/db/schema";
 import { computeReadiness } from "@/lib/analytics/readiness";
 import { computeInsights } from "@/lib/analytics/insights";
+import { setRequirement } from "@/lib/analytics/plan";
 import { answerQuestion } from "@/lib/analytics/questions";
 import { getDashboard } from "@/lib/analytics/views";
 import { commitDraft } from "@/lib/ledger/commit";
@@ -100,5 +101,49 @@ describe("tomorrow's readiness (canonical scenario)", () => {
     await useBleach(a.session.id);
     expect((await computeReadiness(db(), a.session.id)).status).toBe("AT_RISK");
     expect((await computeReadiness(db(), b.session.id)).status).toBe("COVERED");
+  });
+});
+
+describe("which bookings are at risk tomorrow", () => {
+  const tomorrowsServices = (sessionId: string) => db().select().from(s.services).where(eq(s.services.sessionId, sessionId)).orderBy(s.services.reference);
+
+  it("names both lightening bookings when bleach is 80 g short, and changes nothing", async () => {
+    const { session } = await newSession();
+    // Two lightening bookings at 11:00 and 15:00, each needing 100 g bleach, with 120 g in stock.
+    await setRequirement(db(), session.id, { serviceType: "Lightening", productId: "p_bleach", quantity: "100" });
+    const before = await tomorrowsServices(session.id);
+    expect(bleach(await computeReadiness(db(), session.id))).toMatchObject({ required: "200", available: "120", shortage: "80" });
+
+    const a = await answerQuestion(db(), session.id, { kind: "AT_RISK_BOOKINGS" });
+    expect(a.title).toBe("Bookings at risk");
+    expect(a.answer).toBe("2 bookings tomorrow are at risk: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220). Bleach powder is about 80 g short.");
+    expect(a.evidence.map((e) => [e.label, e.value])).toEqual([
+      ["11:00 AM · service 219", "Lightening"],
+      ["3:00 PM · service 220", "Lightening"],
+      ["Bleach powder", "About 80 g short"],
+    ]);
+    expect(a.evidence[0].detail).toBe("Needs bleach powder, which is short");
+
+    expect(await tomorrowsServices(session.id)).toEqual(before);
+    expect(await balance(session.id, S.productCode)).toBe("120");
+  });
+
+  it("says no booking is at risk when everything needed is covered", async () => {
+    const { session } = await newSession();
+    const a = await answerQuestion(db(), session.id, { kind: "AT_RISK_BOOKINGS" });
+    expect(a.title).toBe("Nothing at risk");
+    expect(a.answer).toBe("No booking is at risk tomorrow. Recorded stock covers every booked appointment.");
+    expect(a.evidence).toEqual([]);
+  });
+
+  it("says bookings without estimates can't be checked, instead of calling them safe", async () => {
+    const { session } = await newSession();
+    await db().delete(s.serviceMaterialRequirements).where(and(eq(s.serviceMaterialRequirements.sessionId, session.id), eq(s.serviceMaterialRequirements.serviceType, "Lightening")));
+    const a = await answerQuestion(db(), session.id, { kind: "AT_RISK_BOOKINGS" });
+    expect(a.title).toBe("Needs checking");
+    expect(a.answer).toBe(
+      "We can't check 2 bookings yet, because Lightening has no material estimates: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220).",
+    );
+    expect(a.answer).not.toContain("No booking is at risk");
   });
 });
