@@ -5,9 +5,10 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const OUT = path.join(HERE, "overlays");
+const OUT = path.join(HERE, process.env.DEMO_OVERLAYS ?? "overlays");
 mkdirSync(OUT, { recursive: true });
-const T = JSON.parse(readFileSync(path.join(HERE, "timeline.json"), "utf8"));
+const T = JSON.parse(readFileSync(path.join(HERE, process.env.DEMO_TIMELINE ?? "timeline.json"), "utf8"));
+const K = T.cards ?? {};   // optional per-timeline card text
 const FONT = path.resolve(HERE, "../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");
 // Embedded as a data URL: Chrome blocks file:// fonts on a setContent page.
 const FONT_DATA = readFileSync(FONT).toString("base64");
@@ -32,22 +33,22 @@ for (const [i, text] of headlines.entries()) {
 await render("intro.png", `<div style="height:1080px;display:flex;flex-direction:column;justify-content:center;padding:0 170px;background:#F7F7F2">
   <div style="display:flex;align-items:center;gap:20px"><div style="width:78px;height:78px;border-radius:22px;background:#194D43;color:#fff;font-size:50px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
   <div style="font-size:60px;font-weight:800;color:#194D43;letter-spacing:-0.02em">BoloStock</div></div>
-  <div style="margin-top:54px;font-size:112px;line-height:1.02;font-weight:800;color:#1D302A;letter-spacing:-0.035em">Are we ready<br>for tomorrow?</div>
-  <div style="margin-top:40px;font-size:40px;font-weight:600;color:#4F5D57">Saluna Studio, a sample salon. Two lightening clients are booked for tomorrow.</div></div>`, false);
+  <div style="margin-top:54px;font-size:112px;line-height:1.02;font-weight:800;color:#1D302A;letter-spacing:-0.035em">${K.intro_title ?? "Are we ready<br>for tomorrow?"}</div>
+  <div style="margin-top:40px;font-size:40px;font-weight:600;color:#4F5D57">${K.intro_sub ?? "Saluna Studio, a sample salon. Two lightening clients are booked for tomorrow."}</div></div>`, false);
 
 // End card (opaque).
 await render("end.png", `<div style="height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:#F7F7F2">
   <div style="display:flex;align-items:center;gap:26px"><div style="width:120px;height:120px;border-radius:30px;background:#194D43;color:#fff;font-size:76px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
   <div style="font-size:108px;font-weight:800;color:#194D43;letter-spacing:-0.03em">BoloStock</div></div>
-  <div style="font-size:50px;font-weight:700;color:#1D302A">Your stock, made simple.</div>
-  <div style="font-size:40px;font-weight:500;color:#4F5D57">Know what tomorrow needs. Before tomorrow begins.</div>
+  <div style="font-size:50px;font-weight:700;color:#1D302A">${K.end_line1 ?? "Your stock, made simple."}</div>
+  <div style="font-size:40px;font-weight:500;color:#4F5D57">${K.end_line2 ?? "Know what tomorrow needs. Before tomorrow begins."}</div>
   <div style="margin-top:26px;font-size:32px;font-weight:700;color:#194D43;background:#E3EEE8;padding:16px 32px;border-radius:999px">Try it: bolostock.vercel.app/demo</div></div>`, false);
 
 // Poster: the business insight, readable at thumbnail size.
 await render("poster.png", `<div style="height:1080px;background:#F7F7F2;padding:90px 110px;display:flex;flex-direction:column;justify-content:space-between">
   <div><div style="display:flex;align-items:center;gap:18px"><div style="width:72px;height:72px;border-radius:20px;background:#194D43;color:#fff;font-size:46px;font-weight:800;display:flex;align-items:center;justify-content:center">b</div>
   <div style="font-size:54px;font-weight:800;color:#194D43">BoloStock</div><div style="margin-left:18px;font-size:30px;font-weight:700;color:#194D43;background:#E3EEE8;padding:10px 22px;border-radius:999px">Product demo · 1 min</div></div>
-  <div style="margin-top:56px;font-size:92px;line-height:1.05;font-weight:800;color:#1D302A;letter-spacing:-0.03em">One spoken entry.<br>Tomorrow's problem, seen today.</div></div>
+  <div style="margin-top:56px;font-size:92px;line-height:1.05;font-weight:800;color:#1D302A;letter-spacing:-0.03em">${K.poster_title ?? "One spoken entry.<br>Tomorrow's problem, seen today."}</div></div>
   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px">
   ${[["2", "appointments tomorrow", "#fff", "#1D302A"], ["100 g", "bleach needed", "#fff", "#1D302A"], ["80 g", "recorded", "#fff", "#1D302A"], ["20 g", "short", "#F7E7CB", "#7A4B06"]]
     .map(([n, l, bg, c]) => `<div style="background:${bg};border:2px solid #E2E4DC;border-radius:32px;padding:38px 40px"><div style="font-size:96px;font-weight:800;color:${c};letter-spacing:-0.03em">${n}</div><div style="font-size:34px;font-weight:600;color:#4F5D57;margin-top:6px">${l}</div></div>`)
