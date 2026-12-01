@@ -32,7 +32,6 @@ Your recordings stay on this computer: `voice/` is git-ignored and never pushed.
 
 The walkthrough only includes workflows the live app supports when it's captured. If one isn't ready, its line is left out rather than faked.
 
-## Already on file
+## Already on file (confirmed as Hasmitha's voice, 1 Dec 2026)
 `voice/bleach.opus` ("Priya used 40 grams of bleach powder for service 218.") and `voice/what-to-do.opus`
-("What should I do?") are used in the current 59.7 s demo. Please confirm whether those are your own voice. If they are
-someone else's, they won't be presented as yours.
+("What should I do?") are used in the current 59.7 s demo, and can also be used in the walkthrough.
