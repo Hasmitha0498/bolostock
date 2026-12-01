@@ -129,8 +129,8 @@ test("E2E 3: safety and isolation", async ({ page, browser }) => {
 
 test("Landing page explains BoloStock and leads into the salon demo @mobile", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Know what you can deliver");
-  await expect(page.getByRole("heading", { name: "Shared stock leaks money quietly." })).toBeAttached();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Run your salon stock.");
+  await expect(page.getByRole("heading", { name: "Busy salons lose track of shared stock." })).toBeAttached();
   await expect(page.getByRole("heading", { name: "No new tool to learn. Just talk." })).toBeAttached();
   const snapshot = page.getByTestId("landing-snapshot");
   await snapshot.scrollIntoViewIfNeeded();
@@ -340,4 +340,16 @@ test("Talk to BoloStock: one assistant on every screen, typed or spoken, nothing
   await page.goto("/demo?say=What%20should%20I%20order%3F");
   await expect(panel.getByTestId("assistant-text")).toHaveValue("What should I order?");
   await expect(page).toHaveURL(/\/demo$/);
+});
+
+test("Landing: a use-case sentence opens the live demo with it ready to send, never sent for you @mobile", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("hero-watch")).toHaveAttribute("href", "#see-it");
+  const first = page.getByTestId("use-case-try").first();
+  const sentence = (await first.innerText()).replace(/[\u201c\u201d]/g, "").trim();
+  await first.click();
+  await page.waitForURL(/\/demo$/);
+  const panel = page.getByTestId("assistant");
+  await expect(panel.getByTestId("assistant-text")).toHaveValue(sentence);
+  await expect(panel.getByTestId("assistant-answer")).toHaveCount(0);
 });
