@@ -8,6 +8,7 @@ import { answerQuestion } from "@/lib/analytics/questions";
 import { getDashboard } from "@/lib/analytics/views";
 import { commitDraft } from "@/lib/ledger/commit";
 import { prepareDraft } from "@/lib/ledger/prepare";
+import { commitReversal, prepareUndoDraft } from "@/lib/ledger/reverse";
 import { READINESS_SCENARIO as S, scenarioExpectations } from "@/lib/demo/scenario";
 import { balance, closeDb, db, key, newSession } from "./helpers";
 
@@ -116,7 +117,7 @@ describe("which bookings are at risk tomorrow", () => {
 
     const a = await answerQuestion(db(), session.id, { kind: "AT_RISK_BOOKINGS" });
     expect(a.title).toBe("Bookings at risk");
-    expect(a.answer).toBe("2 bookings tomorrow are at risk: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220). Bleach powder is about 80 g short.");
+    expect(a.answer).toBe("2 bookings tomorrow are at risk: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220). Bleach powder is about 80 g short. These bookings share the same stock, so BoloStock doesn't pick one: whichever is served last may run short.");
     expect(a.evidence.map((e) => [e.label, e.value])).toEqual([
       ["11:00 AM · service 219", "Lightening"],
       ["3:00 PM · service 220", "Lightening"],
@@ -145,5 +146,49 @@ describe("which bookings are at risk tomorrow", () => {
       "We can't check 2 bookings yet, because Lightening has no material estimates: Lightening at 11:00 AM (service 219) and Lightening at 3:00 PM (service 220).",
     );
     expect(a.answer).not.toContain("No booking is at risk");
+  });
+});
+
+/**
+ * Bookings create demand; recorded use is consumption. They must never both count for the same appointment.
+ * Expected values are worked out by hand from the fixed sample salon: bleach 120 g, bookings 219 and 220 tomorrow,
+ * 50 g each.
+ */
+describe("bookings and recorded use are never counted twice", () => {
+  it("use recorded against tomorrow's booking 219 makes it done: 80 g recorded, only 220 needs 50 g, 30 g to spare", async () => {
+    const { session } = await newSession();
+    const d = await prepareDraft(db(), session.id, {
+      intent: "CONSUME", source: "MANUAL", actorName: "Priya", serviceReference: "219",
+      lines: [{ productId: "p_bleach", quantity: 40, unit: "g" }],
+    });
+    await commitDraft(db(), session.id, d.draftId, key());
+    const r = await computeReadiness(db(), session.id);
+    expect(r.alreadyRecorded).toEqual(["219"]);
+    expect(r.summary).toContain("Service 219 already has its use recorded, so it isn't counted again.");
+    expect(r.services).toEqual([{ serviceType: "Lightening", appointments: 1, references: ["220"], hasEstimates: true }]);
+    expect(bleach(r)).toMatchObject({ available: "80", required: "50", shortage: "0", surplus: "30" });
+    expect(r.status).toBe("COVERED");
+  });
+
+  it("undoing that use puts booking 219's demand back: 120 g recorded, 100 g needed, 20 g to spare", async () => {
+    const { session } = await newSession();
+    const d = await prepareDraft(db(), session.id, {
+      intent: "CONSUME", source: "MANUAL", actorName: "Priya", serviceReference: "219",
+      lines: [{ productId: "p_bleach", quantity: 40, unit: "g" }],
+    });
+    await commitDraft(db(), session.id, d.draftId, key());
+    const undo = await prepareUndoDraft(db(), session.id, { kind: "UNDO", source: "SIMULATOR", transcript: null, requestId: null });
+    await commitReversal(db(), session.id, undo!.draftId);
+    const r = await computeReadiness(db(), session.id);
+    expect(r.alreadyRecorded).toEqual([]);
+    expect(bleach(r)).toMatchObject({ available: "120", required: "100", surplus: "20" });
+  });
+
+  it("use recorded today for today's service 218 doesn't change tomorrow's demand (100 g), only the stock (80 g)", async () => {
+    const { session } = await newSession();
+    await useBleach(session.id);
+    const r = await computeReadiness(db(), session.id);
+    expect(r.alreadyRecorded).toEqual([]);
+    expect(bleach(r)).toMatchObject({ available: "80", required: "100", shortage: "20" });
   });
 });

@@ -1,29 +1,27 @@
 import Link from "next/link";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import {
   ArrowRight,
+  CalendarPlus,
   CalendarClock,
-  BadgeIndianRupee,
-  ClipboardList,
-  Ear,
-  Hammer,
-  Hotel,
-  MessageCircleQuestion,
+  Check,
+  ClipboardCheck,
+  Hand,
   Mic,
+  PackageMinus,
   PencilLine,
+  Play,
   Receipt,
   ShieldCheck,
   ShoppingBag,
-  Sparkle,
-  TrafficCone,
+  TriangleAlert,
   Users,
-  UtensilsCrossed,
   X,
-  Check,
 } from "lucide-react";
 import { getDashboard } from "@/lib/analytics/views";
 import { getDb } from "@/lib/db/client";
 import { getCurrentSession } from "@/lib/demo/current";
-import { getVoiceStatus } from "@/lib/integrations/voice";
 import { formatRupees } from "@/lib/format";
 import { Logo } from "@/components/layout/logo";
 import { HeroStory } from "@/components/landing/hero-story";
@@ -35,7 +33,7 @@ import { PRODUCT_DEMO } from "@/components/landing/videos";
 import { ShelfIllustration } from "@/components/landing/shelf-illustration";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { absolute: "BoloStock: know what you can deliver before tomorrow begins" } };
+export const metadata = { title: { absolute: "BoloStock: run your salon stock, just say it" } };
 
 async function liveSnapshot() {
   try {
@@ -47,27 +45,42 @@ async function liveSnapshot() {
   }
 }
 
+/** The product demo's captions as plain text, so the video can be read as well as watched. */
+async function demoTranscript(): Promise<string[]> {
+  try {
+    const vtt = await readFile(path.join(process.cwd(), "public", PRODUCT_DEMO.captions), "utf8");
+    return vtt
+      .split(/\n\s*\n/)
+      .map((cue) => cue.split("\n").filter((l) => l && !l.includes("-->") && l !== "WEBVTT").join(" ").trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+/** A sentence ready to send in the live demo (never sent for you). */
+const tryIt = (sentence: string) => `/demo?say=${encodeURIComponent(sentence)}`;
+
 const PROBLEMS = [
-  { icon: Users, title: "Many hands, one shelf", text: "Several people dip into the same colour, developer and serum all day long." },
-  { icon: PencilLine, title: "Nobody stops to write it down", text: "Forms and stock apps take too long in the middle of a service, so entries get skipped." },
-  { icon: BadgeIndianRupee, title: "So money leaks quietly", text: "Orders come too late or too big, waste goes unnoticed, and nobody knows what a service really costs." },
+  { icon: Hand, title: "Hands are busy", text: "Stylists are mid-service. Nobody stops to open an app and type what they used." },
+  { icon: PencilLine, title: "Entries get missed", text: "So the record drifts from the shelf, and nobody knows what is really left." },
+  { icon: TriangleAlert, title: "Shortages hit appointments", text: "You find out bleach is short when the client is already in the chair, and the supplier takes three days." },
 ];
 
 const STEPS = [
-  { n: "1", title: "Say it", text: "“Priya used 40 grams of bleach powder for service 218.”" },
-  { n: "2", title: "Check it", text: "BoloStock shows what it understood. Nothing is saved until you confirm." },
-  { n: "3", title: "It's recorded", text: "Bleach powder goes from 120 g to 80 g, with its cost added to service 218." },
-  { n: "4", title: "See tomorrow", text: "Two lightening appointments need about 100 g. You're about 20 g short, so you know what to check today." },
+  { icon: Mic, title: "Speak", text: "Say it the way you would tell a colleague: “We used 40 grams of bleach powder.”" },
+  { icon: ClipboardCheck, title: "Review", text: "BoloStock shows what it understood: the product, the amount, the cost. Fix anything that's wrong." },
+  { icon: ShieldCheck, title: "Confirm", text: "Nothing changes until you press Confirm. Every change is kept in your history." },
+  { icon: CalendarClock, title: "See the impact", text: "Stock updates, and tomorrow's appointments are checked again: 80 g left, 100 g needed, about 20 g short." },
 ];
 
-const GAINS = [
-  { icon: CalendarClock, title: "See tomorrow's problem today", text: "Booked services are checked against recorded stock, so a shortage shows up before the customer arrives." },
-  { icon: ShoppingBag, title: "Order before you run out", text: "Based on how fast you really use each product and how long your supplier takes." },
-  { icon: MessageCircleQuestion, title: "Ask before you say yes", text: "“Can we take one more appointment?” A what-if answer, without booking anything." },
-  { icon: BadgeIndianRupee, title: "See where money leaks", text: "Waste and slow-moving stock, in rupees, from your own records." },
-  { icon: Receipt, title: "Know what each service costs", text: "Product cost for every service, worked out automatically." },
-  { icon: ClipboardList, title: "Catch missed entries", text: "A service with nothing recorded gets flagged while it's still fresh." },
-  { icon: Ear, title: "Catch misheard numbers", text: "If an amount is far from normal, BoloStock asks you to check before saving." },
+const USE_CASES = [
+  { icon: CalendarPlus, title: "Add tomorrow's bookings", sentence: "Add three hair colour appointments tomorrow at 11, 2 and 5.", text: "Each booking is shown with its time before it's added, and tomorrow's needs update." },
+  { icon: PackageMinus, title: "Record what we used", sentence: "We used 40 grams of bleach powder.", text: "One sentence, several products at once. Packs convert for you: 1 tin is 500 g." },
+  { icon: CalendarClock, title: "Can I handle tomorrow?", sentence: "Can I handle all tomorrow's appointments?", text: "Booked services against recorded stock, product by product, with the gap in grams." },
+  { icon: TriangleAlert, title: "What is running low?", sentence: "What is running low?", text: "Products that will run out before your supplier can deliver, and which bookings are at risk." },
+  { icon: ShoppingBag, title: "What should I buy?", sentence: "What should I buy?", text: "Suggested amounts from how fast you really use each product and how long the supplier takes." },
+  { icon: Users, title: "Can I take another appointment?", sentence: "Can I take another lightening appointment tomorrow?", text: "A what-if answer before you say yes. Nothing is booked." },
 ];
 
 const TEAM = [
@@ -76,17 +89,8 @@ const TEAM = [
   { name: "Sai Darshan", role: "Business Analyst, Jar Gold" },
 ];
 
-const INDUSTRIES = [
-  { icon: Sparkle, label: "Salons and spas" },
-  { icon: Hammer, label: "Workshops and garages" },
-  { icon: Hotel, label: "Hotels and housekeeping" },
-  { icon: TrafficCone, label: "Construction sites" },
-  { icon: UtensilsCrossed, label: "Cafés and kitchens" },
-];
-
 export default async function LandingPage() {
-  const [snapshot, voice] = [await liveSnapshot(), await getVoiceStatus()];
-  const voiceLive = voice.live.available;
+  const [snapshot, transcript] = await Promise.all([liveSnapshot(), demoTranscript()]);
 
   return (
     <div className="min-h-dvh bg-oat text-charcoal">
@@ -97,13 +101,12 @@ export default async function LandingPage() {
             <Logo compact />
           </Link>
           <nav aria-label="Page" className="hidden items-center gap-6 text-sm font-semibold text-muted-strong md:flex">
-            <a href="#see-it" className="hover:text-forest">See it in action</a>
-            <a href="#problem" className="hover:text-forest">The problem</a>
+            <a href="#see-it" className="hover:text-forest">Watch the demo</a>
             <a href="#how" className="hover:text-forest">How it works</a>
-            <a href="#results" className="hover:text-forest">What you get</a>
+            <a href="#use-cases" className="hover:text-forest">What you can do</a>
           </nav>
           <Link href="/demo" className="btn btn-primary min-h-11 px-4 text-sm sm:text-base" data-testid="header-demo">
-            Open the demo
+            Try the live demo
           </Link>
         </div>
       </header>
@@ -111,29 +114,40 @@ export default async function LandingPage() {
       <main id="main">
         {/* Hero */}
         <div className="dot-grid relative overflow-hidden">
-        <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:pb-24 lg:pt-16">
-          <div>
-            <p className="label-caps text-forest-soft">Voice-first stock tracking for small businesses</p>
-            <h1 className="mt-3 text-[2.4rem] font-extrabold leading-[1.05] tracking-tight sm:text-[2.75rem] lg:text-[2.85rem] xl:text-[3rem]">
-              Know what you can deliver
-              <span className="block text-forest">before tomorrow begins.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-strong sm:text-xl">
-              Tell BoloStock what was used, in one sentence. It keeps the stock record and checks it against tomorrow&apos;s bookings,
-              so you see a shortage while there is still time to act.
-            </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link href="/demo" className="btn btn-primary px-6 text-lg" data-testid="hero-demo">
-                Open the salon demo <ArrowRight className="size-5" aria-hidden />
+          <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:pb-20 lg:pt-16">
+            <div>
+              <p className="label-caps text-forest-soft">Voice-first stock for salons</p>
+              <h1 className="mt-3 text-[2.5rem] font-extrabold leading-[1.04] tracking-tight sm:text-[3rem] lg:text-[3.25rem]">
+                Run your salon stock.
+                <span className="block text-forest">Just say it.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-strong sm:text-xl">
+                Keep track of what you use, check tomorrow&apos;s appointments, and know what to buy. All by speaking.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <Link href="/demo" className="btn btn-primary px-6 text-lg" data-testid="hero-demo">
+                  Try the live demo <ArrowRight className="size-5" aria-hidden />
+                </Link>
+                <a href="#see-it" className="btn btn-secondary px-6 text-lg" data-testid="hero-watch">
+                  <Play className="size-5 fill-current" aria-hidden /> Watch {PRODUCT_DEMO.clock} demo
+                </a>
+              </div>
+              <Link
+                href={tryIt("Can I handle all tomorrow's appointments?")}
+                className="group mt-6 inline-flex max-w-full items-center gap-3 rounded-full border border-line bg-surface py-2 pl-2 pr-4 shadow-sm hover:border-forest"
+                data-testid="hero-example"
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-forest text-white">
+                  <Mic className="size-4" aria-hidden />
+                </span>
+                <span className="min-w-0 text-[0.98rem]">
+                  Try saying <span className="font-semibold text-forest">&ldquo;Can I handle all tomorrow&apos;s appointments?&rdquo;</span>
+                </span>
               </Link>
-              <a href="#how" className="btn btn-secondary px-6 text-lg">
-                See how it works
-              </a>
+              <p className="mt-3 text-sm text-muted-strong">No sign-up. A sample salon is ready for you.</p>
             </div>
-            <p className="mt-3 text-sm text-muted-strong">No sign-up. A sample salon is ready for you.</p>
-          </div>
-          <HeroStory />
-        </section>
+            <HeroStory />
+          </section>
         </div>
 
         {/* Product demo: the real app, recorded on the live site */}
@@ -151,11 +165,20 @@ export default async function LandingPage() {
             </div>
             <p className="mx-auto mt-4 max-w-2xl text-center text-sm text-muted-strong">
               Recorded on the live site: a spoken entry is understood, checked, confirmed and saved, and tomorrow&apos;s plan updates.
-              Waiting time is sped up.
             </p>
+            {transcript.length > 0 && (
+              <details className="mx-auto mt-4 max-w-2xl rounded-2xl border border-line bg-oat px-4 py-3 text-sm" data-testid="demo-transcript">
+                <summary className="cursor-pointer font-semibold text-forest">Read the transcript</summary>
+                <ul className="mt-3 space-y-1.5 text-muted-strong">
+                  {transcript.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
             <div className="mt-6 flex justify-center">
               <Link href="/demo" className="btn btn-primary px-6" data-testid="see-it-demo">
-                Try the live salon demo <ArrowRight className="size-5" aria-hidden />
+                Try the live demo <ArrowRight className="size-5" aria-hidden />
               </Link>
             </div>
           </div>
@@ -169,9 +192,10 @@ export default async function LandingPage() {
             <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.1fr]">
               <Reveal>
                 <p className="label-caps text-coral-ink">The problem</p>
-                <h2 className="mt-2 max-w-xl text-3xl font-extrabold tracking-tight sm:text-4xl">Shared stock leaks money quietly.</h2>
+                <h2 className="mt-2 max-w-xl text-3xl font-extrabold tracking-tight sm:text-4xl">Busy salons lose track of shared stock.</h2>
                 <p className="mt-3 max-w-lg text-lg text-muted-strong">
-                  In a salon, a dozen small amounts leave the shelf every day. Nobody writes them down, so nobody knows what is really left or where the money went.
+                  Many people take small amounts from the same shelf all day. The record falls behind, and a shortage only shows up when it
+                  disrupts an appointment.
                 </p>
               </Reveal>
               <Reveal delay={150}>
@@ -183,7 +207,7 @@ export default async function LandingPage() {
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {PROBLEMS.map((p, i) => (
                 <Reveal key={p.title} delay={i * 120}>
-                  <div className="h-full rounded-[1.25rem] border border-line bg-surface p-6 transition hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-28px_rgba(25,77,67,0.45)]">
+                  <div className="h-full rounded-[1.25rem] border border-line bg-surface p-6">
                     <span className="flex size-11 items-center justify-center rounded-xl bg-coral">
                       <p.icon className="size-6 text-coral-ink" aria-hidden />
                     </span>
@@ -193,36 +217,91 @@ export default async function LandingPage() {
                 </Reveal>
               ))}
             </div>
+          </div>
+        </section>
 
-            {/* Concept film: the story behind the product (submitted on YouTube) */}
-            <div className="mt-14 grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]" aria-labelledby="story-title">
-              <div>
-                <p className="label-caps text-muted-strong">Concept film</p>
-                <h3 id="story-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  Why we built BoloStock
-                </h3>
-                <p className="mt-3 max-w-md text-lg text-muted-strong">
-                  The problem behind shared stock, and why we wanted a simpler way to manage it.
-                </p>
-              </div>
-              <ConceptFilm />
+        {/* How it works */}
+        <section id="how" className="scroll-mt-20 border-y border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <Reveal>
+              <p className="label-caps text-forest-soft">How it works</p>
+              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Speak, review, confirm. Then see what it means.</h2>
+            </Reveal>
+            <ol className="relative mt-10 grid gap-6 md:grid-cols-4">
+              <span aria-hidden className="absolute left-6 right-6 top-6 hidden h-0.5 bg-sage-strong md:block" />
+              {STEPS.map((s, i) => (
+                <Reveal key={s.title} delay={i * 120}>
+                  <li className="relative">
+                    <span className="relative z-10 flex size-12 items-center justify-center rounded-full bg-forest text-white">
+                      <s.icon className="size-5" aria-hidden />
+                    </span>
+                    <h3 className="mt-4 text-lg font-bold">
+                      {i + 1}. {s.title}
+                    </h3>
+                    <p className="mt-1.5 text-muted-strong">{s.text}</p>
+                  </li>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Use cases, each with a sentence ready to try */}
+        <section id="use-cases" aria-labelledby="use-cases-title" className="scroll-mt-20">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <Reveal>
+              <p className="label-caps text-forest-soft">What you can do</p>
+              <h2 id="use-cases-title" className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Everyday salon questions, answered from your own records
+              </h2>
+              <p className="mt-3 max-w-2xl text-lg text-muted-strong">
+                Tap a sentence to open the live demo with it ready. You send it yourself, by voice or by typing.
+              </p>
+            </Reveal>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {USE_CASES.map((u, i) => (
+                <Reveal key={u.title} delay={(i % 3) * 100}>
+                  <div className="flex h-full flex-col rounded-[1.25rem] border border-line bg-surface p-6">
+                    <span className="flex size-11 items-center justify-center rounded-xl bg-sage text-forest">
+                      <u.icon className="size-6" aria-hidden />
+                    </span>
+                    <h3 className="mt-4 text-lg font-bold">{u.title}</h3>
+                    <p className="mt-1.5 flex-1 text-muted-strong">{u.text}</p>
+                    <Link
+                      href={tryIt(u.sentence)}
+                      className="mt-4 inline-flex items-start gap-2 rounded-2xl bg-oat p-3 text-[0.95rem] font-semibold text-forest hover:bg-sage"
+                      data-testid="use-case-try"
+                    >
+                      <Mic className="mt-0.5 size-4 shrink-0" aria-hidden />
+                      <span>&ldquo;{u.sentence}&rdquo;</span>
+                    </Link>
+                  </div>
+                </Reveal>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* Why voice */}
+        {/* Benefits */}
         <section className="bg-forest text-white">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
             <Reveal>
-              <p className="label-caps text-white/70">Why voice</p>
+              <p className="label-caps text-white/70">Why it helps</p>
               <p className="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-white/90">
-                <span lang="hi">Bolo</span> means &ldquo;speak&rdquo; in Hindi. That&apos;s the whole idea.
+                <span lang="hi">Bolo</span> means &ldquo;speak&rdquo; in Hindi.
               </p>
               <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">No new tool to learn. Just talk.</h2>
-              <p className="mt-4 max-w-lg text-lg text-white/85">
-                Your team already knows how to say what they did. BoloStock understands the products, amounts and units in one sentence,
-                and turns it into a clean record, even with busy hands in the middle of a service.
-              </p>
+              <ul className="mt-6 space-y-3 text-lg text-white/90">
+                {[
+                  { icon: ShieldCheck, text: "You stay in control. Nothing is saved until a person confirms." },
+                  { icon: Receipt, text: "Every number can be checked: tap any alert to see how it was worked out." },
+                  { icon: PencilLine, text: "Easy to fix. Corrections and undo keep the original in your history." },
+                ].map((b) => (
+                  <li key={b.text} className="flex gap-3">
+                    <b.icon className="mt-1 size-5 shrink-0 text-white/80" aria-hidden /> {b.text}
+                  </li>
+                ))}
+              </ul>
             </Reveal>
             <Reveal delay={150}>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -239,7 +318,7 @@ export default async function LandingPage() {
                 <div className="rounded-[1.25rem] bg-white p-5 text-charcoal">
                   <p className="font-bold text-forest">With BoloStock</p>
                   <ul className="mt-3 space-y-2.5">
-                    {["Tap and say one sentence", "Several products at once", "Packs converted for you: 2 tubes = 200 g", "Check, confirm, done", "Anyone on the team can do it"].map((t) => (
+                    {["Say one sentence", "Several products at once", "Packs converted for you", "Check, confirm, done", "Anyone on the team can do it"].map((t) => (
                       <li key={t} className="flex gap-2">
                         <Check className="mt-0.5 size-5 shrink-0 text-forest" aria-hidden /> {t}
                       </li>
@@ -251,168 +330,76 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {/* How it works */}
-        <section id="how" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <Reveal>
-              <p className="label-caps text-forest-soft">How it works</p>
-              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">From one sentence to a better decision</h2>
-            </Reveal>
-            <ol className="relative mt-10 grid gap-6 md:grid-cols-4">
-              <span aria-hidden className="absolute left-6 right-6 top-6 hidden h-0.5 bg-sage-strong md:block" />
-              {STEPS.map((s, i) => (
-                <Reveal key={s.n} delay={i * 120}>
-                  <li className="relative">
-                    <span className="relative z-10 flex size-12 items-center justify-center rounded-full bg-forest text-lg font-extrabold text-white">{s.n}</span>
-                    <h3 className="mt-4 text-lg font-bold">{s.title}</h3>
-                    <p className="mt-1.5 text-muted-strong">{s.text}</p>
-                  </li>
-                </Reveal>
-              ))}
-            </ol>
+        {/* Concept film: the story behind the product (submitted on YouTube) */}
+        <section aria-labelledby="story-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]">
+            <div>
+              <p className="label-caps text-muted-strong">Concept film</p>
+              <h2 id="story-title" className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                Why we built BoloStock
+              </h2>
+              <p className="mt-3 max-w-md text-lg text-muted-strong">The problem behind shared stock, and why we wanted a simpler way to manage it.</p>
+            </div>
+            <ConceptFilm />
           </div>
         </section>
 
-        {/* What you get */}
-        <section id="results" className="scroll-mt-20 border-y border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <Reveal>
-              <p className="label-caps text-forest-soft">What you get</p>
-              <h2 className="mt-2 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl">Every entry feeds tomorrow&apos;s decisions</h2>
-              <p className="mt-3 max-w-2xl text-lg text-muted-strong">
-                The more your team says, the clearer the picture gets. Each alert explains what happened, why it matters and what to do.
+        {/* Try it yourself */}
+        <section id="demo" className="scroll-mt-20 px-4 pb-16 sm:px-6">
+          <div className="mx-auto grid max-w-6xl gap-8 rounded-[2rem] bg-sage p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+            <div>
+              <p className="label-caps text-forest">No sign-up</p>
+              <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Try it yourself</h2>
+              <p className="mt-3 text-lg text-charcoal">
+                Saluna Studio is a sample salon with 10 products, 4 stylists, tomorrow&apos;s bookings and 30 days of history. What you do there is
+                real: real records and real calculations, in your own copy that nobody else sees. Reset it any time.
               </p>
-            </Reveal>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {GAINS.map((g, i) => (
-                <Reveal key={g.title} delay={(i % 3) * 100}>
-                  <div className="h-full rounded-[1.25rem] border border-line bg-surface p-6 transition hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-[0_20px_40px_-28px_rgba(25,77,67,0.45)]">
-                    <span className="flex size-11 items-center justify-center rounded-xl bg-sage text-forest">
-                      <g.icon className="size-6" aria-hidden />
-                    </span>
-                    <h3 className="mt-4 text-lg font-bold">{g.title}</h3>
-                    <p className="mt-1.5 text-muted-strong">{g.text}</p>
-                  </div>
-                </Reveal>
-              ))}
+              <Link href="/demo" className="btn btn-primary mt-6 w-full text-lg sm:w-auto sm:px-8" data-testid="demo-cta">
+                Try the live demo <ArrowRight className="size-5" aria-hidden />
+              </Link>
             </div>
-          </div>
-        </section>
-
-        {/* Demo */}
-        <section id="demo" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <div className="grid gap-10 rounded-[2rem] bg-sage p-6 sm:p-10 lg:grid-cols-[1fr_1fr]">
-              <Reveal>
-                <p className="label-caps text-forest">Live demo</p>
-                <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">See it working in a salon</h2>
-                <p className="mt-3 text-lg text-charcoal">
-                  Saluna Studio is a sample salon with 10 products, 4 stylists and 30 days of history. What you do there is real: real records and
-                  real calculations, in your own copy that nobody else sees.
-                </p>
-                {snapshot && (
-                  <dl className="mt-6 grid grid-cols-3 gap-3" data-testid="landing-snapshot">
-                    <div className="rounded-2xl bg-surface p-4">
-                      <dt className="text-sm text-muted-strong">Products</dt>
-                      <dd className="text-2xl font-extrabold text-forest">{snapshot.products}</dd>
-                    </div>
-                    <div className="rounded-2xl bg-surface p-4">
-                      <dt className="text-sm text-muted-strong">Things to do</dt>
-                      <dd className="text-2xl font-extrabold text-amber-ink">{snapshot.todo}</dd>
-                    </div>
-                    <div className="rounded-2xl bg-surface p-4">
-                      <dt className="text-sm text-muted-strong">Needs a look</dt>
-                      <dd className="text-2xl font-extrabold text-forest">{formatRupees(snapshot.money)}</dd>
-                    </div>
-                  </dl>
-                )}
-              </Reveal>
-              <Reveal delay={150}>
-                <h3 className="text-lg font-bold">Try this in 2 minutes</h3>
-                <ol className="mt-4 space-y-3">
-                  {[
-                    "Open the salon and see what needs attention.",
-                    voiceLive ? "Tap Make an entry and say: “Priya used 40 grams of bleach powder for service 218.”" : "Tap Make an entry, then tap the example “Priya used 40 grams of bleach powder…”.",
-                    "Check it and confirm. Bleach goes from 120 g to 80 g, and tomorrow's plan now shows about 20 g short.",
-                    "Open Tomorrow's plan and try “What if we add one more?”",
-                  ].map((t, i) => (
-                    <li key={t} className="flex gap-3 rounded-2xl bg-surface p-4">
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-white">{i + 1}</span>
-                      <span>{t}</span>
-                    </li>
-                  ))}
-                </ol>
-                <Link href="/demo" className="btn btn-primary mt-6 w-full text-lg sm:w-auto sm:px-8" data-testid="demo-cta">
-                  <Mic className="size-5" aria-hidden /> Open the salon demo
-                </Link>
-                {!voiceLive && (
-                  <p className="mt-3 text-sm text-muted-strong">
-                    Voice key not set on this server. Tap an example and the entry is filled in for you, with the same checks.
-                  </p>
-                )}
-              </Reveal>
-            </div>
-          </div>
-        </section>
-
-        {/* Trust */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-          <div className="grid gap-4 md:grid-cols-3">
-            {[
-              { icon: ShieldCheck, title: "You stay in control", text: "Voice suggests the entry. A person checks and confirms it." },
-              { icon: Receipt, title: "Numbers you can check", text: "Tap any alert to see exactly how it was worked out." },
-              { icon: PencilLine, title: "Easy to fix", text: "Corrections keep the original in your history." },
-            ].map((t) => (
-              <div key={t.title} className="flex gap-4 rounded-[1.25rem] border border-line bg-surface p-5">
-                <t.icon className="size-6 shrink-0 text-forest" aria-hidden />
-                <div>
-                  <h3 className="font-bold">{t.title}</h3>
-                  <p className="mt-1 text-muted-strong">{t.text}</p>
+            {snapshot && (
+              <dl className="grid grid-cols-3 gap-3" data-testid="landing-snapshot">
+                <div className="rounded-2xl bg-surface p-4">
+                  <dt className="text-sm text-muted-strong">Products</dt>
+                  <dd className="text-2xl font-extrabold text-forest">{snapshot.products}</dd>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Beyond salons */}
-        <section className="border-t border-line bg-surface">
-          <div className="mx-auto max-w-6xl px-4 py-14 text-center sm:px-6">
-            <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Salon today. Any shared shelf tomorrow.</h2>
-            <p className="mx-auto mt-2 max-w-xl text-muted-strong">Wherever several people use the same supplies, the same sentence works.</p>
-            <ul className="mt-6 flex flex-wrap justify-center gap-2.5">
-              {INDUSTRIES.map((x) => (
-                <li key={x.label} className="flex items-center gap-2 rounded-full border border-line bg-oat px-4 py-2 font-semibold">
-                  <x.icon className="size-4 text-forest" aria-hidden /> {x.label}
-                </li>
-              ))}
-            </ul>
-            <Link href="/demo" className="btn btn-primary mt-8 px-8 text-lg">
-              Open the salon demo <ArrowRight className="size-5" aria-hidden />
-            </Link>
+                <div className="rounded-2xl bg-surface p-4">
+                  <dt className="text-sm text-muted-strong">Things to do</dt>
+                  <dd className="text-2xl font-extrabold text-amber-ink">{snapshot.todo}</dd>
+                </div>
+                <div className="rounded-2xl bg-surface p-4">
+                  <dt className="text-sm text-muted-strong">Needs a look</dt>
+                  <dd className="text-2xl font-extrabold text-forest">{formatRupees(snapshot.money)}</dd>
+                </div>
+              </dl>
+            )}
           </div>
         </section>
 
         {/* Team */}
-        <section aria-labelledby="team-title" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 id="team-title" className="text-center text-2xl font-extrabold tracking-tight sm:text-3xl">
-            The team
-          </h2>
-          <ul className="mx-auto mt-6 grid max-w-4xl gap-4 sm:grid-cols-3">
-            {TEAM.map((m) => (
-              <li key={m.name} className="flex items-center gap-4 rounded-[1.25rem] border border-line bg-surface p-5">
-                <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sage text-lg font-extrabold text-forest">
-                  {m.name
-                    .split(" ")
-                    .map((w) => w[0])
-                    .join("")}
-                </span>
-                <div>
-                  <p className="font-bold">{m.name}</p>
-                  <p className="text-sm text-muted-strong">{m.role}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <section aria-labelledby="team-title" className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+            <h2 id="team-title" className="text-center text-2xl font-extrabold tracking-tight">
+              The team
+            </h2>
+            <ul className="mx-auto mt-6 grid max-w-4xl gap-4 sm:grid-cols-3">
+              {TEAM.map((m) => (
+                <li key={m.name} className="flex items-center gap-4 rounded-[1.25rem] border border-line bg-oat p-5">
+                  <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-sage text-lg font-extrabold text-forest">
+                    {m.name
+                      .split(" ")
+                      .map((w) => w[0])
+                      .join("")}
+                  </span>
+                  <div>
+                    <p className="font-bold">{m.name}</p>
+                    <p className="text-sm text-muted-strong">{m.role}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       </main>
 

@@ -431,7 +431,7 @@ export async function validateInput(
             severity: "error",
             lineIndex: x.preview.index,
             field: "quantity",
-            message: `Only ${qtyText(before, p.baseUnit)} of ${p.shortName} is recorded. This entry would take out ${qtyText(movement.abs(), p.baseUnit)}. Please check the amount.`,
+            message: `Only ${qtyText(before, p.baseUnit)} of ${p.shortName} is recorded. This entry would take out ${qtyText(movement.abs(), p.baseUnit)}. Please check the amount, or record the delivery first if more has arrived.`,
           });
         }
       }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { getProductDetail } from "@/lib/analytics/views";
+import { orderNote } from "@/lib/analytics/replenishment";
 import { getDb } from "@/lib/db/client";
 import { getCurrentSession } from "@/lib/demo/current";
 import { loadCatalog } from "@/lib/ledger/catalog";
@@ -106,6 +107,7 @@ export default async function ProductPage(props: PageProps<"/stock/[id]">) {
                   Suggested order: {r.suggestion.packs} {unitLabel(r.suggestion.packUnit, r.suggestion.packs)} ({formatQty(r.suggestion.baseQuantity, p.baseUnit)})
                 </p>
                 <p className="mt-1 text-[0.95rem]">{r.suggestion.calculation}</p>
+                <p className="mt-1 text-[0.95rem] font-semibold" data-testid="order-note">{orderNote(r.suggestion)}</p>
                 <p className="mt-2 text-sm">This is an estimate for you to review. BoloStock does not place orders.</p>
               </div>
             ) : (

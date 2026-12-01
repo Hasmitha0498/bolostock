@@ -181,6 +181,19 @@ export type InterpretResult =
   | { kind: "ANSWER"; interpretation: VoiceInterpretation; answer: Answer }
   | { kind: "UNSUPPORTED"; interpretation: VoiceInterpretation; answer: UnsupportedAnswer; message: string };
 
+/** Plain words for why nothing happened. Always says that nothing was saved. */
+function unsupportedMessage(code?: string): string {
+  switch (code) {
+    case "PROVIDER_TIMEOUT":
+      return "That took longer than usual to understand. Nothing was saved. Please try again.";
+    case "NO_AUDIO":
+    case "EMPTY_TRANSCRIPT":
+      return "We didn't hear any words. Nothing was saved. Please try again, a little closer to the microphone.";
+    default:
+      return "We couldn't catch that. Nothing was saved. Try again, or type it instead.";
+  }
+}
+
 /** Routes a validated interpretation to the ordinary draft or question services. */
 export async function handleInterpretation(db: Db, sessionId: string, raw: unknown, source: "VOICE" | "SIMULATOR"): Promise<InterpretResult> {
   const parsed = parseAnyVoiceInterpretation(raw);
@@ -189,7 +202,7 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
   }
   const v = parsed.value;
   if (v.status === "UNSUPPORTED" || v.intent === "UNKNOWN" || (v.intent === "ASK" && !v.question)) {
-    return { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "We couldn't catch that. Please try again." };
+    return { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: unsupportedMessage(v.issues?.[0]?.code) };
   }
   if (v.intent === "BOOK") return { kind: "DRAFT", interpretation: v, draft: await prepareBookingDraft(db, sessionId, interpretationToBookingInput(v, source)) };
   if (v.intent === "CANCEL_BOOKING") return { kind: "DRAFT", interpretation: v, draft: await prepareCancelDraft(db, sessionId, interpretationToCancelInput(v, source)) };
