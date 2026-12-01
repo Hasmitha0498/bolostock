@@ -106,9 +106,17 @@ export function applyGuards(input: VoiceInterpretation, context: VoiceContextV1)
   if (input.intent === "BOOK" || input.intent === "CANCEL_BOOKING") return guardPlanChange(input as VoiceInterpretationV1_2, context, issues, blocking);
   if (input.intent === "SET_RECIPE") return guardRecipe(input as VoiceInterpretationV1_2, context, catalogue, issues, blocking);
 
-  // Other contract v1.2 requests (undo, at-risk bookings) are not offered by the prompt yet.
+  if (input.intent === "UNDO") {
+    // Undo is for stock entries. "Cancel the 2 PM appointment" is a booking change, never an undo.
+    if (/\b(appointments?|bookings?)\b/i.test(transcript)) {
+      return { ...base(input), status: "UNSUPPORTED", intent: "UNKNOWN", lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not a stock entry or stock question." }] };
+    }
+    // The host picks the entry to undo; nothing else from the model is kept.
+    return { ...base(input), schemaVersion: "1.2", status: "READY", intent: "UNDO", lines: [], issues: [] };
+  }
+
+  // The at-risk bookings question is valid in contract v1.2 but not offered by the prompt yet.
   const notYet = { ...base(input), status: "UNSUPPORTED" as const, intent: "UNKNOWN" as const, lines: [], issues: [{ code: "UNSUPPORTED_REQUEST", message: "Not supported by voice yet." }] };
-  if (input.intent === "UNDO") return notYet;
 
   if (input.intent === "ASK") {
     if (!input.question) {

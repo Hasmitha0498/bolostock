@@ -370,6 +370,21 @@
     }
   },
   {
+    "id": "undo-last",
+    "group": "golden",
+    "expectHost": "Review shows the newest stock entry that hasn't been undone, with each product's balance before and after. Confirm adds an undo entry; the original stays in Activity marked Undone. With nothing to undo, says so and changes nothing (v1.2).",
+    "expected": {
+      "schemaVersion": "1.2",
+      "locale": "en-IN",
+      "issues": [],
+      "transcript": "Undo the last stock update.",
+      "status": "READY",
+      "intent": "UNDO",
+      "lines": [],
+      "requestId": "req-undo-last"
+    }
+  },
+  {
     "id": "edge-missing-product",
     "group": "edge",
     "expectHost": "NEEDS_CLARIFICATION: asks which product. Confirm is disabled.",

@@ -1,6 +1,6 @@
 /**
  * transcript + catalogue context -> VoiceInterpretation (contract v1.0, v1.1 for readiness questions,
- * or v1.2 for bookings, cancellations and recipes).
+ * or v1.2 for bookings, cancellations, recipes and undo).
  * The language model proposes; `applyGuards` enforces the hard rules; the
  * contract's own runtime schema has the last word. Any failure becomes an
  * UNSUPPORTED interpretation or a typed error, never a guess.
@@ -15,7 +15,7 @@ import type { LlmFn } from "./providers/openrouter";
 const MAX_TRANSCRIPT_CHARS = 1000;
 
 type LlmProposal = {
-  intent: VoiceInterpretationV1["intent"] | "BOOK" | "CANCEL_BOOKING" | "SET_RECIPE";
+  intent: VoiceInterpretationV1["intent"] | "BOOK" | "CANCEL_BOOKING" | "SET_RECIPE" | "UNDO";
   status: VoiceInterpretationV1["status"];
   lines: Array<{ spokenProduct: string; productId: string | null; quantity: number | null; unit: string | null; alternatives: string[] }>;
   actorName: string | null;
@@ -53,7 +53,7 @@ function toLine(l: LlmProposal["lines"][number]) {
 
 /** Converts the model's flat proposal into the contract shape (dropping nulls the contract treats as absent). */
 function toContract(p: LlmProposal, base: { requestId: string; transcript: string; locale: string }): VoiceInterpretation {
-  // Provisional version: applyGuards sets the final one ("1.1" only for readiness questions, "1.2" only for bookings and recipes).
+  // Provisional version: applyGuards sets the final one ("1.1" only for readiness questions, "1.2" only for bookings, recipes and undo).
   return {
     schemaVersion: "1.2",
     ...base,

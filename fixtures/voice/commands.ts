@@ -244,6 +244,14 @@ export const VOICE_FIXTURES: VoiceFixture[] = [
       "Review shows Colour service: Mocha 5.3 60 g and Developer 20 vol 90 ml per appointment, each next to its current estimate. The catalogue has one hair colour, so \"colour\" is Mocha 5.3; with several shades it would need choosing. Nothing changes until Confirm; stock never changes (v1.2).",
   },
   {
+    id: "undo-last",
+    label: "Undo the last stock update",
+    group: "golden",
+    interpretation: { ...v12, transcript: "Undo the last stock update.", status: "READY", intent: "UNDO", lines: [] },
+    expectHost:
+      "Review shows the newest stock entry that hasn't been undone, with each product's balance before and after. Confirm adds an undo entry; the original stays in Activity marked Undone. With nothing to undo, says so and changes nothing (v1.2).",
+  },
+  {
     id: "edge-missing-product",
     label: "Missing product",
     group: "edge",

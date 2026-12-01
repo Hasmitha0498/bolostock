@@ -404,6 +404,34 @@ describe("contract v1.2 recipes", () => {
   });
 });
 
+describe("contract v1.2 undo", () => {
+  const proposal = (intent: string) => ({
+    intent,
+    status: "READY",
+    lines: [{ spokenProduct: "bleach", productId: "p_bleach", quantity: 40, unit: "g", alternatives: [] }],
+    actorName: "Priya",
+    serviceReference: "218",
+    wasteReason: null,
+    correction: null,
+    question: null,
+    bookings: null,
+    cancel: null,
+    recipe: null,
+    issues: [],
+  });
+
+  it("returns a bare v1.2 UNDO for 'Undo the last stock update', keeping nothing else the model sent", async () => {
+    const got = await run("Undo the last stock update", proposal("UNDO"));
+    expect(got).toEqual({ schemaVersion: "1.2", requestId: "req-test", transcript: "Undo the last stock update", locale: "en-IN", status: "READY", intent: "UNDO", lines: [], issues: [] });
+    expect(parseAnyVoiceInterpretation(got).ok).toBe(true);
+  });
+
+  it("never treats cancelling an appointment as an undo", async () => {
+    const got = await run("Cancel the 2 PM appointment", proposal("UNDO"));
+    expect(got).toMatchObject({ status: "UNSUPPORTED", intent: "UNKNOWN" });
+  });
+});
+
 describe("OpenRouter hedged requests", () => {
   const opts = { hedgeAfterMs: 50, maxAttempts: 3, totalTimeoutMs: 1000 };
   const sleep = (ms: number, signal: AbortSignal) =>
