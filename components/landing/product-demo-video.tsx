@@ -33,8 +33,8 @@ export function ProductDemoVideo({ startPlaying = false }: { startPlaying?: bool
             aria-label="BoloStock product demo"
             data-testid="product-demo-player"
           >
-            {/* The video has its captions burned in, so this track is off by default (CC turns it on; screen readers still get it). */}
-            <track kind="captions" src={PRODUCT_DEMO.captions} srcLang="en" label="English" />
+            {/* The web cut has no burned-in subtitles, so these captions are the only ones and start on. */}
+            <track kind="captions" src={PRODUCT_DEMO.captions} srcLang="en" label="English" default />
           </video>
         ) : (
           <button
