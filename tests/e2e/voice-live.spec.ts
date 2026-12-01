@@ -6,6 +6,8 @@
  *   1. The demo video: bleach for service 218, tomorrow's readiness, a what-if, a delivery.
  *   2. The PRD golden path: Mocha + developer for service 218 (₹414), a correction (₹405),
  *      two tubes received (990 g), a toner spill (₹100) and three stock questions.
+ *   3. The handover acceptance test (section 7): a recipe, three bookings, bleach used, readiness,
+ *      at-risk bookings, a cancellation, a delivery, an undo and "what changed today".
  *
  * Opt-in because it needs real keys and costs a few paise:
  *   npm run test:e2e:voice      (reads GNANI_API_KEY and OPENROUTER_API_KEY from .env.local)
@@ -17,7 +19,7 @@
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { chromium, expect, test, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 const LIVE = process.env.E2E_LIVE_VOICE === "1";
 const AUDIO = path.join(__dirname, "fixtures", "voice-audio");
@@ -47,11 +49,17 @@ type Step = {
   review?: string[];
   /** DRAFT: text the saved screen must show after confirming. */
   saved?: string[];
+  /** DRAFT: the saved screen's heading, when it is not a stock update. */
+  savedTitle?: string;
   /** Recorded balances (product code -> base-unit amount) after this step. */
   balances?: Record<string, string>;
   /** Things to do cards (ids like "order-p_mocha53") that must be shown, or not, after this step. */
   todo?: { shown?: string[]; hidden?: string[] };
+  /** Stored values to check through the API after this step; gets the interpret response too. */
+  check?: (api: APIRequestContext, body: InterpretBody) => Promise<void>;
 };
+
+type InterpretBody = { data: { answer?: { answer: string; evidence: Array<{ label: string }> } } };
 
 const VIDEO: Step[] = [
   { clip: "01-consume-bleach-218", kind: "DRAFT", review: ["₹112"], saved: ["80 g", "about 20 g short"], balances: { p_bleach: "80" } },
@@ -78,6 +86,131 @@ const PRD: Step[] = [
   { clip: "15-what-to-order", kind: "ANSWER", answer: /bleach/i },
   { clip: "16-mocha-left", kind: "ANSWER", answer: /990 g/ },
   { clip: "17-cost-this-week", kind: "ANSWER", answer: /mocha/i },
+];
+
+type Readiness = {
+  date: string;
+  status: string;
+  bookings: Array<{ reference: string; serviceType: string; scheduledAt: string }>;
+  lines: Array<{ productCode: string; required: string; shortage: string; needs: Array<{ serviceType: string; appointments: number; perAppointment: string }> }>;
+};
+
+async function readiness(api: APIRequestContext): Promise<Readiness> {
+  return (await (await api.get("/api/readiness")).json()).data;
+}
+
+/** Tomorrow's booked start times for a service type, as salon-time "HH:MM" on readiness's own date. */
+function startTimes(r: Readiness, serviceType: string): string[] {
+  return r.bookings
+    .filter((b) => b.serviceType === serviceType)
+    .map((b) => {
+      const local = new Date(new Date(b.scheduledAt).getTime() + 5.5 * 60 * 60 * 1000).toISOString();
+      expect(local.slice(0, 10), `${serviceType} ${b.reference} is tomorrow`).toBe(r.date);
+      return local.slice(11, 16);
+    });
+}
+
+const line = (r: Readiness, code: string) => r.lines.find((l) => l.productCode === code);
+
+async function planActivity(api: APIRequestContext): Promise<Array<{ kind: string; planKind?: string; title: string }>> {
+  return (await (await api.get("/api/activity?limit=20")).json()).data.items;
+}
+
+/** Bookings are made for tomorrow, so the journey holds at any time of day. */
+const ACCEPTANCE: Step[] = [
+  {
+    clip: "21-recipe-hair-colour",
+    kind: "DRAFT",
+    review: ["Colour service", "60 g", "90 ml"],
+    savedTitle: "Saved. Your plan is updated.",
+    check: async (api) => {
+      const items = await planActivity(api);
+      expect(items[0]).toMatchObject({ kind: "PLAN", planKind: "RECIPE" });
+      expect(items[0].title).toMatch(/Colour service recipe: .*60 g.*90 ml/);
+    },
+  },
+  {
+    clip: "22-book-three-colour",
+    kind: "DRAFT",
+    review: ["11:00 AM", "2:00 PM", "5:00 PM"],
+    savedTitle: "Saved. Your plan is updated.",
+    saved: ["3 appointments booked."],
+    check: async (api) => {
+      const r = await readiness(api);
+      expect(startTimes(r, "Colour service")).toEqual(["11:00", "14:00", "17:00"]);
+      expect(startTimes(r, "Lightening")).toEqual(["11:00", "15:00"]);
+      // The recipe just set, times three appointments.
+      expect(line(r, "p_mocha53")?.needs).toContainEqual({ serviceType: "Colour service", appointments: 3, perAppointment: "60" });
+      expect(line(r, "p_mocha53")?.required).toBe("180");
+      expect(line(r, "p_developer20")?.required).toBe("470");
+    },
+  },
+  // The seed covers tomorrow's lightening with 20 g of bleach to spare; recorded usage makes it short,
+  // so readiness and the at-risk answer have bookings to name.
+  { clip: "01-consume-bleach-218", kind: "DRAFT", review: ["₹112"], balances: { p_bleach: "80" } },
+  {
+    clip: "23-ready-tomorrow-bookings",
+    kind: "ANSWER",
+    answer: /20 g short/,
+    check: async (api) => {
+      const r = await readiness(api);
+      expect(r.status).toBe("AT_RISK");
+      expect(line(r, "p_bleach")).toMatchObject({ required: "100", shortage: "20" });
+    },
+  },
+  {
+    clip: "24-at-risk-tomorrow",
+    kind: "ANSWER",
+    answer: /2 bookings tomorrow are at risk: Lightening at 11:00 AM \(service 219\) and Lightening at 3:00 PM \(service 220\)\. Bleach powder is about 20 g short/,
+  },
+  {
+    clip: "25-cancel-2pm",
+    kind: "DRAFT",
+    review: ["2:00 PM", "Colour service"],
+    savedTitle: "Saved. Your plan is updated.",
+    saved: ["1 appointment cancelled. Stock didn't change."],
+    balances: { p_mocha53: "830", p_developer20: "3000", p_bleach: "80" },
+    check: async (api) => {
+      const r = await readiness(api);
+      expect(startTimes(r, "Colour service")).toEqual(["11:00", "17:00"]);
+      expect(line(r, "p_mocha53")?.required).toBe("120");
+      expect(line(r, "p_developer20")?.required).toBe("380");
+      const items = await planActivity(api);
+      expect(items[0]).toMatchObject({ kind: "PLAN", planKind: "CANCEL" });
+      expect(items[0].title).toMatch(/^Cancelled Colour service at 2:00 PM tomorrow/);
+    },
+  },
+  {
+    clip: "26-receive-developer-litres",
+    kind: "DRAFT",
+    review: ["Developer 20 vol"],
+    balances: { p_developer20: "5000" },
+  },
+  {
+    clip: "27-undo-last",
+    kind: "DRAFT",
+    review: ["Developer 20 vol"],
+    balances: { p_developer20: "3000", p_mocha53: "830", p_bleach: "80" },
+    check: async (api) => {
+      const items = await planActivity(api);
+      expect(items[0]).toMatchObject({ kind: "STOCK", type: "REVERSE" });
+    },
+  },
+  {
+    clip: "28-what-changed-today",
+    kind: "ANSWER",
+    answer: /3 stock entries and 5 plan changes today/,
+    check: async (api, body) => {
+      // The answer shows the six newest; the full list is on the activity page.
+      const shown = body.data.answer!.evidence.map((e) => e.label).join("\n");
+      expect(shown).toMatch(/Undo of/);
+      expect(shown).toMatch(/Cancelled Colour service at 2:00 PM tomorrow/);
+      const all = (await planActivity(api)).map((i) => i.title).join("\n");
+      for (const text of [/Booked Colour service at 11:00 AM tomorrow/, /Booked Colour service at 2:00 PM tomorrow/, /Booked Colour service at 5:00 PM tomorrow/, /Colour service recipe/]) {
+        expect(all).toMatch(text);
+      }
+    },
+  },
 ];
 
 /** Opens Things to do and checks which cards are shown. */
@@ -151,12 +284,13 @@ async function speakJourney(baseURL: string | undefined, steps: Step[], start: R
         // A draft that needs checking keeps Confirm disabled: fail clearly instead of waiting.
         await expect(page.getByTestId("confirm-save"), heard).toBeEnabled({ timeout: 10_000 });
         await page.getByTestId("confirm-save").click();
-        await expect(page.getByRole("heading", { name: "Saved. Your stock is updated." })).toBeVisible();
+        await expect(page.getByRole("heading", { name: step.savedTitle ?? "Saved. Your stock is updated." })).toBeVisible();
         await expect(page.getByText("By voice, checked and confirmed")).toBeVisible();
         for (const text of step.saved ?? []) await expect(page.getByText(text).first(), `${step.clip}: saved screen shows ${text}`).toBeVisible();
       }
       if (step.balances) expect(await balances(context), step.clip).toMatchObject(step.balances);
       if (step.todo) await checkTodo(page, step.clip, step.todo);
+      if (step.check) await step.check(context.request, body);
       storageState = await context.storageState();
     } finally {
       await browser.close();
@@ -174,5 +308,10 @@ test.describe("live voice journeys", () => {
 
   test("the PRD golden path: use, correct, receive, waste, then ask", async ({ baseURL }) => {
     await speakJourney(baseURL, PRD, { p_mocha53: "830", p_developer20: "3000", p_toner: "250" }, { hidden: ["order-p_mocha53"] });
+  });
+
+  test("handover acceptance: recipe, bookings, readiness, at risk, cancel, receive, undo, what changed", async ({ baseURL }) => {
+    test.setTimeout(480_000);
+    await speakJourney(baseURL, ACCEPTANCE, { p_mocha53: "830", p_developer20: "3000", p_bleach: "120" });
   });
 });
