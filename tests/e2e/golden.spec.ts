@@ -239,3 +239,33 @@ test("Voice booking: a simulator booking is reviewed in salon time, saved, and s
   for (const time of ["11:00 AM", "2:00 PM", "5:00 PM"]) await expect(colour).toContainText(`at ${time}`);
   await expect(page.getByTestId("booking-219")).toHaveText("Service 219 at 11:00 AM");
 });
+
+test("Voice recipe: a simulator recipe shows old and new amounts, saves, and the plan uses it after a reload", async ({ page }) => {
+  await page.goto("/plan");
+  const screen = await page.request.post("/api/plan/requirements", { data: { serviceType: "Colour service", productId: "p_mocha53", quantity: "50" } });
+  expect(screen.ok()).toBe(true);
+
+  // An amount that wasn't said blocks Confirm.
+  await simulate(page, "edge-recipe-missing-amount");
+  await expect(page.getByText("How much does one appointment use?")).toBeVisible();
+  await expect(page.getByTestId("confirm-save")).toBeDisabled();
+
+  await simulate(page, "recipe-hair-colour");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  await expect(page.getByTestId("recipe-service")).toHaveText("Colour service");
+  const colour = page.getByTestId("recipe-line-0");
+  await expect(colour).toContainText("Mocha 5.3");
+  await expect(colour.getByTestId("recipe-new")).toHaveText("60 g");
+  await expect(colour.getByTestId("recipe-previous")).toHaveText("was 50 g");
+  await expect(page.getByTestId("recipe-line-1").getByTestId("recipe-previous")).toHaveText("No change");
+  await expect(page.getByTestId("recipe-new-service")).toHaveCount(0);
+
+  await page.getByTestId("confirm-save").click();
+  await expect(page.getByRole("heading", { name: "Saved. Your plan is updated." })).toBeVisible();
+  await expect(page.getByText(/Colour service now uses 60 g Mocha 5\.3 and 90 ml Developer 20 vol per appointment/)).toBeVisible();
+  await expect(page.getByTestId("saved-recipe-p_mocha53")).toContainText("Was 50 g");
+  await page.getByRole("link", { name: "See the plan" }).click();
+  await page.waitForURL(/\/plan$/);
+  await page.reload();
+  await expect(page.getByLabel("Mocha 5.3 per Colour service appointment, in g")).toHaveValue("60");
+});

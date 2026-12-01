@@ -342,9 +342,10 @@ export function ReviewScreen({
 const PLAN_LABEL: Record<PlanDraft["kind"], string> = {
   BOOK: "Book appointments",
   CANCEL_BOOKING: "Cancel an appointment",
+  SET_RECIPE: "What one appointment uses",
 };
 
-/** Review variant for plan changes (book or cancel appointments). The plan changes only after Confirm. */
+/** Review variant for plan changes (book or cancel appointments, set a recipe). The plan changes only after Confirm. */
 export function PlanReviewScreen({
   draft,
   voiceLive,
@@ -445,6 +446,8 @@ export function PlanReviewScreen({
         </section>
       )}
 
+      {draft.recipe && <RecipeReview draft={draft} recipe={draft.recipe} />}
+
       <IssueList issues={globalIssues} />
       {expired && (
         <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">
@@ -479,5 +482,70 @@ export function PlanReviewScreen({
         <p className="text-center text-sm font-semibold text-muted-strong">Your plan changes only after you confirm. Stock doesn&apos;t change.</p>
       </div>
     </div>
+  );
+}
+
+/** Recipe variant: each product's new amount per appointment next to its current one, and what stays as it is. */
+function RecipeReview({ draft, recipe }: { draft: PlanDraft; recipe: NonNullable<PlanDraft["recipe"]> }) {
+  return (
+    <section aria-label="Amounts per appointment" className="card divide-y divide-line">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-5">
+        <div>
+          <p className="text-sm text-muted-strong">For one appointment of</p>
+          <p className="text-lg font-bold" data-testid="recipe-service">
+            {recipe.serviceType || "Service not clear"}
+          </p>
+        </div>
+        {recipe.newServiceType && (
+          <span className="chip bg-amber px-3 py-1 text-sm text-amber-ink" data-testid="recipe-new-service">
+            New service
+          </span>
+        )}
+      </div>
+      {recipe.lines.map((l) => {
+        const lineIssues = draft.issues.filter((i) => i.lineIndex === l.index);
+        const unit = l.product?.baseUnit;
+        const same = l.quantity !== null && l.previous !== null && Number(l.quantity) === Number(l.previous);
+        return (
+          <div key={l.index} className={`p-5 ${lineIssues.some((i) => i.severity === "error") ? "bg-[#fffaf8]" : ""}`} data-testid={`recipe-line-${l.index}`}>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-lg font-bold">{l.product?.shortName ?? (l.spokenProduct ? `"${l.spokenProduct}"` : "Product not clear")}</p>
+                {l.conversionText && <p className="text-sm text-muted-strong">{l.conversionText}</p>}
+              </div>
+              <p className="text-right">
+                <span className="text-2xl font-extrabold" data-testid="recipe-new">
+                  {l.quantity !== null && unit ? formatQty(l.quantity, unit) : l.enteredQuantity ? `${l.enteredQuantity} ${l.enteredUnit ?? ""}`.trim() : "Amount not clear"}
+                </span>
+                {unit && (
+                  <span className="block text-sm font-semibold text-muted-strong" data-testid="recipe-previous">
+                    {same ? "No change" : l.previous !== null ? `was ${formatQty(l.previous, unit)}` : "Not used before"}
+                  </span>
+                )}
+              </p>
+            </div>
+            <IssueList issues={lineIssues} />
+            {l.candidates.length > 0 && (
+              <div className="mt-3">
+                <p className="font-semibold">Which one? Say it again with its name:</p>
+                <ul className="mt-2 flex flex-wrap gap-2" data-testid={`recipe-candidates-${l.index}`}>
+                  {l.candidates.map((cand) => (
+                    <li key={cand.code} className="chip bg-oat px-3 py-1 text-sm">
+                      {cand.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      {recipe.kept.length > 0 && (
+        <div className="p-5" data-testid="recipe-kept">
+          <p className="text-sm font-semibold text-muted-strong">Stays as it is</p>
+          <p className="mt-1">{recipe.kept.map((k) => `${k.shortName} ${formatQty(k.quantity, k.baseUnit)}`).join(", ")}</p>
+        </div>
+      )}
+    </section>
   );
 }

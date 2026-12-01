@@ -5,12 +5,13 @@ import * as s from "@/db/schema";
 import type { Db } from "@/lib/db/client";
 import { LedgerError } from "@/lib/ledger/commit";
 import { nextServiceReference } from "@/lib/plan/commit";
+import type { RecipeAudit } from "@/lib/plan/types";
 import { addMinutes, businessDayStart } from "@/lib/time";
 
 /**
  * The small, secondary plan editor: change how many appointments of a service type are
  * booked tomorrow, and the salon's material estimate per appointment. Never touches stock.
- * Bookings and cancellations made here are recorded in `plan_changes` with source SCREEN.
+ * Bookings, cancellations and estimate changes made here are recorded in `plan_changes` with source SCREEN.
  */
 
 export const appointmentChangeSchema = z.object({ serviceType: z.string().trim().min(1).max(80), change: z.union([z.literal(1), z.literal(-1)]) });
@@ -91,20 +92,47 @@ export async function setRequirement(db: Db, sessionId: string, input: z.infer<t
   if (!/^\d+(\.\d{1,3})?$/.test(text) || Number(text) <= 0 || Number(text) > 100000) {
     throw new LedgerError("INVALID_QUANTITY", "Please enter an amount above zero.", 400);
   }
-  const [product] = await db
-    .select({ id: s.products.id })
-    .from(s.products)
-    .where(and(eq(s.products.sessionId, sessionId), eq(s.products.code, input.productId)))
-    .limit(1);
-  if (!product) throw new LedgerError("PRODUCT_NOT_FOUND", "We couldn't find that product.", 404);
-  await db
-    .insert(s.serviceMaterialRequirements)
-    .values({ sessionId, serviceType: input.serviceType, productId: product.id, quantity: text, updatedAt: now })
-    .onConflictDoUpdate({
-      target: [s.serviceMaterialRequirements.sessionId, s.serviceMaterialRequirements.serviceType, s.serviceMaterialRequirements.productId],
-      set: { quantity: text, updatedAt: now },
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM demo_sessions WHERE id = ${sessionId} FOR UPDATE`);
+    const [product] = await tx
+      .select({ id: s.products.id, code: s.products.code, shortName: s.products.shortName, baseUnit: s.products.baseUnit })
+      .from(s.products)
+      .where(and(eq(s.products.sessionId, sessionId), eq(s.products.code, input.productId)))
+      .limit(1);
+    if (!product) throw new LedgerError("PRODUCT_NOT_FOUND", "We couldn't find that product.", 404);
+    const [previous] = await tx
+      .select({ quantity: s.serviceMaterialRequirements.quantity })
+      .from(s.serviceMaterialRequirements)
+      .where(
+        and(
+          eq(s.serviceMaterialRequirements.sessionId, sessionId),
+          eq(s.serviceMaterialRequirements.serviceType, input.serviceType),
+          eq(s.serviceMaterialRequirements.productId, product.id),
+        ),
+      )
+      .limit(1);
+    await tx
+      .insert(s.serviceMaterialRequirements)
+      .values({ sessionId, serviceType: input.serviceType, productId: product.id, quantity: text, updatedAt: now })
+      .onConflictDoUpdate({
+        target: [s.serviceMaterialRequirements.sessionId, s.serviceMaterialRequirements.serviceType, s.serviceMaterialRequirements.productId],
+        set: { quantity: text, updatedAt: now },
+      });
+    const estimate = (quantity: string | null): RecipeAudit => ({
+      serviceType: input.serviceType,
+      products: [{ productCode: product.code, productName: product.shortName, baseUnit: product.baseUnit, quantity }],
     });
-  return { serviceType: input.serviceType, productId: input.productId, quantity: text };
+    await tx.insert(s.planChanges).values({
+      sessionId,
+      kind: "RECIPE",
+      source: "SCREEN",
+      serviceType: input.serviceType,
+      before: estimate(previous ? String(Number(previous.quantity)) : null),
+      after: estimate(String(Number(text))),
+      createdAt: now,
+    });
+    return { serviceType: input.serviceType, productId: input.productId, quantity: text };
+  });
 }
 
 /** Tomorrow's booked appointments with their start times, earliest first. */

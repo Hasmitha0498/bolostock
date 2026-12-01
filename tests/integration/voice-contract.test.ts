@@ -86,8 +86,7 @@ describe("voice contract v1", () => {
 
   it("does not act on v1.2 requests until they are routed", async () => {
     const { session } = await newSession();
-    const recipe = v12({ intent: "SET_RECIPE", recipe: { serviceType: "Colour service", lines: [{ spokenProduct: "colour", productId: "p_mocha53", quantity: 60, unit: "g" }] } });
-    for (const raw of [recipe, v12({ intent: "UNDO" }), v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } })]) {
+    for (const raw of [v12({ intent: "UNDO" }), v12({ intent: "ASK", question: { kind: "AT_RISK_BOOKINGS" } })]) {
       const r = await handleInterpretation(db(), session.id, raw, "SIMULATOR");
       expect(r.kind).toBe("UNSUPPORTED");
     }

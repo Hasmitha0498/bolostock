@@ -232,10 +232,11 @@ export function SuccessView({ result, draft }: { result: CommitResult; draft?: V
   );
 }
 
-/** Success variant for plan changes: what was booked or cancelled, and where to see it. */
+/** Success variant for plan changes: what was booked, cancelled or set, and where to see it. */
 export function PlanSuccessView({ result, draft }: { result: PlanCommitResult; draft?: PlanDraft | null }) {
   const n = result.appointments.length;
   const book = result.kind === "BOOK";
+  const recipe = result.recipe;
   return (
     <div className="mx-auto max-w-3xl space-y-7" data-testid="success-view">
       <header className="flex items-start gap-3">
@@ -245,7 +246,11 @@ export function PlanSuccessView({ result, draft }: { result: PlanCommitResult; d
             Saved. Your plan is updated.
           </h1>
           <p className="mt-1 text-lg text-muted-strong">
-            {book ? `${n} ${n === 1 ? "appointment" : "appointments"} booked.` : `${n === 1 ? "1 appointment" : `${n} appointments`} cancelled. Stock didn't change.`}
+            {recipe
+              ? `${recipe.serviceType}${recipe.newServiceType ? " is a new service. It" : ""} now uses ${joinList(recipe.lines.map((l) => `${formatQty(l.after, l.baseUnit)} ${l.productName}`))} per appointment. Stock didn't change.`
+              : book
+                ? `${n} ${n === 1 ? "appointment" : "appointments"} booked.`
+                : `${n === 1 ? "1 appointment" : `${n} appointments`} cancelled. Stock didn't change.`}
             {result.replayed && " This had already been saved, so nothing was added twice."}
           </p>
         </div>
@@ -265,19 +270,35 @@ export function PlanSuccessView({ result, draft }: { result: PlanCommitResult; d
         </div>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {result.appointments.map((a) => (
-          <li key={a.reference} className="card p-5" data-testid={`saved-appointment-${a.reference}`}>
-            <p className="label-caps text-muted-strong">
-              {book ? "Booked" : "Cancelled"} · Service {a.reference}
-            </p>
-            <p className="mt-2 text-lg font-bold">{a.serviceType}</p>
-            <p className="text-charcoal">
-              {formatBookingDay(a.at)}, <strong>{formatClock(a.at)}</strong>
-            </p>
-          </li>
-        ))}
-      </ul>
+      {recipe && (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {recipe.lines.map((l) => (
+            <li key={l.productCode} className="card p-5" data-testid={`saved-recipe-${l.productCode}`}>
+              <p className="label-caps text-muted-strong">Per {recipe.serviceType} appointment</p>
+              <p className="mt-2 text-lg font-bold">
+                {l.productName} {formatQty(l.after, l.baseUnit)}
+              </p>
+              <p className="text-charcoal">{l.before === null ? "Not used before" : l.before === l.after ? "No change" : `Was ${formatQty(l.before, l.baseUnit)}`}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {n > 0 && (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {result.appointments.map((a) => (
+            <li key={a.reference} className="card p-5" data-testid={`saved-appointment-${a.reference}`}>
+              <p className="label-caps text-muted-strong">
+                {book ? "Booked" : "Cancelled"} · Service {a.reference}
+              </p>
+              <p className="mt-2 text-lg font-bold">{a.serviceType}</p>
+              <p className="text-charcoal">
+                {formatBookingDay(a.at)}, <strong>{formatClock(a.at)}</strong>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Link href="/plan" className="btn btn-primary">

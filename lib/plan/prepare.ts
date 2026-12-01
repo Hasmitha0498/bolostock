@@ -4,21 +4,25 @@ import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { Db, DbLike } from "@/lib/db/client";
 import { formatBookingDay, formatClock } from "@/lib/format";
-import { DRAFT_TTL_MINUTES, normalizeServiceReference } from "@/lib/ledger/prepare";
-import type { DraftIssue } from "@/lib/ledger/types";
+import { loadCatalog, type CatalogProduct } from "@/lib/ledger/catalog";
+import { DRAFT_TTL_MINUTES, convertToBase, normalizeServiceReference, parseQuantity, resolveProduct } from "@/lib/ledger/prepare";
+import type { DraftIssue, ProductOption } from "@/lib/ledger/types";
 import { businessDateKey, businessDayStart, resolveSalonTime, salonClockMinutes, startOfBusinessDay, type SalonTimeIssue } from "@/lib/time";
 import {
   bookingDraftInputSchema,
   cancelDraftInputSchema,
+  recipeDraftInputSchema,
   type BookingDraftInput,
   type CancelDraftInput,
   type PlanAppointment,
   type PlanDraft,
   type PlanDraftInput,
+  type RecipeDraftInput,
+  type RecipeLinePreview,
 } from "./types";
 
 /**
- * Validates spoken plan changes (book or cancel appointments) and stores them as
+ * Validates spoken plan changes (book or cancel appointments, set a recipe) and stores them as
  * drafts for review, like `validateInput()` does for stock entries. Never changes the plan.
  */
 
@@ -261,6 +265,143 @@ export async function validateCancel(db: DbLike, sessionId: string, input: Cance
   return preview(appointments);
 }
 
+/** The words of a service type that say what it is ("Hair care and styling" -> hair, care, styling). */
+const meaningfulWords = (value: string) => typeWords(value).split(" ").filter((w) => w.length > 2 && w !== "and");
+
+const productOption = (p: Pick<CatalogProduct, "code" | "name" | "shortName" | "baseUnit">): ProductOption => ({
+  code: p.code,
+  name: p.name,
+  shortName: p.shortName,
+  baseUnit: p.baseUnit,
+});
+
+/** Largest estimate per appointment, in the base unit. */
+const MAX_ESTIMATE = 100_000;
+
+/** A whole-number-friendly decimal string ("60.000" -> "60"). */
+const plain = (value: string) => String(Number(value));
+
+/** Current estimates per product code for one service type. */
+export async function recipeEstimates(db: DbLike, sessionId: string, serviceType: string) {
+  return db
+    .select({
+      productId: s.products.id,
+      code: s.products.code,
+      name: s.products.name,
+      shortName: s.products.shortName,
+      baseUnit: s.products.baseUnit,
+      quantity: s.serviceMaterialRequirements.quantity,
+    })
+    .from(s.serviceMaterialRequirements)
+    .innerJoin(s.products, eq(s.products.id, s.serviceMaterialRequirements.productId))
+    .where(and(eq(s.serviceMaterialRequirements.sessionId, sessionId), eq(s.serviceMaterialRequirements.serviceType, serviceType)))
+    .orderBy(s.products.sortOrder);
+}
+
+/**
+ * Validates a spoken recipe: per-appointment amounts for one service type. Products resolve
+ * exactly as stock entries do and amounts convert to the base unit; nothing is guessed.
+ *
+ * The service type matches the salon's own like bookings do. Words that match no service type
+ * at all define a new one (that is how a salon adds a service), shown as new on review.
+ * Words that contain, or are contained in, an existing type's words ("Hair colour" vs
+ * "Colour service") must be clarified, so a near-miss never creates a duplicate service.
+ */
+export async function validateRecipe(db: DbLike, sessionId: string, input: RecipeDraftInput): Promise<Preview> {
+  const issues = voiceWarnings(input);
+  const known = await knownServiceTypes(db, sessionId);
+  const spokenType = input.recipe.serviceType.trim();
+  let serviceType = matchServiceType(known, spokenType);
+  let newServiceType = false;
+  if (!spokenType) {
+    issues.push({ code: "SERVICE_TYPE_MISSING", severity: "error", field: "serviceType", message: "Which service is this for?" });
+  } else if (!serviceType) {
+    const words = meaningfulWords(spokenType);
+    const near = known.filter((k) => {
+      const kw = meaningfulWords(k);
+      return kw.length > 0 && words.length > 0 && (kw.every((w) => words.includes(w)) || words.every((w) => kw.includes(w)));
+    });
+    if (near.length) {
+      issues.push({
+        code: "SERVICE_TYPE_UNCLEAR",
+        severity: "error",
+        field: "serviceType",
+        message: `We heard "${spokenType}". Did you mean ${near.join(" or ")}? Please say the service's name as it is on your plan.`,
+      });
+    } else {
+      newServiceType = true;
+      issues.push({
+        code: "SERVICE_TYPE_NEW",
+        severity: "warning",
+        field: "serviceType",
+        message: `${capitalise(spokenType)} is a new service. Confirming adds it to your plan, so it can be booked.`,
+      });
+    }
+    serviceType = capitalise(spokenType);
+  }
+
+  const catalog = await loadCatalog(db, sessionId);
+  const current = serviceType && !newServiceType ? await recipeEstimates(db, sessionId, serviceType) : [];
+  if (input.recipe.lines.length === 0) {
+    issues.push({ code: "RECIPE_LINES_MISSING", severity: "error", field: "lines", message: "Which products, and how much for one appointment?" });
+  }
+  const lines: RecipeLinePreview[] = input.recipe.lines.map((line, index) => {
+    const res = resolveProduct(catalog, line);
+    if (res.issue) issues.push({ ...res.issue, lineIndex: index });
+    const q = parseQuantity(line.quantity);
+    if (q.issue) {
+      const message = q.issue.code === "QUANTITY_MISSING" ? "How much does one appointment use?" : q.issue.message;
+      issues.push({ ...q.issue, message, lineIndex: index });
+    }
+    let unit = line.unit ?? null;
+    let base: string | null = null;
+    let conversionText: string | null = null;
+    if (res.product) {
+      const conv = convertToBase(res.product, q.value, line.unit);
+      for (const i of conv.issues) issues.push({ ...i, lineIndex: index });
+      unit = conv.unit ?? unit;
+      base = conv.base?.toString() ?? null;
+      conversionText = conv.conversionText;
+      // The same ceiling as the Plan screen's estimate editor.
+      if (conv.base && conv.base.gt(MAX_ESTIMATE)) {
+        issues.push({ code: "QUANTITY_TOO_LARGE", severity: "error", field: "quantity", lineIndex: index, message: "That amount looks too large for one appointment. Please check it." });
+        base = null;
+      }
+    }
+    const previous = res.product ? current.find((c) => c.code === res.product!.code) : undefined;
+    return {
+      index,
+      spokenProduct: line.spokenProduct ?? null,
+      product: res.product ? productOption(res.product) : null,
+      candidates: res.candidates.map(productOption),
+      enteredQuantity: q.value?.toString() ?? (line.quantity === null || line.quantity === undefined ? null : String(line.quantity)),
+      enteredUnit: unit,
+      quantity: base,
+      conversionText,
+      previous: previous ? plain(previous.quantity) : null,
+    };
+  });
+  const seen = new Set<string>();
+  for (const l of lines) {
+    if (!l.product) continue;
+    if (seen.has(l.product.code)) {
+      issues.push({ code: "RECIPE_PRODUCT_REPEATED", severity: "error", field: "product", lineIndex: l.index, message: `${l.product.shortName} is listed twice. Say one amount for it.` });
+    }
+    seen.add(l.product.code);
+  }
+  const kept = current.filter((c) => !seen.has(c.code)).map((c) => ({ ...productOption(c), quantity: plain(c.quantity) }));
+
+  return {
+    kind: "SET_RECIPE",
+    status: issues.some((i) => i.severity === "error") ? "NEEDS_CLARIFICATION" : "READY",
+    source: input.source,
+    transcript: input.transcript ?? null,
+    appointments: [],
+    recipe: { serviceType: serviceType ?? "", newServiceType, lines, kept },
+    issues,
+  };
+}
+
 async function storePlanDraft(db: Db, sessionId: string, input: PlanDraftInput, preview: Preview, now: Date): Promise<PlanDraft> {
   const expiresAt = new Date(now.getTime() + DRAFT_TTL_MINUTES * 60_000);
   // Tidy up this session's stale drafts, as stock drafts do.
@@ -284,4 +425,10 @@ export async function prepareBookingDraft(db: Db, sessionId: string, rawInput: u
 export async function prepareCancelDraft(db: Db, sessionId: string, rawInput: unknown, now = new Date()): Promise<PlanDraft> {
   const input = cancelDraftInputSchema.parse(rawInput);
   return storePlanDraft(db, sessionId, input, await validateCancel(db, sessionId, input, now), now);
+}
+
+/** Step 1 of 2 for a spoken recipe: resolve products and amounts per appointment and store a draft. Estimates don't change. */
+export async function prepareRecipeDraft(db: Db, sessionId: string, rawInput: unknown, now = new Date()): Promise<PlanDraft> {
+  const input = recipeDraftInputSchema.parse(rawInput);
+  return storePlanDraft(db, sessionId, input, await validateRecipe(db, sessionId, input), now);
 }

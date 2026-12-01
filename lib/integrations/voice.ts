@@ -5,8 +5,8 @@ import type { Db } from "@/lib/db/client";
 import { loadCatalog, loadEmployees, loadServices } from "@/lib/ledger/catalog";
 import { prepareDraft } from "@/lib/ledger/prepare";
 import type { DraftInput, ValidatedDraft } from "@/lib/ledger/types";
-import { knownServiceTypes, prepareBookingDraft, prepareCancelDraft } from "@/lib/plan/prepare";
-import type { BookingDraftInput, CancelDraftInput, PlanDraft } from "@/lib/plan/types";
+import { knownServiceTypes, prepareBookingDraft, prepareCancelDraft, prepareRecipeDraft } from "@/lib/plan/prepare";
+import type { BookingDraftInput, CancelDraftInput, PlanDraft, RecipeDraftInput } from "@/lib/plan/types";
 import type { VoiceContextV1, VoiceEngine, VoiceInterpretation } from "@/packages/contracts/voice";
 import { parseAnyVoiceInterpretation } from "@/packages/contracts/voice-schema";
 import { VOICE_LOCALE, buildVoiceContext } from "./voice-context";
@@ -17,7 +17,7 @@ import { voiceEngine } from "./voice-engine";
  *
  *   audio or transcript -> Satish's interpreter -> VoiceInterpretation
  *   -> runtime schema check -> prepareDraft() (same validation as every input),
- *      or prepareBookingDraft() / prepareCancelDraft() for plan changes
+ *      or prepareBookingDraft() / prepareCancelDraft() / prepareRecipeDraft() for plan changes
  *   -> review screen. Nothing here ever commits stock or changes the plan.
  */
 
@@ -152,6 +152,28 @@ export function interpretationToCancelInput(v: VoiceInterpretation, source: "VOI
   };
 }
 
+/** Converts a spoken recipe into the host's plan draft input. Products and amounts are checked like stock lines. */
+export function interpretationToRecipeInput(v: VoiceInterpretation, source: "VOICE" | "SIMULATOR"): RecipeDraftInput {
+  const recipe = "recipe" in v ? v.recipe : undefined;
+  return {
+    kind: "SET_RECIPE",
+    source,
+    transcript: v.transcript,
+    requestId: v.requestId,
+    recipe: {
+      serviceType: recipe?.serviceType ?? "",
+      lines: (recipe?.lines ?? []).map((l) => ({
+        spokenProduct: l.spokenProduct,
+        productId: l.productId,
+        quantity: l.quantity,
+        unit: l.unit,
+        alternatives: l.alternatives,
+      })),
+    },
+    voiceIssues: v.issues,
+  };
+}
+
 export type InterpretResult =
   | { kind: "DRAFT"; interpretation: VoiceInterpretation; draft: ValidatedDraft | PlanDraft }
   | { kind: "ANSWER"; interpretation: VoiceInterpretation; answer: Answer }
@@ -169,9 +191,10 @@ export async function handleInterpretation(db: Db, sessionId: string, raw: unkno
   }
   if (v.intent === "BOOK") return { kind: "DRAFT", interpretation: v, draft: await prepareBookingDraft(db, sessionId, interpretationToBookingInput(v, source)) };
   if (v.intent === "CANCEL_BOOKING") return { kind: "DRAFT", interpretation: v, draft: await prepareCancelDraft(db, sessionId, interpretationToCancelInput(v, source)) };
+  if (v.intent === "SET_RECIPE") return { kind: "DRAFT", interpretation: v, draft: await prepareRecipeDraft(db, sessionId, interpretationToRecipeInput(v, source)) };
   // Other contract v1.2 requests are valid contract messages but are not routed yet.
   const notYet: InterpretResult = { kind: "UNSUPPORTED", interpretation: v, answer: unsupportedAnswer(), message: "That isn't supported by voice yet." };
-  if (v.intent === "SET_RECIPE" || v.intent === "UNDO") return notYet;
+  if (v.intent === "UNDO") return notYet;
   if (v.intent === "ASK") {
     const q = v.question!;
     if (q.kind === "AT_RISK_BOOKINGS") return notYet;
