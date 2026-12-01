@@ -3,8 +3,9 @@
 Picture: every output frame is composed here. Each scene shows real screencast frames, with an eased zoom from one
 region to another, a headline strip, and a cross-fade into the next scene. Opening and closing cards drift gently.
 No part of the app footage is sped up; long waits are trimmed between scenes instead.
-Sound: narration (narration/n1..n8, any format) placed per scene, Priya's recorded lines (voice/, via
-prepare_voice.py) at the moment the mic was tapped, and a quiet music bed that ducks under any voice.
+Sound: narration (narration/n1..n8, any format) placed per scene, the recorded command lines (voice/, via
+prepare_voice.py) at the moment the mic was tapped, and an original salon ambience (make_ambience.py) that ducks
+10 dB under commands and 6 dB under narration. Music only if DEMO_MUSIC is set.
 Scenes stretch (holding the last frame) to fit their narration, so nothing is cut short.
 
 Usage (repo root): python3 video/product-demo/build.py   (pip install numpy imageio-ffmpeg pillow)
@@ -29,7 +30,11 @@ WORK = os.path.join(HERE, "work"); os.makedirs(WORK, exist_ok=True)
 OUTDIR = os.path.join(HERE, "output"); os.makedirs(OUTDIR, exist_ok=True)
 CLIPS = os.path.join(WORK, "voice")  # prepared by prepare_voice.py
 # The team-owned generated score lives in the local video project (not in git). Without it there is no music bed.
-MUSIC = os.environ.get("DEMO_MUSIC", os.path.join(REPO, "bolostock-video", "assets", "music", "bolostock_temp_score_v2.wav"))
+# No music by default (the brief asks for none). Set DEMO_MUSIC=path.wav to add a track you have the rights to.
+MUSIC = os.environ.get("DEMO_MUSIC", "")
+# Original salon ambience made by make_ambience.py. Level relative to its own file; ducked under any voice.
+AMBIENCE = os.environ.get("DEMO_AMBIENCE", os.path.join(HERE, "work", "ambience.wav"))
+AMBIENCE_GAIN_DB = float(os.environ.get("DEMO_AMBIENCE_GAIN_DB", "13"))
 
 
 def ff(*args):
@@ -59,7 +64,9 @@ for name in {s["run"] for s in T["scenes"] if "run" in s}:
 
 narr_audio = {}
 for nid in T["narration"]:
-    found = [x for x in sorted(os.listdir(os.path.join(HERE, "narration"))) if os.path.splitext(x)[0] == nid and not x.endswith(".md")]
+    names = sorted(os.listdir(os.path.join(HERE, "narration")))
+    found = [x for x in names if os.path.splitext(x)[0] == nid and not x.endswith(".md")]   # a human recording wins
+    found = found or [x for x in names if os.path.splitext(x)[0] == f"ai_{nid}"]            # else the AI narrator (make_narration.py)
     if found:
         f = os.path.join(WORK, f"{nid}.wav")  # trimmed, 48 kHz mono
         ff("-i", os.path.join(HERE, "narration", found[0]), "-af",
@@ -183,7 +190,8 @@ enc.wait()
 n_total = int(TOTAL * SR) + SR
 speech = np.zeros(n_total)
 duck = np.zeros(n_total)
-srt = []
+cmd = np.zeros(n_total)          # where a recorded command plays
+srt, srt_cmd, srt_narr = [], [], []
 for v in T["voice"]:
     p = by_id[v["scene"]]
     out = p["start"] + (runs[p["run"]]["marks"][v["mark"]] - p["t0"]) + v["offset"]
@@ -191,9 +199,11 @@ for v in T["voice"]:
     s = int(out * SR)
     speech[s:s + len(a)] += a[: n_total - s]
     duck[s:s + len(a)] = 1
+    cmd[s:s + len(a)] = 1
     nz = np.nonzero(np.abs(a) > 0.02)[0]
     a0, a1 = out + nz[0] / SR, out + nz[-1] / SR
-    srt.append((a0, max(a1 + 0.3, a0 + 1.5), v["text"]))
+    line = (a0, max(a1 + 0.3, a0 + 1.5), f"“{v['text']}”")   # commands in quotes, so captions tell them apart from narration
+    srt.append(line); srt_cmd.append(line)
 for p in plan:
     nid = p.get("narration")
     if nid in narr_audio:
@@ -202,10 +212,11 @@ for p in plan:
         s = int(at * SR)
         speech[s:s + len(a)] += a[: n_total - s]
         duck[s:s + len(a)] = 1
-        srt.append((at, at + len(a) / SR, T["narration"][nid]["text"]))
+        line = (at, at + len(a) / SR, T["narration"][nid]["text"])
+        srt.append(line); srt_narr.append(line)
 
 music = np.zeros(n_total)
-if os.path.exists(MUSIC):
+if MUSIC and os.path.exists(MUSIC):
     m = read_wav(MUSIC)[int(58 * SR):]  # the score runs evenly from 58 s
     m = np.resize(m, n_total) if len(m) < n_total else m[:n_total]
     music = norm_peak(m, -1) * 10 ** (-11 / 20)
@@ -215,7 +226,16 @@ music *= 10 ** ((-12 * np.clip(env, 0, 1)) / 20)  # duck 12 dB under any voice
 end_n = int(TOTAL * SR)
 music[: int(0.8 * SR)] *= np.linspace(0, 1, int(0.8 * SR))
 music[end_n - int(2.5 * SR):end_n] *= np.linspace(1, 0, int(2.5 * SR))
-mix = (speech + music)[:end_n]
+amb = np.zeros(n_total)
+if AMBIENCE and os.path.exists(AMBIENCE):
+    a = read_wav(AMBIENCE)
+    amb = (np.resize(a, n_total) if len(a) < n_total else a[:n_total]) * 10 ** (AMBIENCE_GAIN_DB / 20)
+    env_c = np.convolve(cmd, np.ones(k) / k, mode="same")
+    env_v = np.convolve(duck, np.ones(k) / k, mode="same")
+    amb *= 10 ** ((-10 * np.clip(env_c, 0, 1) - 6 * np.clip(env_v - env_c, 0, 1)) / 20)   # -10 dB under commands, -6 dB under narration
+    amb[: int(0.8 * SR)] *= np.linspace(0, 1, int(0.8 * SR))
+    amb[end_n - int(2.0 * SR):end_n] *= np.linspace(1, 0, int(2.0 * SR))
+mix = (speech + music + amb)[:end_n]
 mix = np.tanh(mix * 1.1) / np.tanh(1.1)
 audio = os.path.join(WORK, "mix.wav")
 with wave.open(audio, "w") as w:
@@ -241,6 +261,10 @@ srt.sort()
 with open(os.path.join(OUTDIR, "BoloStock_Product_Demo.srt"), "w") as fh:
     for i, (a, b, text) in enumerate(srt, 1):
         fh.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
+for name, lines in (("commands", sorted(srt_cmd)), ("narration", sorted(srt_narr))):
+    with open(os.path.join(OUTDIR, f"BoloStock_Product_Demo_{name}.srt"), "w") as fh:
+        for i, (a, b, text) in enumerate(lines, 1):
+            fh.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
 with open(os.path.join(OUTDIR, "BoloStock_Product_Demo.vtt"), "w") as fh:
     fh.write("WEBVTT\n\n")
     for a, b, text in srt:
