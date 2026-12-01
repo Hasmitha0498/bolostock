@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { DbLike } from "@/lib/db/client";
 import { Decimal, ZERO, dec, sum } from "@/lib/decimal";
@@ -40,6 +40,8 @@ export type Readiness = {
   status: ReadinessStatus;
   hypothetical: { serviceType: string; count: number } | null;
   services: Array<{ serviceType: string; appointments: number; references: string[]; hasEstimates: boolean }>;
+  /** Tomorrow's booked appointments whose use is already recorded: done, so not counted again as demand. */
+  alreadyRecorded: string[];
   /** Tomorrow's real BOOKED appointments behind `services`, earliest first (never the hypothetical extra). */
   bookings: Array<{ reference: string; serviceType: string; scheduledAt: string }>;
   lines: ReadinessLine[];
@@ -82,11 +84,37 @@ export async function computeReadiness(
   const from = businessDayStart(now, 1);
   const to = businessDayStart(now, 2);
 
-  const booked = await db
-    .select({ reference: s.services.reference, serviceType: s.services.serviceType, scheduledAt: s.services.scheduledAt })
+  const bookedAll = await db
+    .select({ id: s.services.id, reference: s.services.reference, serviceType: s.services.serviceType, scheduledAt: s.services.scheduledAt })
     .from(s.services)
     .where(and(eq(s.services.sessionId, sessionId), eq(s.services.status, "BOOKED"), gte(s.services.scheduledAt, from), lt(s.services.scheduledAt, to)))
     .orderBy(asc(s.services.scheduledAt), asc(s.services.reference));
+
+  // Policy: a booked appointment whose use is already recorded (and not undone) is done. Its stock has already left
+  // the recorded balance, so counting its estimate again would count the same material twice.
+  const done = new Set<string>();
+  if (bookedAll.length) {
+    const used = await db
+      .select({ id: s.inventoryTransactions.id, serviceId: s.inventoryTransactions.serviceId })
+      .from(s.inventoryTransactions)
+      .where(
+        and(
+          eq(s.inventoryTransactions.sessionId, sessionId),
+          eq(s.inventoryTransactions.type, "CONSUME"),
+          inArray(s.inventoryTransactions.serviceId, bookedAll.map((b) => b.id)),
+        ),
+      );
+    if (used.length) {
+      const undone = await db
+        .select({ id: s.inventoryTransactions.reversesTransactionId })
+        .from(s.inventoryTransactions)
+        .where(and(eq(s.inventoryTransactions.sessionId, sessionId), inArray(s.inventoryTransactions.reversesTransactionId, used.map((u) => u.id))));
+      const undoneIds = new Set(undone.map((u) => u.id));
+      for (const u of used) if (u.serviceId && !undoneIds.has(u.id)) done.add(u.serviceId);
+    }
+  }
+  const booked = bookedAll.filter((b) => !done.has(b.id));
+  const alreadyRecorded = bookedAll.filter((b) => done.has(b.id)).map((b) => b.reference);
 
   const requirements = await db
     .select({ serviceType: s.serviceMaterialRequirements.serviceType, productId: s.serviceMaterialRequirements.productId, quantity: s.serviceMaterialRequirements.quantity })
@@ -213,6 +241,7 @@ export async function computeReadiness(
     status,
     hypothetical: extra,
     services,
+    alreadyRecorded,
     bookings: booked.map((b) => ({ reference: b.reference, serviceType: b.serviceType ?? "Service", scheduledAt: b.scheduledAt!.toISOString() })),
     lines,
     missingEstimates,

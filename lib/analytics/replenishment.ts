@@ -1,8 +1,9 @@
 import "server-only";
 import type { DbLike } from "@/lib/db/client";
-import { Decimal, ZERO, dec, sum } from "@/lib/decimal";
+import { Decimal, ZERO, dec, money, sum } from "@/lib/decimal";
 import { getBalances, loadCatalog, type CatalogProduct } from "@/lib/ledger/catalog";
 import { businessDateKey, businessDayStart } from "@/lib/time";
+import { formatDateKey, formatRupees } from "@/lib/format";
 import { amountsByProductDay } from "./facts";
 
 /** Average daily use is measured over the last 7 full business days (today is excluded). */
@@ -20,6 +21,10 @@ export type OrderSuggestion = {
   coverDays: number;
   neededQuantity: string;
   calculation: string;
+  /** Packs × pack size × catalogue unit cost, in rupees. Null when the catalogue has no cost. An estimate, not a quote. */
+  estimatedCost: string | null;
+  /** Business day the order would arrive if placed today (today + supplier lead time). */
+  arrivesBy: string;
 };
 
 export type ReplenishmentInfo = {
@@ -46,6 +51,12 @@ export type ReplenishmentInfo = {
   daysOfCover: Decimal | null;
   suggestion: OrderSuggestion | null;
 };
+
+/** "About ₹2,800 at the catalogue price. Ordered today, it would arrive around Fri, 4 Dec." Only what the catalogue supports. */
+export function orderNote(s: OrderSuggestion): string {
+  const cost = s.estimatedCost ? `About ${formatRupees(s.estimatedCost)} at the catalogue price. ` : "";
+  return `${cost}Ordered today, it would arrive around ${formatDateKey(s.arrivesBy)}.`;
+}
 
 function fmt(d: Decimal, dp = 1): string {
   return d.toDecimalPlaces(dp).toString();
@@ -106,6 +117,8 @@ export async function computeReplenishment(
             packQuantity: p.packQuantity,
             coverDays,
             neededQuantity: needed.toDecimalPlaces(1).toString(),
+            estimatedCost: p.unitCost === null ? null : money(packQty.times(packs).times(dec(p.unitCost))).toString(),
+            arrivesBy: businessDateKey(businessDayStart(now, p.leadDays)),
             calculation:
               `${fmt(avgDaily)} ${p.baseUnit} a day × ${coverDays} days (${p.leadDays} days delivery + ${PLANNING_COVER_DAYS} days ahead)` +
               ` + ${fmt(safetyStock)} ${p.baseUnit} buffer - ${fmt(balance)} ${p.baseUnit} in stock = ${fmt(needed)} ${p.baseUnit}.` +
