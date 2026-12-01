@@ -4,7 +4,8 @@ import { getCurrentSession } from "@/lib/demo/current";
 import { getVoiceStatus } from "@/lib/integrations/voice";
 import { getDraft, isDraftExpired } from "@/lib/ledger/prepare";
 import { draftInputSchema, type CommitResult, type ValidatedDraft } from "@/lib/ledger/types";
-import { ReviewScreen } from "@/components/entry/review-screen";
+import { draftKind, type PlanCommitResult, type PlanDraft } from "@/lib/plan/types";
+import { PlanReviewScreen, ReviewScreen } from "@/components/entry/review-screen";
 import { EmptyState } from "@/components/shared/ui";
 import Link from "next/link";
 
@@ -23,8 +24,19 @@ export default async function ReviewPage(props: PageProps<"/entry/review/[draftI
       </EmptyState>
     );
   }
-  const proposal = draftInputSchema.safeParse(draft.proposal);
   const voice = await getVoiceStatus();
+  if (draftKind(draft.proposal) !== "STOCK") {
+    return (
+      <PlanReviewScreen
+        key={draft.id}
+        draft={draft.validated as PlanDraft}
+        voiceLive={voice.live.available}
+        committed={draft.status === "COMMITTED" ? (draft.result as PlanCommitResult) : null}
+        expired={isDraftExpired(draft.expiresAt)}
+      />
+    );
+  }
+  const proposal = draftInputSchema.safeParse(draft.proposal);
   return (
     <ReviewScreen
       key={draft.id}

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, CalendarClock, CircleCheck, ClipboardList, Keyboard, Mic, PackageMinus, ShoppingBag } from "lucide-react";
 import type { CommitResult, ValidatedDraft } from "@/lib/ledger/types";
-import { formatQty, formatRupees } from "@/lib/format";
+import type { PlanCommitResult, PlanDraft } from "@/lib/plan/types";
+import { formatBookingDay, formatClock, formatQty, formatRupees } from "@/lib/format";
 import { CountTo } from "./count-to";
 
 function joinList(items: string[]) {
@@ -222,6 +223,65 @@ export function SuccessView({ result, draft }: { result: CommitResult; draft?: V
         </Link>
         <Link href={`/activity/${result.transactionId}`} className="btn btn-secondary">
           View entry
+        </Link>
+        <Link href="/entry" className="btn btn-secondary">
+          Record another
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** Success variant for plan changes: what was booked or cancelled, and where to see it. */
+export function PlanSuccessView({ result, draft }: { result: PlanCommitResult; draft?: PlanDraft | null }) {
+  const n = result.appointments.length;
+  const book = result.kind === "BOOK";
+  return (
+    <div className="mx-auto max-w-3xl space-y-7" data-testid="success-view">
+      <header className="flex items-start gap-3">
+        <CircleCheck className="mt-1 size-8 shrink-0 text-forest" aria-hidden />
+        <div>
+          <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-[2.1rem]" tabIndex={-1} id="saved-title">
+            Saved. Your plan is updated.
+          </h1>
+          <p className="mt-1 text-lg text-muted-strong">
+            {book ? `${n} ${n === 1 ? "appointment" : "appointments"} booked.` : `${n === 1 ? "1 appointment" : `${n} appointments`} cancelled. Stock didn't change.`}
+            {result.replayed && " This had already been saved, so nothing was added twice."}
+          </p>
+        </div>
+      </header>
+
+      {draft?.transcript && (
+        <div className="card flex items-start gap-3 p-4">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sage text-forest">
+            <Mic className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[1.05rem] font-semibold" data-testid="story-said">
+              &ldquo;{draft.transcript}&rdquo;
+            </p>
+            <p className="mt-0.5 text-sm text-muted-strong">{draft.source === "VOICE" ? "By voice" : "Development simulator (not live speech)"}, checked and confirmed</p>
+          </div>
+        </div>
+      )}
+
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {result.appointments.map((a) => (
+          <li key={a.reference} className="card p-5" data-testid={`saved-appointment-${a.reference}`}>
+            <p className="label-caps text-muted-strong">
+              {book ? "Booked" : "Cancelled"} · Service {a.reference}
+            </p>
+            <p className="mt-2 text-lg font-bold">{a.serviceType}</p>
+            <p className="text-charcoal">
+              {formatBookingDay(a.at)}, <strong>{formatClock(a.at)}</strong>
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Link href="/plan" className="btn btn-primary">
+          See the plan <ArrowRight className="size-4" aria-hidden />
         </Link>
         <Link href="/entry" className="btn btn-secondary">
           Record another

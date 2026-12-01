@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { formatBookingDay } from "../../lib/format";
+import { businessDayStart } from "../../lib/time";
 import { balanceOf, confirm, simulate } from "./helpers";
 
 test("E2E 1: golden transaction journey @mobile", async ({ page }) => {
@@ -207,4 +209,33 @@ test("Readiness: one entry reveals tomorrow's shortage, a what-if, and a receipt
   await expect(page.getByTestId("readiness-cleared-readiness-p_bleach")).toBeVisible();
   await page.goto("/demo");
   await expect(page.getByTestId("readiness-status")).toHaveText("Looks covered");
+});
+
+test("Voice booking: a simulator booking is reviewed in salon time, saved, and shows on the plan after a reload", async ({ page }) => {
+  const tomorrow = formatBookingDay(businessDayStart(new Date(), 1));
+  await simulate(page, "book-colour-tomorrow");
+  await expect(page.getByRole("heading", { name: "Is this correct?" })).toBeVisible();
+  for (const [i, time] of ["11:00 AM", "2:00 PM", "5:00 PM"].entries()) {
+    const row = page.getByTestId(`review-appointment-${i}`);
+    await expect(row).toContainText("Colour service");
+    await expect(row.getByTestId("appointment-day")).toHaveText(tomorrow);
+    await expect(row.getByTestId("appointment-time")).toHaveText(time);
+  }
+  // Nothing is booked before confirmation.
+  const review = page.url();
+  await page.goto("/plan");
+  await expect(page.getByTestId("booking-219")).toBeVisible();
+  await expect(page.locator("li").filter({ hasText: /colour service appointment/ })).toHaveCount(0);
+  await page.goto(review);
+
+  await page.getByTestId("confirm-save").click();
+  await expect(page.getByRole("heading", { name: "Saved. Your plan is updated." })).toBeVisible();
+  await expect(page.getByText("3 appointments booked.")).toBeVisible();
+  await page.getByRole("link", { name: "See the plan" }).click();
+  await page.waitForURL(/\/plan$/);
+  await page.reload();
+  const colour = page.locator("li").filter({ hasText: "3 colour service appointments" });
+  await expect(colour).toBeVisible();
+  for (const time of ["11:00 AM", "2:00 PM", "5:00 PM"]) await expect(colour).toContainText(`at ${time}`);
+  await expect(page.getByTestId("booking-219")).toHaveText("Service 219 at 11:00 AM");
 });

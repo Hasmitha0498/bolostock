@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, Mic, PencilLine, TriangleAlert } from "lucide-react";
 import type { CommitResult, DraftInput, DraftIssue, ValidatedDraft } from "@/lib/ledger/types";
+import type { PlanCommitResult, PlanDraft } from "@/lib/plan/types";
 import { api, newIdempotencyKey } from "@/lib/client/api";
-import { formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
+import { formatBookingDay, formatClock, formatDateTime, formatQty, formatRupees, unitLabel } from "@/lib/format";
 import { DraftEditor } from "./draft-editor";
-import { SuccessView } from "./success-view";
+import { PlanSuccessView, SuccessView } from "./success-view";
 
 const INTENT_LABEL: Record<ValidatedDraft["intent"], string> = {
   CONSUME: "Used products",
@@ -333,6 +334,149 @@ export function ReviewScreen({
           </button>
         </div>
         <p className="text-center text-sm font-semibold text-muted-strong">Your stock changes only after you confirm.</p>
+      </div>
+    </div>
+  );
+}
+
+const PLAN_LABEL: Record<PlanDraft["kind"], string> = {
+  BOOK: "Book appointments",
+  CANCEL_BOOKING: "Cancel an appointment",
+};
+
+/** Review variant for plan changes (book or cancel appointments). The plan changes only after Confirm. */
+export function PlanReviewScreen({
+  draft,
+  voiceLive,
+  committed,
+  expired,
+}: {
+  draft: PlanDraft;
+  voiceLive: boolean;
+  committed: PlanCommitResult | null;
+  expired: boolean;
+}) {
+  const router = useRouter();
+  const [result, setResult] = useState<PlanCommitResult | null>(committed);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<{ message: string; uncertain: boolean } | null>(null);
+  const keyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (result) document.getElementById("saved-title")?.focus();
+  }, [result]);
+
+  if (result) return <PlanSuccessView result={result} draft={draft} />;
+
+  const ready = draft.status === "READY" && !expired;
+  const globalIssues = draft.issues.filter((i) => i.lineIndex === undefined);
+  const errors = draft.issues.filter((i) => i.severity === "error").length;
+  const book = draft.kind === "BOOK";
+
+  async function confirm() {
+    if (!ready || saving) return;
+    setSaving(true);
+    setError(null);
+    keyRef.current ??= newIdempotencyKey();
+    const res = await api<PlanCommitResult>("/api/transactions/commit", { body: { draftId: draft.draftId, idempotencyKey: keyRef.current } });
+    setSaving(false);
+    if (res.ok) {
+      setResult(res.data);
+      router.refresh();
+      return;
+    }
+    setError({
+      message:
+        res.error.code === "NETWORK_ERROR"
+          ? "We couldn't confirm the save because the connection dropped. Your change may not be saved yet. Try again: it will not be saved twice."
+          : res.error.message,
+      uncertain: res.error.code === "NETWORK_ERROR" || res.error.code === "SERVER_ERROR",
+    });
+  }
+
+  async function cancel() {
+    await api(`/api/drafts/${draft.draftId}/cancel`, { body: {} });
+    router.push("/entry");
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <header>
+        <p className="label-caps text-muted-strong">{PLAN_LABEL[draft.kind]}</p>
+        <h1 className="mt-1 text-[1.9rem] font-extrabold leading-tight tracking-tight sm:text-[2.25rem]">Is this correct?</h1>
+      </header>
+
+      {draft.transcript && (
+        <div className="rounded-2xl border border-line bg-surface p-4">
+          <p className="text-sm font-semibold text-muted-strong">{draft.source === "VOICE" ? "Heard by voice" : "Development simulator (not live speech)"}</p>
+          <p className="mt-1 text-[1.05rem]">&ldquo;{draft.transcript}&rdquo;</p>
+        </div>
+      )}
+
+      {draft.appointments.length > 0 && (
+        <section aria-label="Appointments" className="card divide-y divide-line">
+          {!book && draft.appointments.length > 1 && <p className="p-5 font-semibold">These appointments match:</p>}
+          {draft.appointments.map((a) => {
+            const lineIssues = draft.issues.filter((i) => i.lineIndex === a.index);
+            return (
+              <div key={a.index} className={`p-5 ${lineIssues.some((i) => i.severity === "error") ? "bg-[#fffaf8]" : ""}`} data-testid={`review-appointment-${a.index}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-lg font-bold">{a.serviceType}</p>
+                    {a.reference && <p className="text-sm text-muted-strong">Service {a.reference}</p>}
+                  </div>
+                  {a.at ? (
+                    <p className="text-right">
+                      <span className="block text-sm font-semibold text-muted-strong" data-testid="appointment-day">
+                        {formatBookingDay(a.at)}
+                      </span>
+                      <span className="text-2xl font-extrabold" data-testid="appointment-time">
+                        {formatClock(a.at)}
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-right text-2xl font-extrabold">Time not clear</p>
+                  )}
+                </div>
+                <IssueList issues={lineIssues} />
+              </div>
+            );
+          })}
+        </section>
+      )}
+
+      <IssueList issues={globalIssues} />
+      {expired && (
+        <p role="alert" className="rounded-xl bg-coral p-3 font-semibold text-coral-ink">
+          This entry is too old to save. Nothing was saved. Please make it again.
+        </p>
+      )}
+      {error && (
+        <div role="alert" className={`rounded-2xl p-4 font-semibold ${error.uncertain ? "bg-amber text-amber-ink" : "bg-coral text-coral-ink"}`}>
+          {error.message}
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <button type="button" className="btn btn-primary w-full text-lg" disabled={!ready || saving} onClick={() => void confirm()} data-testid="confirm-save">
+          {saving ? "Saving..." : "Confirm and save"}
+        </button>
+        {!ready && !expired && errors > 0 && (
+          <p className="text-center text-sm font-semibold text-coral-ink">
+            {errors === 1 ? "One detail needs" : `${errors} details need`} checking before you can save.
+          </p>
+        )}
+        <div className={`grid grid-cols-1 gap-3 ${voiceLive ? "sm:grid-cols-2" : ""}`}>
+          {voiceLive && (
+            <Link href="/entry" className="btn btn-secondary">
+              <Mic className="size-4" aria-hidden /> Say it again
+            </Link>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={() => void cancel()} disabled={saving}>
+            Cancel
+          </button>
+        </div>
+        <p className="text-center text-sm font-semibold text-muted-strong">Your plan changes only after you confirm. Stock doesn&apos;t change.</p>
       </div>
     </div>
   );
