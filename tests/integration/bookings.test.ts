@@ -51,6 +51,18 @@ describe("booking: what the salon calls the service", () => {
     }
   });
 
+  it("when no service came through, the sentence itself can name it: 'Add 3 air colour appointments' books Colour service", async () => {
+    const { session } = await newSession();
+    const d = await prepareBookingDraft(
+      db(),
+      session.id,
+      book([booking("11:00", { serviceType: "" })], { transcript: "Add 3 air colour appointments for tomorrow." }) as never,
+    );
+    expect(d.appointments[0].serviceType).toBe("Colour service");
+    const none = await prepareBookingDraft(db(), session.id, book([booking("11:00", { serviceType: "" })], { transcript: "Add three appointments tomorrow." }) as never);
+    expect(codes(none)).toContain("SERVICE_TYPE_MISSING");
+  });
+
   it("still asks when nothing fits, and recipes stay strict", async () => {
     const { session } = await newSession();
     const d = await prepareBookingDraft(db(), session.id, book([booking("11:00", { serviceType: "nail art" })]) as never);
