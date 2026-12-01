@@ -7,7 +7,7 @@ import { formatDateTime, formatNumber, formatRupees, formatTime, relativeDayLabe
 import { getBalances, loadCatalog, notReversed, type CatalogProduct } from "@/lib/ledger/catalog";
 import { businessDayStart, throughNow } from "@/lib/time";
 import { amountsByProductDay, firstMovementByProduct, wasteEvents } from "./facts";
-import { MIN_USAGE_DAYS, USAGE_WINDOW_DAYS, computeReplenishment, type ReplenishmentInfo } from "./replenishment";
+import { MIN_USAGE_DAYS, USAGE_WINDOW_DAYS, computeReplenishment, orderNote, type ReplenishmentInfo } from "./replenishment";
 import { computeReadiness, type Readiness } from "./readiness";
 
 export const EXCESS_LOOKBACK_DAYS = 30;
@@ -66,7 +66,7 @@ function orderSoonCard(r: ReplenishmentInfo): InsightCard {
         ? `At that pace ${left} lasts about ${cover} ${cover === 1 ? "day" : "days"}, and your supplier takes ${r.leadDays} days.`
         : `Your supplier takes ${r.leadDays} days, so stock should be ordered before it drops below ${q(r.reorderPoint, r.baseUnit)}.`;
     todo = r.suggestion
-      ? `Review your next order. A suggested amount is ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${q(dec(r.suggestion.baseQuantity), r.baseUnit, 0)}).`
+      ? `Review your next order. A suggested amount is ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${q(dec(r.suggestion.baseQuantity), r.baseUnit, 0)}). ${orderNote(r.suggestion)}`
       : "Review your next order.";
     calculation.push(
       `Average use: ${q(r.usage7, r.baseUnit)} used in the last ${USAGE_WINDOW_DAYS} full days ÷ ${USAGE_WINDOW_DAYS} = ${avg} a day.`,

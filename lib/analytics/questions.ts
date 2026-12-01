@@ -8,6 +8,7 @@ import { amountsByProductDay, wasteEvents } from "./facts";
 import { computeInsights, q } from "./insights";
 import { listActivity } from "./views";
 import { amountOf, computeReadiness, type Readiness } from "./readiness";
+import { orderNote } from "./replenishment";
 
 export const questionSchema = z.object({
   kind: z.enum([
@@ -171,6 +172,8 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
       else if (atRisk.length) {
         sentences.push(`${bookings(atRisk.length)} tomorrow ${atRisk.length === 1 ? "is" : "are"} at risk: ${list(atRisk.map(name))}.`);
         sentences.push(`${short.map((l) => `${l.productName} is about ${q(ZERO.plus(l.shortage), l.baseUnit)} short`).join(". ")}.`);
+        // No allocation policy: bookings that share scarce stock are all listed, and the answer says why.
+        if (atRisk.length > 1) sentences.push("These bookings share the same stock, so BoloStock doesn't pick one: whichever is served last may run short.");
       } else if (unchecked.length === 0) sentences.push("No booking is at risk tomorrow. Recorded stock covers every booked appointment.");
       if (unchecked.length) {
         const types = [...new Set(unchecked.map((b) => b.serviceType))];
@@ -271,7 +274,7 @@ export async function answerQuestion(db: DbLike, sessionId: string, input: Quest
           label: r.shortName,
           value: `${q(r.balance, r.baseUnit)} left`,
           detail: r.suggestion
-            ? `Order level ${q(r.reorderPoint, r.baseUnit)}. Suggested order: ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${formatQty(r.suggestion.baseQuantity, r.baseUnit)}).`
+            ? `Order level ${q(r.reorderPoint, r.baseUnit)}. Suggested order: ${r.suggestion.packs} ${unitLabel(r.suggestion.packUnit, r.suggestion.packs)} (${formatQty(r.suggestion.baseQuantity, r.baseUnit)}). ${orderNote(r.suggestion)}`
             : `Below the minimum of ${q(r.minStock, r.baseUnit)}.`,
           href: `/stock/${r.code}#order`,
           tone: "amber",
