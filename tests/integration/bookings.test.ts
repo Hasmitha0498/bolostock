@@ -13,7 +13,7 @@ import { handleInterpretation } from "@/lib/integrations/voice";
 import { getBalances } from "@/lib/ledger/catalog";
 import { commitDraft } from "@/lib/ledger/commit";
 import { commitPlanDraft } from "@/lib/plan/commit";
-import { prepareBookingDraft, prepareCancelDraft } from "@/lib/plan/prepare";
+import { chooseBookingTimes, prepareBookingDraft, prepareCancelDraft } from "@/lib/plan/prepare";
 import type { PlanDraft } from "@/lib/plan/types";
 import { addMinutes, businessDayStart } from "@/lib/time";
 import { closeDb, db, key, newSession } from "./helpers";
@@ -40,6 +40,45 @@ async function planChanges(sessionId: string) {
 
 const tomorrowColour = async (sessionId: string) => (await bookedColour(sessionId)).filter((x) => x.scheduledAt! >= businessDayStart(new Date(), 1));
 const mochaNeeded = async (sessionId: string) => (await computeReadiness(db(), sessionId)).lines.find((l) => l.productCode === "p_mocha53")?.required ?? "0";
+
+describe("booking: what the salon calls the service", () => {
+  it("books 'hair colour' (and 'air colour', as speech-to-text hears it) as the salon's Colour service, shown on review", async () => {
+    const { session } = await newSession();
+    for (const spoken of ["hair colour", "air colour", "Hair Color"]) {
+      const d = await prepareBookingDraft(db(), session.id, book([booking("11:00", { serviceType: spoken })]) as never);
+      expect(d.appointments[0].serviceType, spoken).toBe("Colour service");
+      expect(codes(d), spoken).not.toContain("SERVICE_TYPE_UNKNOWN");
+    }
+  });
+
+  it("still asks when nothing fits, and recipes stay strict", async () => {
+    const { session } = await newSession();
+    const d = await prepareBookingDraft(db(), session.id, book([booking("11:00", { serviceType: "nail art" })]) as never);
+    expect(codes(d)).toContain("SERVICE_TYPE_UNKNOWN");
+  });
+});
+
+describe("booking: choosing times that weren't said", () => {
+  it("'three hair colour appointments for tomorrow' asks for times; choosing them on review makes a ready draft that books three", async () => {
+    const { session } = await newSession();
+    const said = book([booking(null, { serviceType: "hair colour" }), booking(null, { serviceType: "hair colour" }), booking(null, { serviceType: "hair colour" })], {
+      voiceIssues: [{ code: "BOOKING_COUNT_MISMATCH", field: "bookings", message: "You asked for 3 bookings but said 0 times." }],
+    });
+    const first = await prepareBookingDraft(db(), session.id, said as never);
+    expect(first.status).toBe("NEEDS_CLARIFICATION");
+    expect(first.appointments.every((a) => a.at === null && a.serviceType === "Colour service")).toBe(true);
+    expect(await tomorrowColour(session.id)).toHaveLength(0);
+
+    const chosen = await chooseBookingTimes(db(), session.id, first.draftId, { "0": "11:00", "1": "14:00", "2": "17:00" });
+    expect(chosen).toMatchObject({ kind: "BOOK", status: "READY", issues: [] });
+    expect(chosen.appointments.map((a) => a.at)).toEqual([tomorrowAt(11), tomorrowAt(14), tomorrowAt(17)]);
+    expect(await tomorrowColour(session.id)).toHaveLength(0); // still nothing until Confirm
+
+    await commitPlanDraft(db(), session.id, chosen.draftId);
+    expect(await tomorrowColour(session.id)).toHaveLength(3);
+    await expect(chooseBookingTimes(db(), session.id, chosen.draftId, { "0": "12:00" })).rejects.toThrow(/can't be changed/);
+  });
+});
 
 describe("booking by voice", () => {
   it("turns 'three bookings tomorrow at 11, 2 and 5' into a draft at 11:00, 14:00 and 17:00 salon time, booking nothing yet", async () => {

@@ -29,16 +29,13 @@ export function useVoiceEntry(opts: { liveAvailable: boolean; unavailableMessage
     onAnswerRef.current = onAnswer;
   }, [onAnswer]);
 
-  const upload = useCallback(
-    async (audio: Blob, mimeType: string) => {
+  /** Sends speech (audio) or typed words (transcript) through the same interpret, review and confirm path. */
+  const send = useCallback(
+    async (init: RequestInit) => {
       dispatch({ type: "SUBMITTING" });
-      const form = new FormData();
-      form.append("audio", audio, "entry");
-      form.append("mimeType", mimeType);
-      form.append("requestId", crypto.randomUUID());
       let result: ClientResult<InterpretResponse>;
       try {
-        const res = await fetch("/api/voice/interpret", { method: "POST", body: form, credentials: "same-origin" });
+        const res = await fetch("/api/voice/interpret", { method: "POST", credentials: "same-origin", ...init });
         result = (await res.json()) as ClientResult<InterpretResponse>;
       } catch {
         dispatch({ type: "FAILED", code: "NETWORK_ERROR", message: "We couldn't reach BoloStock. Nothing was saved. Please try again." });
@@ -60,6 +57,24 @@ export function useVoiceEntry(opts: { liveAvailable: boolean; unavailableMessage
       }
     },
     [router],
+  );
+
+  const upload = useCallback(
+    (audio: Blob, mimeType: string) => {
+      const form = new FormData();
+      form.append("audio", audio, "entry");
+      form.append("mimeType", mimeType);
+      form.append("requestId", crypto.randomUUID());
+      return send({ body: form });
+    },
+    [send],
+  );
+
+  /** Typed words take exactly the same path as speech: understood, reviewed, confirmed. */
+  const submitText = useCallback(
+    (text: string) =>
+      send({ headers: { "content-type": "application/json" }, body: JSON.stringify({ transcript: text.trim(), requestId: crypto.randomUUID() }) }),
+    [send],
   );
 
   useEffect(() => {
@@ -94,5 +109,5 @@ export function useVoiceEntry(opts: { liveAvailable: boolean; unavailableMessage
     dispatch({ type: "CANCEL" });
   }, []);
 
-  return { state: state as EntryState, toggle, cancel, reset: () => dispatch({ type: "RESET" }) };
+  return { state: state as EntryState, toggle, cancel, submitText, reset: () => dispatch({ type: "RESET" }) };
 }

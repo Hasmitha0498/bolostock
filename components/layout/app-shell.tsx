@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarClock, History, House, ListChecks, MessageCircleQuestion, Mic, Package } from "lucide-react";
+import { CalendarClock, History, House, ListChecks, MessageCircleQuestion, Mic, NotebookPen, Package } from "lucide-react";
 import { ResetDemoButton } from "./reset-demo";
 import { Logo } from "./logo";
+import { AssistantProvider, TalkButton } from "@/components/voice/assistant";
 
 const NAV = [
   { href: "/demo", label: "Home", icon: House, match: (p: string) => p === "/demo" },
+  { href: "/entry", label: "Make an entry", icon: NotebookPen, match: (p: string) => p.startsWith("/entry") },
   { href: "/stock", label: "My stock", icon: Package, match: (p: string) => p.startsWith("/stock") },
   { href: "/todo", label: "Things to do", icon: ListChecks, match: (p: string) => p.startsWith("/todo") },
 ];
@@ -29,9 +31,8 @@ function BusinessBadge() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "/";
-  const onEntry = pathname.startsWith("/entry");
-
   return (
+    <AssistantProvider>
     <div className="min-h-dvh lg:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2">
         Skip to content
@@ -45,9 +46,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mt-6 rounded-2xl bg-oat p-4">
           <BusinessBadge />
         </div>
-        <Link href="/entry" className="btn btn-primary mt-6 w-full">
-          <Mic className="size-5" aria-hidden /> Make an entry
-        </Link>
+        <TalkButton className="btn btn-primary mt-6 w-full" testId="talk-sidebar" />
+        <p className="mt-1.5 text-center text-xs text-muted-strong">Speak or type</p>
         <nav aria-label="Main" className="mt-6 flex flex-col gap-1">
           {NAV.map((item) => (
             <SideLink key={item.href} {...item} active={item.match(pathname)} />
@@ -90,23 +90,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {NAV.slice(0, 1).map((item) => (
               <BottomLink key={item.href} {...item} active={item.match(pathname)} />
             ))}
-            <BottomLink {...NAV[1]} active={NAV[1].match(pathname)} />
             <BottomLink {...NAV[2]} active={NAV[2].match(pathname)} />
+            <BottomLink {...NAV[3]} active={NAV[3].match(pathname)} />
             <BottomLink {...SECONDARY[2]} label="Ask" active={SECONDARY[2].match(pathname)} />
             <li className="flex justify-center py-2">
-              <Link
-                href="/entry"
-                aria-current={onEntry ? "page" : undefined}
+              <TalkButton
                 className="flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl bg-forest px-1 py-2 text-[0.72rem] font-bold text-white"
+                testId="talk-mobile"
               >
                 <Mic className="size-5" aria-hidden />
-                Make an entry
-              </Link>
+                Talk
+              </TalkButton>
             </li>
           </ul>
         </nav>
       </div>
     </div>
+    </AssistantProvider>
   );
 }
 

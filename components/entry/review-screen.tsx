@@ -339,6 +339,16 @@ export function ReviewScreen({
   );
 }
 
+/** Half-hour slots within opening hours (8:00 AM to 9:30 PM) for bookings whose time wasn't heard. */
+const TIME_SLOTS = Array.from({ length: 28 }, (_, i) => {
+  const minutes = 8 * 60 + i * 30;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const value = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  const label = `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  return { value, label };
+});
+
 const PLAN_LABEL: Record<PlanDraft["kind"], string> = {
   BOOK: "Book appointments",
   CANCEL_BOOKING: "Cancel an appointment",
@@ -361,6 +371,7 @@ export function PlanReviewScreen({
   const [result, setResult] = useState<PlanCommitResult | null>(committed);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; uncertain: boolean } | null>(null);
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const keyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -373,6 +384,16 @@ export function PlanReviewScreen({
   const globalIssues = draft.issues.filter((i) => i.lineIndex === undefined);
   const errors = draft.issues.filter((i) => i.severity === "error").length;
   const book = draft.kind === "BOOK";
+  const missingTimes = book && !expired ? draft.appointments.filter((a) => !a.at) : [];
+  async function applyTimes() {
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+    const res = await api<PlanDraft>(`/api/plan/drafts/${draft.draftId}/times`, { body: { times: chosen } });
+    setSaving(false);
+    if (res.ok) router.replace(`/entry/review/${res.data.draftId}`);
+    else setError({ message: res.error.message, uncertain: false });
+  }
 
   async function confirm() {
     if (!ready || saving) return;
@@ -435,6 +456,23 @@ export function PlanReviewScreen({
                         {formatClock(a.at)}
                       </span>
                     </p>
+                  ) : book && !expired ? (
+                    <label className="text-right">
+                      <span className="block text-sm font-semibold text-muted-strong">Choose a time</span>
+                      <select
+                        value={chosen[String(a.index)] ?? ""}
+                        onChange={(e) => setChosen((c) => ({ ...c, [String(a.index)]: e.target.value }))}
+                        className="mt-1 min-h-11 rounded-xl border border-line bg-white px-3 font-semibold"
+                        data-testid={`choose-time-${a.index}`}
+                      >
+                        <option value="">Time</option>
+                        {TIME_SLOTS.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   ) : (
                     <p className="text-right text-2xl font-extrabold">Time not clear</p>
                   )}
@@ -446,6 +484,22 @@ export function PlanReviewScreen({
         </section>
       )}
 
+      {missingTimes.length > 0 && (
+        <div className="rounded-2xl border border-sage-strong bg-sage p-4">
+          <p className="font-semibold">
+            {missingTimes.length === 1 ? "Choose a time for the booking above," : "Choose a time for each booking above,"} then check it again.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary mt-3"
+            disabled={saving || missingTimes.some((a) => !chosen[String(a.index)])}
+            onClick={() => void applyTimes()}
+            data-testid="use-times"
+          >
+            {saving ? "Checking..." : "Use these times"}
+          </button>
+        </div>
+      )}
       {draft.recipe && <RecipeReview draft={draft} recipe={draft.recipe} />}
 
       <IssueList issues={globalIssues} />

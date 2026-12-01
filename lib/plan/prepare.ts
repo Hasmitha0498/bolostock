@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, gt, inArray, lt } from "drizzle-orm";
 import * as s from "@/db/schema";
 import type { Db, DbLike } from "@/lib/db/client";
+import { RequestError } from "@/lib/api/http";
 import { formatBookingDay, formatClock } from "@/lib/format";
 import { loadCatalog, type CatalogProduct } from "@/lib/ledger/catalog";
 import { DRAFT_TTL_MINUTES, convertToBase, normalizeServiceReference, parseQuantity, resolveProduct } from "@/lib/ledger/prepare";
@@ -39,6 +40,7 @@ function typeWords(value: string): string {
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bcolor\b/g, "colour")
     .replace(/\b(services?|appointments?|bookings?|sessions?)\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -164,7 +166,7 @@ export async function validateBooking(db: DbLike, sessionId: string, input: Book
     }
     return {
       index,
-      serviceType: matchServiceType(known, b.serviceType) ?? b.serviceType,
+      serviceType: bookingServiceType(known, b.serviceType) ?? b.serviceType,
       at: resolved.ok ? resolved.at : null,
       spokenTime: b.spokenTime ?? null,
       reference: null,
@@ -267,6 +269,28 @@ export async function validateCancel(db: DbLike, sessionId: string, input: Cance
 
 /** The words of a service type that say what it is ("Hair care and styling" -> hair, care, styling). */
 const meaningfulWords = (value: string) => typeWords(value).split(" ").filter((w) => w.length > 2 && w !== "and");
+
+/** The salon's services whose distinctive words match what was said ("hair colour" and "Colour service"). */
+function nearServiceTypes(known: string[], spoken: string): string[] {
+  const words = meaningfulWords(spoken);
+  return known.filter((k) => {
+    const kw = meaningfulWords(k);
+    return kw.length > 0 && words.length > 0 && (kw.every((w) => words.includes(w)) || words.every((w) => kw.includes(w)));
+  });
+}
+
+/**
+ * Service type for a booking: an exact match, or the one service a near-miss clearly points to
+ * ("hair colour", or "air colour" from speech, is the salon's "Colour service"). The review shows the salon's own
+ * name before anything is booked. With no match, or more than one, it is left for the review to ask.
+ * Recipes stay stricter (they change estimates), see validateRecipe.
+ */
+export function bookingServiceType(known: string[], spoken: string | null | undefined): string | null {
+  const exact = matchServiceType(known, spoken);
+  if (exact || !spoken?.trim()) return exact;
+  const near = nearServiceTypes(known, spoken);
+  return near.length === 1 ? near[0] : null;
+}
 
 const productOption = (p: Pick<CatalogProduct, "code" | "name" | "shortName" | "baseUnit">): ProductOption => ({
   code: p.code,
@@ -419,6 +443,28 @@ async function storePlanDraft(db: Db, sessionId: string, input: PlanDraftInput, 
 export async function prepareBookingDraft(db: Db, sessionId: string, rawInput: unknown, now = new Date()): Promise<PlanDraft> {
   const input = bookingDraftInputSchema.parse(rawInput);
   return storePlanDraft(db, sessionId, input, await validateBooking(db, sessionId, input, now), now);
+}
+
+/**
+ * Fills in times the speaker didn't say, chosen on the review screen, and checks the booking again from scratch
+ * (opening hours, clashes, times in the past). Returns a new draft; the plan still doesn't change until Confirm.
+ * Only this session's unconfirmed booking drafts can be used, and times already heard are kept.
+ */
+export async function chooseBookingTimes(db: Db, sessionId: string, draftId: string, times: Record<string, string>, now = new Date()): Promise<PlanDraft> {
+  const [row] = await db.select().from(s.demoDrafts).where(and(eq(s.demoDrafts.id, draftId), eq(s.demoDrafts.sessionId, sessionId)));
+  const parsed = bookingDraftInputSchema.safeParse(row?.proposal);
+  if (!row || row.status === "COMMITTED" || !parsed.success) throw new RequestError("DRAFT_NOT_FOUND", "This booking can't be changed any more. Please make it again.", 404);
+  const input = parsed.data;
+  const bookings = input.bookings.map((b, i) =>
+    times[String(i)] && !b.time ? { ...b, time: times[String(i)], meridiem: null, day: b.day ?? "TOMORROW", spokenTime: b.spokenTime || times[String(i)] } : b,
+  );
+  const stillMissing = bookings.some((b) => !b.time);
+  return prepareBookingDraft(
+    db,
+    sessionId,
+    { ...input, bookings, voiceIssues: stillMissing ? input.voiceIssues : (input.voiceIssues ?? []).filter((i) => i.code !== VOICE_COUNT_MISMATCH) },
+    now,
+  );
 }
 
 /** Step 1 of 2 for a spoken cancellation: find exactly one booked appointment and store a draft. */

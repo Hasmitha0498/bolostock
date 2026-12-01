@@ -315,3 +315,29 @@ test("Voice undo: a simulator undo reverses the last usage and Activity shows it
   await page.getByTestId("link-undone-entry").click();
   await expect(page.getByTestId("link-undo-entry")).toBeVisible();
 });
+
+test("Talk to BoloStock: one assistant on every screen, typed or spoken, nothing sent until asked @mobile", async ({ page, isMobile }) => {
+  await page.goto("/stock");
+  await page.getByTestId(isMobile ? "talk-mobile" : "talk-sidebar").click();
+  const panel = page.getByTestId("assistant");
+  await expect(panel.getByRole("heading", { name: "Talk to BoloStock" })).toBeVisible();
+  await expect(panel.getByText("Speak or type. Nothing changes until you confirm.")).toBeVisible();
+  // Tapping an example fills the sentence in; it is not sent or "spoken" for the visitor.
+  await panel.getByTestId("assistant-example-ready").click();
+  await expect(panel.getByTestId("assistant-text")).toHaveValue("Are we ready for tomorrow?");
+  await expect(panel.getByTestId("assistant-answer")).toHaveCount(0);
+  // Without voice keys (as in CI and Docker) a typed sentence fails safely and points to the form.
+  await panel.getByTestId("assistant-send").click();
+  await expect(panel.getByTestId("assistant-status")).toHaveText(/Nothing was saved|Voice isn't available here/);
+  await expect(panel.getByRole("link", { name: /Record stock with a form/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel.getByRole("heading", { name: "Talk to BoloStock" })).toHaveCount(0);
+
+  // Home's quick starts open the same assistant with a sentence ready, and so does a link (/demo?say=...).
+  await page.goto("/demo");
+  await page.getByTestId("chip-book").click();
+  await expect(panel.getByTestId("assistant-text")).toHaveValue(/hair colour appointments tomorrow/);
+  await page.goto("/demo?say=What%20should%20I%20order%3F");
+  await expect(panel.getByTestId("assistant-text")).toHaveValue("What should I order?");
+  await expect(page).toHaveURL(/\/demo$/);
+});

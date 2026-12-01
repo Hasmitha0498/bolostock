@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { CalendarClock, CircleCheck, Mic, TriangleAlert } from "lucide-react";
+import { CalendarClock, CircleCheck, TriangleAlert } from "lucide-react";
 import type { Readiness } from "@/lib/analytics/readiness";
 import { formatDateKey, formatQty } from "@/lib/format";
+import { TalkButton } from "@/components/voice/assistant";
 
 export const STATUS_LABEL: Record<Readiness["status"], { label: string; cls: string }> = {
   COVERED: { label: "Looks covered", cls: "bg-sage text-forest" },
@@ -111,9 +112,7 @@ export function ReadinessCard({ readiness }: { readiness: Readiness }) {
       )}
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <Link href="/entry" className="btn btn-primary px-6">
-          <Mic className="size-5" aria-hidden /> Make an entry
-        </Link>
+        <TalkButton className="btn btn-primary px-6" testId="readiness-talk" />
         <Link href="/plan" className="btn btn-secondary px-6" data-testid="see-plan">
           See tomorrow&apos;s plan
         </Link>
