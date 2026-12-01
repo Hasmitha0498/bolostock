@@ -166,7 +166,7 @@ export async function validateBooking(db: DbLike, sessionId: string, input: Book
     }
     return {
       index,
-      serviceType: bookingServiceType(known, b.serviceType) ?? b.serviceType,
+      serviceType: bookingServiceType(known, b.serviceType) ?? (b.serviceType.trim() ? b.serviceType : (serviceFromTranscript(known, input.transcript) ?? "")),
       at: resolved.ok ? resolved.at : null,
       spokenTime: b.spokenTime ?? null,
       reference: null,
@@ -285,6 +285,21 @@ function nearServiceTypes(known: string[], spoken: string): string[] {
  * name before anything is booked. With no match, or more than one, it is left for the review to ask.
  * Recipes stay stricter (they change estimates), see validateRecipe.
  */
+/**
+ * When no service name came through (speech-to-text can turn "hair colour" into "air colour" and the interpreter then
+ * leaves it out), the sentence itself may still name exactly one service: every distinctive word of that service's name
+ * appears in it. Otherwise the review asks, as before.
+ */
+export function serviceFromTranscript(known: string[], transcript: string | null | undefined): string | null {
+  if (!transcript?.trim()) return null;
+  const words = meaningfulWords(transcript);
+  const hits = known.filter((k) => {
+    const kw = meaningfulWords(k);
+    return kw.length > 0 && kw.every((w) => words.includes(w));
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
+
 export function bookingServiceType(known: string[], spoken: string | null | undefined): string | null {
   const exact = matchServiceType(known, spoken);
   if (exact || !spoken?.trim()) return exact;
