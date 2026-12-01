@@ -6,7 +6,7 @@ import { parseAnyVoiceInterpretation } from "../../contracts/voice-schema";
 import { applyGuards, hasActionWord, normaliseUnit } from "../src/guards";
 import { interpretTranscript } from "../src/interpreter";
 import { spokenNumbers, wasSpoken } from "../src/numbers";
-import { snapProductWords } from "../src/spelling";
+import { countsAsDigits, snapProductWords } from "../src/spelling";
 import { gnaniTranscribe } from "../src/providers/gnani";
 import { hedged, openRouterJson } from "../src/providers/openrouter";
 import { REQUEST_BUDGET_MS, getVoiceAvailability, interpretAudio, interpretText, providers } from "../src/server";
@@ -579,5 +579,45 @@ describe("snapping misheard product words", () => {
     });
     expect(got.transcript).toBe("How much moka 5.3 is left.");
     expect(got.question).toMatchObject({ kind: "CURRENT_STOCK", productId: "p_mocha53" });
+  });
+});
+
+describe("spelled-out appointment counts", () => {
+  it("shows the model a lone count before appointments or bookings as digits", () => {
+    expect(countsAsDigits("Add three air color appointments for tomorrow.")).toBe("Add 3 air color appointments for tomorrow.");
+    expect(countsAsDigits("Add two lightening appointments for tomorrow.")).toBe("Add 2 lightening appointments for tomorrow.");
+    expect(countsAsDigits("Three bookings tomorrow")).toBe("3 bookings tomorrow");
+    expect(countsAsDigits("Can we take two more appointments?")).toBe("Can we take 2 more appointments?");
+    expect(countsAsDigits("Add one hair colour appointment at 11")).toBe("Add 1 hair colour appointment at 11");
+  });
+
+  it("leaves quantities, compound numbers and other number words as said", () => {
+    for (const s of [
+      "Priya used two fifty grams of bleach powder",
+      "We used one and a half tubes of colour",
+      "Add twenty one appointments",
+      "Add twenty-one appointments",
+      "Add three hundred appointments",
+      "Add appointments at eleven, two and five",
+      "Add 3 air color appointments for tomorrow.",
+      "We received one tin of bleach powder.",
+    ]) expect(countsAsDigits(s)).toBe(s);
+  });
+
+  it("changes only the model's copy: the transcript shown back stays as spoken", async () => {
+    let seen = "";
+    const result = await interpretTranscript(
+      { transcript: "Add three hair colour appointments for tomorrow.", locale: "en-IN", context, requestId: "counts" },
+      {
+        llm: async (req) => {
+          seen = JSON.parse(req.user).sentence;
+          throw new Error("stop");
+        },
+        apiKey: "k",
+        model: "m",
+      },
+    );
+    expect(seen).toBe("Add 3 hair colour appointments for tomorrow.");
+    expect(result.transcript).toBe("Add three hair colour appointments for tomorrow.");
   });
 });
