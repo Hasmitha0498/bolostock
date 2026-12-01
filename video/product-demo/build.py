@@ -18,7 +18,9 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 FF = imageio_ffmpeg.get_ffmpeg_exe()
-T = json.load(open(os.path.join(HERE, "timeline.json")))
+T = json.load(open(os.path.join(HERE, os.environ.get("DEMO_TIMELINE", "timeline.json"))))
+NAME = os.environ.get("DEMO_NAME", "BoloStock_Product_Demo")
+OVERLAYS = os.path.join(HERE, os.environ.get("DEMO_OVERLAYS", "overlays"))
 FPS = T["fps"]
 W, H = T["size"]
 FR = T["frame"]
@@ -110,8 +112,8 @@ by_id = {p["id"]: p for p in plan}
 headline_png = {}
 texts = [p["headline"] for p in plan if p.get("headline")]
 for i, txt in enumerate(dict.fromkeys(texts)):
-    headline_png[txt] = Image.open(os.path.join(HERE, "overlays", f"h{i}.png")).convert("RGBA")
-cards = {p["card"]: Image.open(os.path.join(HERE, "overlays", p["card"])).convert("RGB") for p in plan if "card" in p}
+    headline_png[txt] = Image.open(os.path.join(OVERLAYS, f"h{i}.png")).convert("RGBA")
+cards = {p["card"]: Image.open(os.path.join(OVERLAYS, p["card"])).convert("RGB") for p in plan if "card" in p}
 frame_cache = {}
 
 
@@ -242,7 +244,7 @@ with wave.open(audio, "w") as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes((np.clip(mix, -1, 1) * 32767).astype(np.int16).tobytes())
 
-final = os.path.join(OUTDIR, "BoloStock_Product_Demo.mp4")
+final = os.path.join(OUTDIR, f"{NAME}.mp4")
 probe = subprocess.run([FF, "-hide_banner", "-i", audio, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
                        capture_output=True, text=True).stderr
 m = json.loads(probe[probe.rindex("{"):probe.rindex("}") + 1])
@@ -258,14 +260,14 @@ def ts(x):
 
 
 srt.sort()
-with open(os.path.join(OUTDIR, "BoloStock_Product_Demo.srt"), "w") as fh:
+with open(os.path.join(OUTDIR, f"{NAME}.srt"), "w") as fh:
     for i, (a, b, text) in enumerate(srt, 1):
         fh.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
 for name, lines in (("commands", sorted(srt_cmd)), ("narration", sorted(srt_narr))):
-    with open(os.path.join(OUTDIR, f"BoloStock_Product_Demo_{name}.srt"), "w") as fh:
+    with open(os.path.join(OUTDIR, f"{NAME}_{name}.srt"), "w") as fh:
         for i, (a, b, text) in enumerate(lines, 1):
             fh.write(f"{i}\n{ts(a)} --> {ts(b)}\n{text}\n\n")
-with open(os.path.join(OUTDIR, "BoloStock_Product_Demo.vtt"), "w") as fh:
+with open(os.path.join(OUTDIR, f"{NAME}.vtt"), "w") as fh:
     fh.write("WEBVTT\n\n")
     for a, b, text in srt:
         fh.write(f"{ts(a).replace(',', '.')} --> {ts(b).replace(',', '.')}\n{text}\n\n")

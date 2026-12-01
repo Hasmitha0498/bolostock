@@ -1,0 +1,246 @@
+{
+ "fps": 30,
+ "size": [
+  1920,
+  1080
+ ],
+ "frame": {
+  "x": 160,
+  "y": 26,
+  "w": 1600,
+  "h": 900
+ },
+ "xfade": 0.45,
+ "crops": {
+  "full": [
+   0,
+   0,
+   1920,
+   1080
+  ],
+  "home": [
+   440,
+   330,
+   1280,
+   720
+  ],
+  "card": [
+   430,
+   340,
+   1000,
+   562
+  ],
+  "entry": [
+   320,
+   0,
+   1600,
+   900
+  ],
+  "mic": [
+   960,
+   60,
+   960,
+   540
+  ],
+  "review": [
+   420,
+   60,
+   1440,
+   810
+  ],
+  "saved": [
+   380,
+   0,
+   1520,
+   855
+  ],
+  "answer": [
+   1150,
+   0,
+   770,
+   433
+  ],
+  "todo": [
+   560,
+   0,
+   1280,
+   720
+  ],
+  "whatif": [
+   560,
+   360,
+   1280,
+   720
+  ]
+ },
+ "narration_tempo": 1.0,
+ "cards": {
+  "intro_title": "Run your salon stock.<br>Just say it.",
+  "intro_sub": "Saluna Studio, a sample salon. Every command is a real recorded voice on the live app.",
+  "end_line1": "Speak. Check. Stay ready.",
+  "end_line2": "Your salon stock, by voice.",
+  "poster_title": "Run your salon stock.<br>Just say it."
+ },
+ "narration": {
+  "s1": {
+   "at": 0.5,
+   "text": "Running a salon is busy. Keeping track of every product should not be."
+  },
+  "s2": {
+   "at": 0.3,
+   "text": "With BoloStock, you can manage your stock just by speaking."
+  },
+  "s3": {
+   "at": 0.4,
+   "text": "BoloStock turns everyday conversations into clearer inventory decisions."
+  }
+ },
+ "voice": [
+  {
+   "clip": "ready.wav",
+   "scene": "ask_ready",
+   "mark": "ready_mic",
+   "offset": 0.12,
+   "text": "Do I have enough stock for tomorrow?"
+  },
+  {
+   "clip": "used.wav",
+   "scene": "used_speak",
+   "mark": "used_mic",
+   "offset": 0.12,
+   "text": "We used 40 grams of bleach powder."
+  },
+  {
+   "clip": "order.wav",
+   "scene": "order_speak",
+   "mark": "order_mic",
+   "offset": 0.12,
+   "text": "What should I order tomorrow?"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "intro",
+   "card": "intro.png",
+   "dur": 4.2,
+   "narration": "s1"
+  },
+  {
+   "id": "home",
+   "run": "r_ready",
+   "from": "start+0.3",
+   "to": "home_end",
+   "zoom": [
+    "full",
+    "home"
+   ],
+   "headline": "Tomorrow: 2 lightening appointments booked.",
+   "narration": "s2"
+  },
+  {
+   "id": "ask_ready",
+   "run": "r_ready",
+   "from": "entry_ready+0.4",
+   "to": "ready_stop+0.3",
+   "zoom": [
+    "entry",
+    "entry"
+   ],
+   "headline": "Ask out loud."
+  },
+  {
+   "id": "ready_check",
+   "run": "r_ready",
+   "from": "ready_result-1.2",
+   "to": "ready_result+0.1",
+   "zoom": [
+    "mic",
+    "mic"
+   ],
+   "headline": "Understanding the question."
+  },
+  {
+   "id": "ready_answer",
+   "run": "r_ready",
+   "from": "ready_scrolled+0.3",
+   "to": "end-1.0",
+   "zoom": [
+    "full",
+    "answer"
+   ],
+   "headline": "Covered for tomorrow, from recorded stock."
+  },
+  {
+   "id": "used_speak",
+   "run": "r_used",
+   "from": "used_mic-0.6",
+   "to": "used_stop+0.3",
+   "zoom": [
+    "entry",
+    "entry"
+   ],
+   "headline": "Record what was used."
+  },
+  {
+   "id": "used_review",
+   "run": "r_used",
+   "from": "review+0.2",
+   "to": "confirm+0.4",
+   "zoom": [
+    "full",
+    "review"
+   ],
+   "headline": "Nothing is saved until you confirm."
+  },
+  {
+   "id": "used_saved",
+   "run": "r_used",
+   "from": "saved+0.2",
+   "to": "saved_warning+1.6",
+   "zoom": [
+    "saved",
+    "saved"
+   ],
+   "headline": "Saved: bleach 120 g → 80 g."
+  },
+  {
+   "id": "used_home",
+   "run": "r_used",
+   "from": "home_after+0.2",
+   "to": "end-1.0",
+   "zoom": [
+    "full",
+    "card"
+   ],
+   "headline": "Tomorrow is now about 20 g short."
+  },
+  {
+   "id": "order_speak",
+   "run": "r_order",
+   "from": "order_mic-0.6",
+   "to": "order_stop+0.3",
+   "zoom": [
+    "entry",
+    "entry"
+   ],
+   "headline": "Ask what to buy."
+  },
+  {
+   "id": "order_answer",
+   "run": "r_order",
+   "from": "order_scrolled+0.3",
+   "to": "end-0.8",
+   "zoom": [
+    "full",
+    "answer"
+   ],
+   "headline": "An order, worked out from your own records."
+  },
+  {
+   "id": "outro",
+   "card": "end.png",
+   "dur": 4.6,
+   "narration": "s3"
+  }
+ ]
+}

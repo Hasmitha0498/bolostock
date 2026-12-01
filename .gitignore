@@ -74,3 +74,4 @@ __pycache__/
 /video/product-demo/narration/*
 !/video/product-demo/narration/README.md
 /video/product-demo/voice/*
+/video/product-demo/overlays60/

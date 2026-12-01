@@ -14,6 +14,8 @@ tomorrow's readiness and the what-if.
 | 2. Headlines, end card, poster (Manrope) | `node video/product-demo/overlays.mjs` | `overlays/` |
 | 2b. Salon ambience (original, synthesized) | `python3 video/product-demo/make_ambience.py` | `work/ambience.wav` |
 | 2c. AI narrator for lines without a human recording | `python3 video/product-demo/make_narration.py` | `narration/ai_*.wav` |
+| 60-s cut: capture (your voice, live site) | `node video/product-demo/capture60.mjs` (add `CAPTURE_BOOK=1` once voice booking is reliable) | `capture/r_*` |
+| 60-s cut: cards and build | `DEMO_TIMELINE=timeline60.json DEMO_OVERLAYS=overlays60 node video/product-demo/overlays.mjs`, then the same env plus `DEMO_NAME=BoloStock_Demo_60s` for `build.py` | `output/BoloStock_Demo_60s.*` |
 | 3. Edit, mix and render | `python3 video/product-demo/build.py` (`pip install numpy imageio-ffmpeg pillow`) | `output/BoloStock_Product_Demo.mp4`, `.srt`, `.vtt` |
 
 - **Scenes, edit points, zooms, headlines and narration:** `timeline.json`. Every frame is composed in `build.py`: eased zooms, cross-fades between scenes, an opening and a closing card. Scenes stretch to fit their narration.
